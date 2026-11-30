@@ -11,10 +11,18 @@ import {
   formatCPF,
   formatMoneyInput,
   formatPhoneBR,
+  parseValueToCents,
 } from '../../lib/lead-adapters'
 import type { Lead } from '../../lib/leads-api'
-import { type LeadEditForm, leadEditPayload } from '../../lib/mobile-lead-edit'
+import {
+  type LeadEditForm,
+  leadEditPayload,
+  quotaSlots,
+  resizeQuotaValues,
+  splitCreditCents,
+} from '../../lib/mobile-lead-edit'
 import styles from './Mobile.module.css'
+import { MobileQuotaCredits } from './MobileQuotaCredits'
 import { Sheet } from './MobileUi'
 
 const MARITAL_STATUS_OPTIONS = [
@@ -50,7 +58,8 @@ export function MobileLeadEditSheet({
     phone: formatPhoneBR(lead.phone),
     email: lead.email ?? '',
     segment: lead.segment,
-    value: centsToMoneyInput(lead.valueCents),
+    // O lead só guarda o total: com várias cotas ele começa dividido igualmente.
+    values: splitCreditCents(lead.valueCents, quotaSlots(String(lead.quotaCount))),
     quotaCount: String(lead.quotaCount),
     profession: lead.profession ?? '',
     income: lead.incomeCents != null ? centsToMoneyInput(lead.incomeCents) : '',
@@ -59,9 +68,27 @@ export function MobileLeadEditSheet({
   })
   const [error, setError] = useState<string | null>(null)
 
-  function set(key: keyof LeadEditForm, value: string) {
+  function set(key: Exclude<keyof LeadEditForm, 'values'>, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
+
+  function setQuotaCount(raw: string) {
+    setForm((prev) => ({
+      ...prev,
+      quotaCount: raw,
+      values: resizeQuotaValues(prev.values, quotaSlots(raw)),
+    }))
+  }
+
+  function setQuotaValue(index: number, raw: string) {
+    const formatted = formatMoneyInput(raw)
+    setForm((prev) => ({
+      ...prev,
+      values: prev.values.map((value, i) => (i === index ? formatted : value)),
+    }))
+  }
+
+  const totalCents = form.values.reduce((sum, value) => sum + (parseValueToCents(value) ?? 0), 0)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -124,28 +151,16 @@ export function MobileLeadEditSheet({
             ))}
           </select>
         </label>
-        <div className={styles.two}>
-          <label className={styles.field}>
-            Crédito (R$)
-            <input
-              className={styles.input}
-              value={form.value}
-              onChange={(e) => set('value', formatMoneyInput(e.target.value))}
-              inputMode="numeric"
-              placeholder="250.000,00"
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            Cotas
-            <input
-              className={styles.input}
-              value={form.quotaCount}
-              onChange={(e) => set('quotaCount', e.target.value.replace(/\D/g, '').slice(0, 2))}
-              inputMode="numeric"
-            />
-          </label>
-        </div>
+        <MobileQuotaCredits
+          quotaCount={form.quotaCount}
+          values={form.values}
+          onQuotaCount={setQuotaCount}
+          onValue={setQuotaValue}
+          totalCents={totalCents}
+          creditLabel="Crédito (R$)"
+          placeholder="250.000,00"
+          required
+        />
 
         <h4 className={styles.formSubtitle}>Ficha de qualificação</h4>
         <label className={styles.field}>
