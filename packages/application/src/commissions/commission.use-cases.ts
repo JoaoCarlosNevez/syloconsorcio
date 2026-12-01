@@ -353,6 +353,7 @@ export class UpdateCommissionUseCase
     if (visible && !visible.includes(current.sellerUserId)) return null
 
     const now = input.now ?? new Date()
+    const previousPercent = current.percent
     const percent = input.percent ?? current.percent
     const status = input.status ?? current.status
     if (status !== 'ESTIMATED' && percent === null) {
@@ -391,7 +392,7 @@ export class UpdateCommissionUseCase
         ? await this.repository.update(current.id, current.organizationId, changes)
         : current
     if (!updated) return null
-    if (input.percent !== undefined && input.percent !== current.percent) {
+    if (input.percent !== undefined && input.percent !== previousPercent) {
       await this.repository.setQuotaPercent(current.leadId, current.quotaPosition, input.percent)
     }
     return toCommissionView(updated)
