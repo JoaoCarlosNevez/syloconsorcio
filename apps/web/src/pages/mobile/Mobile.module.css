@@ -346,6 +346,26 @@
   color: #fff;
 }
 
+/* Ações positivas (Ganho, Pagou): verde. */
+.btnSuccess {
+  background: linear-gradient(135deg, var(--color-success), var(--color-success-text));
+  color: #fff;
+  box-shadow: 0 6px 16px -6px var(--color-success-text);
+}
+
+.btnDangerLine {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error);
+}
+
+.btnIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;

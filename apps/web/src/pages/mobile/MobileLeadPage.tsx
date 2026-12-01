@@ -79,6 +79,43 @@ function useReturnFromCall(onReturn: () => void) {
   }
 }
 
+function CheckIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  )
+}
+
+function XIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  )
+}
+
 export function MobileLeadPage() {
   const { id = '' } = useParams()
   const m = useMobileLead(id)
@@ -419,7 +456,7 @@ export function MobileLeadPage() {
                 </button>
                 <button
                   type="button"
-                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  className={`${styles.btn} ${styles.btnSuccess}`}
                   disabled={m.isAnsweringPayment}
                   onClick={() => run(() => m.answerPayment(true), 'Pagamento registrado')}
                 >
@@ -564,12 +601,18 @@ export function MobileLeadPage() {
         <div className={styles.two}>
           <button
             type="button"
-            className={`${styles.link} ${styles.linkDanger}`}
+            className={`${styles.btn} ${styles.btnDangerLine} ${styles.btnIcon}`}
             onClick={() => setSheet({ kind: 'lost', reason: null })}
           >
-            Marcar como perdido
+            <XIcon />
+            Perdido
           </button>
-          <button type="button" className={styles.link} onClick={() => setSheet({ kind: 'won' })}>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnSuccess} ${styles.btnIcon}`}
+            onClick={() => setSheet({ kind: 'won' })}
+          >
+            <CheckIcon />
             Venda fechada
           </button>
         </div>
@@ -669,7 +712,7 @@ export function MobileLeadPage() {
           </p>
           <button
             type="button"
-            className={`${styles.btn} ${styles.btnPrimary}`}
+            className={`${styles.btn} ${styles.btnSuccess}`}
             disabled={m.isSaving}
             onClick={() =>
               run(async () => {
