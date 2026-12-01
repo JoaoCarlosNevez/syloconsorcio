@@ -1300,6 +1300,16 @@
   color: #475569;
 }
 
+.wonMissingList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #0f172a;
+}
+
 .registerLabel {
   font-size: 12px;
   font-weight: 600;

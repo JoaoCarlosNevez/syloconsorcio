@@ -28,6 +28,8 @@ import {
   useUpdateTask,
 } from '../../hooks/useTasks'
 import { useTeamMembersQuery } from '../../hooks/useTeam'
+import { useWonBlockers } from '../../hooks/useWonBlockers'
+import { adhesionMissingFromError } from '../../lib/adhesion-checklist'
 import type { Funnel } from '../../lib/funnels-api'
 import {
   centsToMoneyInput,
@@ -1003,6 +1005,13 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
   const { data: history } = useLeadHistoryQuery(organizationId, card.id)
   const createComment = useCreateLeadComment(organizationId, card.id)
   const { data: proposalsData } = useLeadProposalsQuery(organizationId, card.id)
+  // Só o Comercial trava o Ganho pela ficha; o ADM segue o checklist dele.
+  const wonBlockers = useWonBlockers(
+    organizationId,
+    card,
+    proposalsData?.proposals[0] ?? null,
+    funnel.kind === 'COMMERCIAL',
+  )
   const createLeadProposal = useCreateLeadProposal(organizationId, card.id)
   const shareLeadProposal = useShareLeadProposal(organizationId, card.id)
   // Abertas (lista de tarefas) e concluídas (recolhidas na lista + histórico)
@@ -1037,6 +1046,8 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
   const [editingLeadTask, setEditingLeadTask] = useState<Task | null>(null)
   const { toast } = useToast()
   const { celebrate } = useCelebration()
+  /** O que falta na ficha pra ganhar (janela aberta); null = fechada. */
+  const [wonMissing, setWonMissing] = useState<string[] | null>(null)
 
   const canAssign = membership?.permissions.includes('lead.assign') ?? false
   const canAssignTask = membership?.permissions.includes('task.assign') ?? false
@@ -1084,12 +1095,22 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
   }
 
   function handleMarkWon() {
+    // Comercial: a ficha de adesão precisa estar completa (sem os anexos).
+    if (wonBlockers && wonBlockers.length > 0) {
+      setWonMissing(wonBlockers)
+      return
+    }
     updateLead.mutate(
       { id: card.id, payload: { won: true } },
       {
         // Confete + parabéns (CelebrationHost na raiz) no lugar do toast.
         onSuccess: () => celebrate(`Parabéns! Venda fechada com ${card.name}.`),
         onError: (error) => {
+          const missing = adhesionMissingFromError(error)
+          if (missing) {
+            setWonMissing(missing)
+            return
+          }
           toast({
             type: 'error',
             title: 'Não foi possível marcar como ganho',
@@ -1853,6 +1874,11 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
                       className={styles.btnGanho}
                       onClick={handleMarkWon}
                       disabled={updateLead.isPending}
+                      title={
+                        wonBlockers && wonBlockers.length > 0
+                          ? 'Falta completar a ficha de adesão'
+                          : undefined
+                      }
                     >
                       <TrophyIcon />
                       Marcar como Ganho
@@ -3161,6 +3187,46 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
           }
         />
       )}
+
+      <Modal
+        open={wonMissing !== null}
+        onClose={() => setWonMissing(null)}
+        title="Falta completar a ficha"
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              className={styles.registerCancelBtn}
+              onClick={() => setWonMissing(null)}
+            >
+              Fechar
+            </button>
+            <button
+              type="button"
+              className={styles.registerSaveBtn}
+              onClick={() => {
+                setWonMissing(null)
+                setActiveTab('adesao')
+              }}
+            >
+              Abrir a ficha de adesão
+            </button>
+          </>
+        }
+      >
+        <div className={styles.registerBody}>
+          <p className={styles.registerHint}>
+            Pra marcar Ganho, a ficha de adesão de {card.name} precisa ter estes itens preenchidos e
+            salvos. Os documentos anexados não travam o Ganho.
+          </p>
+          <ul className={styles.wonMissingList}>
+            {(wonMissing ?? []).map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
+        </div>
+      </Modal>
 
       <Modal
         open={lostReasonDraft !== null}
