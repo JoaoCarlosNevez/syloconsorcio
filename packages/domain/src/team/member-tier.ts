@@ -3,7 +3,8 @@
 // Definida pelo gestor em Configurações → Equipe, pertence à Membership (o
 // mesmo usuário pode ter patentes diferentes em organizações diferentes).
 // A ordem abaixo é a da progressão: Bronze é o nível inicial, Diamante o topo.
-// Só Vendedores têm patente (ver roleHasTier) — Dono e Supervisor não.
+// Vendedor, Administrativo e Supervisor têm patente (ver roleHasTier); o Dono
+// não, porque ninguém na organização está acima dele pra definir a dele.
 
 import { Role } from '../auth/role'
 
@@ -23,7 +24,8 @@ export const MEMBER_TIERS: readonly MemberTier[] = Object.values(MemberTier)
 /** Patente de quem acabou de entrar na organização. */
 export const DEFAULT_MEMBER_TIER: MemberTier = MemberTier.BRONZE
 
-/** Só o Vendedor tem patente; pra Dono e Supervisor ela não existe. */
+/** Todos têm patente, menos o Dono — quem define é quem está acima
+ * (canGrantRole), e ninguém está acima do Dono. */
 export function roleHasTier(role: Role): boolean {
-  return role === Role.SELLER
+  return role !== Role.ADMIN
 }

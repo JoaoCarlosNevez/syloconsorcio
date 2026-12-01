@@ -2880,7 +2880,7 @@ function MemberDetailModal({
     member.salesGoalCents !== null ? formatGoalInput(String(member.salesGoalCents / 100)) : '',
   )
   const [tier, setTier] = useState<Tier>(member.tier)
-  // Só Vendedor tem patente — pra Dono/Supervisor o seletor nem aparece.
+  // O Dono não tem patente — pra ele o seletor nem aparece.
   const hasTier = visibleTier(member) !== null
   const [formError, setFormError] = useState('')
   const updateGoal = useUpdateTeamMemberSalesGoal(organizationId)

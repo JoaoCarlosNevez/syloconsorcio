@@ -477,8 +477,8 @@ export const teamRoute: FastifyPluginAsync<TeamRouteOptions> = async (fastify, o
       } catch (error) {
         if (error instanceof ValidationError) {
           return reply.status(400).send({
-            error: 'Só vendedores têm patente.',
-            code: 'TIER_ONLY_FOR_SELLERS',
+            error: 'O Dono não tem patente.',
+            code: 'TIER_NOT_FOR_OWNER',
             status: 400,
           })
         }

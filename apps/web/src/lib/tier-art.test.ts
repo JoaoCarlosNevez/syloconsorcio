@@ -1,16 +1,17 @@
-// Tests: tier-art — só Vendedor tem patente; sem patente, fundo neutro.
+// Tests: tier-art — todos menos o Dono têm patente; sem patente, fundo neutro.
 
 import { describe, expect, it } from 'vitest'
 import { tierBackground, visibleTier } from './tier-art'
 
 describe('visibleTier', () => {
-  it('returns the tier for a seller', () => {
+  it('returns the tier for sellers, back office and managers', () => {
     expect(visibleTier({ role: 'SELLER', tier: 'ouro' })).toBe('ouro')
+    expect(visibleTier({ role: 'BACKOFFICE', tier: 'prata' })).toBe('prata')
+    expect(visibleTier({ role: 'MANAGER', tier: 'diamante' })).toBe('diamante')
   })
 
-  it('returns null for owners and managers', () => {
+  it('returns null for the owner', () => {
     expect(visibleTier({ role: 'ADMIN', tier: 'ouro' })).toBeNull()
-    expect(visibleTier({ role: 'MANAGER', tier: 'diamante' })).toBeNull()
   })
 })
 

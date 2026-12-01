@@ -1,9 +1,10 @@
 // UpdateTeamMemberTierUseCase — define a patente (Bronze → Diamante) de um
 // membro da organização (Configurações → Equipe). Mesma hierarquia de
-// UpdateTeamMemberSalesGoalUseCase: Dono define a patente de Supervisores e
-// Vendedores, Supervisor só de Vendedores — ninguém define a própria. Super
-// Admin da plataforma ignora a hierarquia. Só Vendedores têm patente
-// (roleHasTier) — definir a de um Dono/Supervisor é recusado.
+// UpdateTeamMemberSalesGoalUseCase: só quem está acima define a patente de quem
+// está abaixo (canGrantRole) — o Dono define a de Supervisores,
+// Administrativos e Vendedores; o Supervisor só a de Vendedores; ninguém define
+// a própria. Super Admin da plataforma ignora a hierarquia. O Dono não tem
+// patente (roleHasTier) — definir a dele é recusado.
 
 import {
   AuthorizationError,
@@ -41,7 +42,7 @@ export class UpdateTeamMemberTierUseCase implements UseCase<UpdateTeamMemberTier
     }
 
     if (!roleHasTier(input.targetRole)) {
-      throw new ValidationError([{ field: 'tier', message: 'Só vendedores têm patente.' }])
+      throw new ValidationError([{ field: 'tier', message: 'O Dono não tem patente.' }])
     }
 
     await this.membershipRepository.updateTier(input.targetUserId, input.organizationId, input.tier)

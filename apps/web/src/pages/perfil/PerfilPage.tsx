@@ -764,7 +764,7 @@ export function PerfilPage() {
   const { user } = useAuth()
   const { data: currentUser } = useCurrentUser()
   const { membership, organizationId } = useActiveOrganization()
-  // Só Vendedor tem patente — Dono/Supervisor ficam com anel e capa neutros.
+  // O Dono não tem patente — fica com anel e capa neutros.
   const tier = membership ? visibleTier(membership) : null
   const emailPrefix = user?.email?.split('@')[0] ?? 'consultor'
   const fallbackName = emailPrefix.replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())

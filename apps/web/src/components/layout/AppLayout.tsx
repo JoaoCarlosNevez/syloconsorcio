@@ -366,7 +366,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     currentUser?.name ??
     (user?.user_metadata?.full_name as string | undefined) ??
     deriveDisplayName(user?.email)
-  // Só Vendedor tem patente — pra Dono/Supervisor o cartão mostra o papel.
+  // O Dono não tem patente — pra ele o cartão mostra o papel.
   const tier = membership ? visibleTier(membership) : null
 
   async function handleSignOut() {

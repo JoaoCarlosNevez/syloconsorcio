@@ -166,7 +166,7 @@ export function MetasPage() {
   const [isMockLoading, setIsMockLoading] = useState(true)
   const { membership } = useActiveOrganization()
   const isLoading = isMockLoading || !membership
-  // Só Vendedor tem patente — pra Dono/Supervisor a página mostra só as metas.
+  // O Dono não tem patente — pra ele a página mostra só as metas.
   const currentTier = membership ? visibleTier(membership) : null
   const proximoTier = currentTier ? nextTier(currentTier) : null
 
