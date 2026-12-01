@@ -9,6 +9,7 @@
 import { Skeleton } from '@sylocrm/ui'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useCelebration } from '../../components/celebration'
 import { SendAboutClientModal } from '../../components/chat/SendAboutClientModal'
 import { useOpenClientConversation } from '../../hooks/useChat'
 import { type CallResult, useMobileLead } from '../../hooks/useMobileLead'
@@ -90,6 +91,7 @@ export function MobileLeadPage() {
   const { organizationId } = useActiveOrganization()
   const openClientChat = useOpenClientConversation(organizationId)
   const [sendingAboutClient, setSendingAboutClient] = useState(false)
+  const { celebrate } = useCelebration()
 
   const lead = m.lead.data
   if (m.lead.isLoading) {
@@ -662,13 +664,19 @@ export function MobileLeadPage() {
         <Sheet onClose={() => setSheet(null)}>
           <h3>Fechou a venda com {firstName}?</h3>
           <p className={styles.note}>
-            O lead vira Ganho e uma cópia vai pro funil ADM, como no computador.
+            O lead vira Ganho e uma cópia vai pro funil ADM, como no computador. Cada cota da ficha
+            vira uma comissão prevista na aba Comissões.
           </p>
           <button
             type="button"
             className={`${styles.btn} ${styles.btnPrimary}`}
             disabled={m.isSaving}
-            onClick={() => run(m.markWon, 'Venda registrada')}
+            onClick={() =>
+              run(async () => {
+                await m.markWon()
+                celebrate(`Parabéns! Venda fechada com ${firstName}.`)
+              }, 'Venda registrada')
+            }
           >
             Marcar como ganho
           </button>
