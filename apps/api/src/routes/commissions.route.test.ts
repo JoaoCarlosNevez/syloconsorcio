@@ -1,0 +1,244 @@
+// Tests: commissionsRoute — contrato HTTP das comissões (ver spec):
+// GET /commissions/mine, GET /commissions (commission.manage), PATCH /commissions/:id.
+
+import type {
+  CommissionRecord,
+  IAuthProvider,
+  ICommissionRepository,
+  IMembershipRepository,
+  IUserRepository,
+  UserMembership,
+} from '@sylocrm/application'
+import { OrganizationType, Role } from '@sylocrm/domain'
+import { describe, expect, it, vi } from 'vitest'
+import { buildApp } from '../app'
+
+const IDENTITY = { id: 'user-uuid', email: 'user@empresa.com' }
+const ORG_ID = 'org-rep-01'
+const AUTH_HEADERS = { authorization: 'Bearer valid-token', 'x-organization-id': ORG_ID }
+
+const MANAGER_MEMBERSHIP: UserMembership = {
+  organizationId: ORG_ID,
+  organizationType: OrganizationType.REPRESENTACAO,
+  organizationName: 'Representação Teste',
+  organizationIconUrl: null,
+  organizationSecondaryColor: null,
+  tier: 'bronze',
+  sectors: [],
+  role: Role.MANAGER,
+  status: 'ACTIVE',
+}
+
+const SELLER_MEMBERSHIP: UserMembership = { ...MANAGER_MEMBERSHIP, role: Role.SELLER }
+
+function buildAuthProvider(): IAuthProvider {
+  return {
+    verifyToken: vi.fn().mockResolvedValue(IDENTITY),
+    signOut: vi.fn(),
+    createUser: vi.fn(),
+    deleteUser: vi.fn(),
+  }
+}
+
+function buildUserRepository(): IUserRepository {
+  return {
+    findById: vi.fn().mockResolvedValue({
+      id: IDENTITY.id,
+      email: IDENTITY.email,
+      name: null,
+      isPlatformAdmin: false,
+    }),
+    upsert: vi.fn(),
+    updateProfile: vi.fn(),
+    listPlatformAdmins: vi.fn().mockResolvedValue([]),
+  }
+}
+
+function buildMembershipRepository(membership: UserMembership): IMembershipRepository {
+  return {
+    findActiveByUserId: vi.fn().mockResolvedValue([membership]),
+    findActiveByUserAndOrganization: vi.fn().mockResolvedValue(membership),
+    findActiveByOrganizationId: vi.fn().mockResolvedValue([]),
+    findAllActive: vi.fn().mockResolvedValue([]),
+    create: vi.fn(),
+    findByUserAndOrganization: vi.fn().mockResolvedValue(null),
+    findByOrganizationId: vi.fn().mockResolvedValue([]),
+    findAll: vi.fn().mockResolvedValue([]),
+    deactivate: vi.fn(),
+    reactivate: vi.fn(),
+    updateSalesGoal: vi.fn(),
+    updateTier: vi.fn(),
+    updateRole: vi.fn(),
+    findPersonalGoal: vi.fn().mockResolvedValue(null),
+    updatePersonalGoal: vi.fn(),
+    removeAllForUser: vi.fn(),
+    updateSupervisor: vi.fn(),
+    findTeamUserIds: vi.fn().mockResolvedValue([]),
+    clearSupervisorLinks: vi.fn(),
+    updateSectors: vi.fn(),
+    findActiveUserIdsBySector: vi.fn().mockResolvedValue([]),
+  }
+}
+
+const COMMISSION_ID = '6f1d7a52-3c1b-4e7a-9a55-0d6c1f0b9e21'
+
+const RECORD: CommissionRecord = {
+  id: COMMISSION_ID,
+  organizationId: ORG_ID,
+  leadId: 'lead-01',
+  leadName: 'Maria',
+  quotaPosition: 0,
+  quotaAdministrator: 'Porto',
+  quotaGroupCode: '1234',
+  sellerUserId: IDENTITY.id,
+  sellerName: 'Vendedora',
+  creditCents: 100_000_00,
+  percent: 1.5,
+  expectedPayDate: '2026-11-27',
+  status: 'ESTIMATED',
+  wonAt: new Date('2026-11-26T15:00:00Z'),
+  confirmedAt: null,
+  paidAt: null,
+}
+
+function buildCommissionRepository(): ICommissionRepository {
+  return {
+    listByLead: vi.fn().mockResolvedValue([]),
+    createMany: vi.fn(),
+    findById: vi.fn().mockResolvedValue(RECORD),
+    update: vi.fn(async (_id, _org, changes) => ({ ...RECORD, ...changes })),
+    deleteUnpaid: vi.fn().mockResolvedValue(0),
+    list: vi.fn().mockResolvedValue([RECORD]),
+    listUnpaidDueBy: vi.fn().mockResolvedValue([]),
+    setQuotaPercent: vi.fn(),
+  }
+}
+
+function setup(membership: UserMembership) {
+  const commissionRepository = buildCommissionRepository()
+  const app = buildApp({
+    authProvider: buildAuthProvider(),
+    userRepository: buildUserRepository(),
+    membershipRepository: buildMembershipRepository(membership),
+    commissionRepository,
+  })
+  return { app, commissionRepository }
+}
+
+describe('commissionsRoute', () => {
+  it('GET /commissions/mine returns the CommissionList contract', async () => {
+    const { app, commissionRepository } = setup(SELLER_MEMBERSHIP)
+    const response = await app.inject({
+      method: 'GET',
+      url: '/commissions/mine?month=2026-11',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(commissionRepository.list).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: ORG_ID, sellerUserIds: [IDENTITY.id] }),
+    )
+    const body = response.json()
+    expect(body.items[0]).toEqual({
+      id: COMMISSION_ID,
+      leadId: 'lead-01',
+      leadName: 'Maria',
+      quotaPosition: 0,
+      quotaLabel: 'Porto · Grupo 1234',
+      sellerUserId: IDENTITY.id,
+      sellerName: 'Vendedora',
+      creditCents: 100_000_00,
+      percent: 1.5,
+      amountCents: 1_500_00,
+      expectedPayDate: '2026-11-27',
+      status: 'ESTIMATED',
+      wonAt: '2026-11-26T15:00:00.000Z',
+      confirmedAt: null,
+      paidAt: null,
+    })
+    expect(Object.keys(body.totals).sort()).toEqual([
+      'confirmedCents',
+      'estimatedCents',
+      'missingPercentCount',
+      'nextPayDate',
+      'nextPayDateCents',
+      'paidCents',
+    ])
+  })
+
+  it('GET /commissions/mine rejects a bad month', async () => {
+    const { app } = setup(SELLER_MEMBERSHIP)
+    const response = await app.inject({
+      method: 'GET',
+      url: '/commissions/mine?month=2026-1',
+      headers: AUTH_HEADERS,
+    })
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('GET /commissions is forbidden to sellers and open to supervisors', async () => {
+    expect(
+      (
+        await setup(SELLER_MEMBERSHIP).app.inject({
+          method: 'GET',
+          url: '/commissions',
+          headers: AUTH_HEADERS,
+        })
+      ).statusCode,
+    ).toBe(403)
+
+    const { app, commissionRepository } = setup(MANAGER_MEMBERSHIP)
+    const response = await app.inject({
+      method: 'GET',
+      url: '/commissions?status=CONFIRMED',
+      headers: AUTH_HEADERS,
+    })
+    expect(response.statusCode).toBe(200)
+    expect(commissionRepository.list).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'CONFIRMED' }),
+    )
+  })
+
+  it('PATCH /commissions/:id marks as paid', async () => {
+    const { app } = setup(MANAGER_MEMBERSHIP)
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/commissions/${COMMISSION_ID}`,
+      headers: AUTH_HEADERS,
+      payload: { status: 'PAID' },
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ status: 'PAID', paidAt: expect.any(String) })
+  })
+
+  it('PATCH /commissions/:id validates the body and is forbidden to sellers', async () => {
+    const manager = setup(MANAGER_MEMBERSHIP)
+    const invalid = await manager.app.inject({
+      method: 'PATCH',
+      url: `/commissions/${COMMISSION_ID}`,
+      headers: AUTH_HEADERS,
+      payload: { percent: 1.234 },
+    })
+    expect(invalid.statusCode).toBe(400)
+
+    const seller = await setup(SELLER_MEMBERSHIP).app.inject({
+      method: 'PATCH',
+      url: `/commissions/${COMMISSION_ID}`,
+      headers: AUTH_HEADERS,
+      payload: { status: 'PAID' },
+    })
+    expect(seller.statusCode).toBe(403)
+  })
+
+  it('PATCH /commissions/:id returns 404 when the commission does not exist', async () => {
+    const { app, commissionRepository } = setup(MANAGER_MEMBERSHIP)
+    vi.mocked(commissionRepository.findById).mockResolvedValue(null)
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/commissions/${COMMISSION_ID}`,
+      headers: AUTH_HEADERS,
+      payload: { status: 'CONFIRMED' },
+    })
+    expect(response.statusCode).toBe(404)
+  })
+})

@@ -65,3 +65,12 @@ describe('Master', () => {
     )
   })
 })
+
+describe('Comissões (commission.manage)', () => {
+  it('owner and supervisor manage commissions; seller and backoffice do not', () => {
+    expect(getPermissionsForRole(Role.ADMIN)).toContain(Permission.COMMISSION_MANAGE)
+    expect(getPermissionsForRole(Role.MANAGER)).toContain(Permission.COMMISSION_MANAGE)
+    expect(getPermissionsForRole(Role.SELLER)).not.toContain(Permission.COMMISSION_MANAGE)
+    expect(getPermissionsForRole(Role.BACKOFFICE)).not.toContain(Permission.COMMISSION_MANAGE)
+  })
+})
