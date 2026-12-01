@@ -7,6 +7,7 @@
 // marcar Ganho, cada cota vira um card no ADM.
 
 import type { CardData } from '../data/kanban-mock'
+import { ApiError } from './api-client'
 import { centsToMoneyInput, formatBRL, parseValueToCents } from './lead-adapters'
 import type {
   AdhesionDocumentKind,
@@ -130,7 +131,7 @@ export const QUOTA_ITEMS: QuotaItem[] = [
   { key: 'paymentMethod', label: 'Forma de pagamento', required: true },
   { key: 'installmentDueDay', label: 'Dia do vencimento do boleto', required: false },
   // Interno da equipe — fica fora do texto da ficha (adhesionText).
-  { key: 'commissionPercent', label: 'Comissão (%)', required: false },
+  { key: 'commissionPercent', label: 'Comissão (%)', required: true },
 ]
 
 export const MAX_QUOTAS = 10
@@ -180,6 +181,8 @@ export function isFilled(form: AdhesionForm, key: AdhesionFieldKey): boolean {
 }
 
 export function isQuotaFilled(quota: QuotaForm, key: keyof QuotaForm): boolean {
+  // % fora de 0–100 não salva, então não conta como preenchido.
+  if (key === 'commissionPercent') return parsePercent(quota.commissionPercent) !== null
   return quota[key].trim() !== ''
 }
 
@@ -190,6 +193,28 @@ export interface AdhesionProgress {
   missing: string[]
 }
 
+/** Obrigatórios da venda, de cada cota e pessoais que faltam (sem os anexos),
+ * na ordem do checklist. */
+function missingFields(form: AdhesionForm): string[] {
+  const required = ADHESION_ITEMS.filter((item) => item.required(form))
+  const requiredQuota = QUOTA_ITEMS.filter((item) => item.required)
+  const several = form.quotas.length > 1
+  const quotaMissing = form.quotas.flatMap((quota, index) =>
+    requiredQuota
+      .filter((item) => !isQuotaFilled(quota, item.key))
+      .map((item) => (several ? `Cota ${index + 1}: ${item.label}` : item.label)),
+  )
+  return [
+    ...required
+      .filter((item) => item.section === 'venda' && !isFilled(form, item.key))
+      .map((item) => item.label),
+    ...quotaMissing,
+    ...required
+      .filter((item) => item.section !== 'venda' && !isFilled(form, item.key))
+      .map((item) => item.label),
+  ]
+}
+
 /** Progresso: campos obrigatórios + obrigatórios de cada cota + anexos. */
 export function adhesionProgress(
   form: AdhesionForm,
@@ -198,25 +223,33 @@ export function adhesionProgress(
   const required = ADHESION_ITEMS.filter((item) => item.required(form))
   const requiredQuota = QUOTA_ITEMS.filter((item) => item.required)
   const requiredDocuments = ADHESION_DOCUMENTS.filter((doc) => doc.required)
-  const several = form.quotas.length > 1
-  const quotaMissing = form.quotas.flatMap((quota, index) =>
-    requiredQuota
-      .filter((item) => !isQuotaFilled(quota, item.key))
-      .map((item) => (several ? `Cota ${index + 1}: ${item.label}` : item.label)),
-  )
   const missing = [
-    ...required
-      .filter((item) => item.section === 'venda' && !isFilled(form, item.key))
-      .map((item) => item.label),
-    ...quotaMissing,
-    ...required
-      .filter((item) => item.section !== 'venda' && !isFilled(form, item.key))
-      .map((item) => item.label),
+    ...missingFields(form),
     ...requiredDocuments.filter((doc) => !uploadedKinds.has(doc.kind)).map((doc) => doc.label),
   ]
   const total =
     required.length + requiredQuota.length * form.quotas.length + requiredDocuments.length
   return { done: total - missing.length, total, missing }
+}
+
+export const NO_ADHESION_BLOCKER = 'Ficha de adesão'
+
+/** O que impede marcar Ganho no Comercial: os obrigatórios da ficha (dados
+ * da venda, pessoais e de cada cota, com a Comissão) — os anexos não travam.
+ * `null` = o lead ainda não tem ficha salva. Vazio = pode ganhar. */
+export function wonBlockers(form: AdhesionForm | null): string[] {
+  if (!form) return [NO_ADHESION_BLOCKER]
+  if (form.quotas.length === 0) return ['Cota', ...missingFields(form)]
+  return missingFields(form)
+}
+
+/** `missing` do 400 ADHESION_INCOMPLETE (a API barrou o Ganho), ou null. */
+export function adhesionMissingFromError(error: unknown): string[] | null {
+  if (!(error instanceof ApiError) || error.code !== 'ADHESION_INCOMPLETE') return null
+  const missing = error.body.missing
+  return Array.isArray(missing)
+    ? missing.filter((label): label is string => typeof label === 'string')
+    : []
 }
 
 function moneyOrEmpty(cents: number | null | undefined): string {

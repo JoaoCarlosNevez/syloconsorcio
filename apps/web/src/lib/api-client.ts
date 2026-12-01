@@ -22,6 +22,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** Corpo JSON do erro (ex: `missing` do ADHESION_INCOMPLETE). */
+    public readonly body: Record<string, unknown> = {},
   ) {
     super(message)
     this.name = 'ApiError'
@@ -70,7 +72,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   })
 
   if (!response.ok) {
-    const errorData = (await response.json().catch(() => ({}))) as {
+    const errorData = (await response.json().catch(() => ({}))) as Record<string, unknown> & {
       error?: string
       code?: string
     }
@@ -78,6 +80,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       response.status,
       errorData.code ?? 'UNKNOWN_ERROR',
       errorData.error ?? `Request failed with status ${String(response.status)}`,
+      errorData,
     )
   }
 

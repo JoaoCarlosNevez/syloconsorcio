@@ -5,6 +5,7 @@ import {
   MAX_QUOTAS,
   type QuotaForm,
   adhesionFields,
+  adhesionMissingFromError,
   adhesionProgress,
   adhesionText,
   buildAdhesionForm,
@@ -17,7 +18,9 @@ import {
   parsePercent,
   withQuotaAdded,
   withQuotaRemoved,
+  wonBlockers,
 } from './adhesion-checklist'
+import { ApiError } from './api-client'
 
 const CARD = {
   id: 'lead-01',
@@ -48,6 +51,7 @@ function filledQuota(overrides: Partial<QuotaForm> = {}): QuotaForm {
     planTable: 'Imóvel 200',
     assetType: 'Imóvel',
     paymentMethod: 'Boleto',
+    commissionPercent: '1,5',
     ...overrides,
   }
 }
@@ -100,12 +104,13 @@ describe('adhesionProgress', () => {
   it('counts the required items and lists the missing ones', () => {
     const progress = adhesionProgress(buildAdhesionForm(CARD, null, null))
 
-    // 10 da venda/pessoais + 5 da cota + 3 documentos.
-    expect(progress.total).toBe(18)
+    // 10 da venda/pessoais + 6 da cota + 3 documentos.
+    expect(progress.total).toBe(19)
     expect(progress.missing).toEqual([
       'Administradora / intermediação',
       'Tabela / plano',
       'Forma de pagamento',
+      'Comissão (%)',
       'E-mail',
       'Naturalidade',
       'Endereço',
@@ -122,7 +127,7 @@ describe('adhesionProgress', () => {
       ALL_DOCS,
     )
 
-    expect(progress.total).toBe(23)
+    expect(progress.total).toBe(25)
     expect(progress.missing).toEqual(['Cota 2: Tabela / plano'])
   })
 
@@ -134,10 +139,55 @@ describe('adhesionProgress', () => {
 
   it('is complete when every required item is filled', () => {
     expect(adhesionProgress(filledForm(), ALL_DOCS)).toMatchObject({
-      done: 18,
-      total: 18,
+      done: 19,
+      total: 19,
       missing: [],
     })
+  })
+})
+
+describe('wonBlockers', () => {
+  it('blocks when the lead has no adhesion form', () => {
+    expect(wonBlockers(null)).toEqual(['Ficha de adesão'])
+  })
+
+  it('ignores the documents: a filled form can be won', () => {
+    expect(wonBlockers(filledForm())).toEqual([])
+  })
+
+  it('lists missing fields and quota items, commission included', () => {
+    const blockers = wonBlockers(
+      filledForm({
+        email: '',
+        quotas: [filledQuota(), filledQuota({ commissionPercent: '', paymentMethod: '' })],
+      }),
+    )
+
+    expect(blockers).toEqual(['Cota 2: Forma de pagamento', 'Cota 2: Comissão (%)', 'E-mail'])
+  })
+
+  it('treats an invalid percent as missing', () => {
+    expect(wonBlockers(filledForm({ quotas: [filledQuota({ commissionPercent: '0' })] }))).toEqual([
+      'Comissão (%)',
+    ])
+  })
+
+  it('requires the spouse for married clients', () => {
+    expect(wonBlockers(filledForm({ maritalStatus: 'União Estável' }))).toEqual(['Cônjuge'])
+  })
+})
+
+describe('adhesionMissingFromError', () => {
+  it('reads the missing list of ADHESION_INCOMPLETE', () => {
+    const error = new ApiError(400, 'ADHESION_INCOMPLETE', 'Ficha incompleta', {
+      missing: ['Nome', 'Cota 2: Comissão (%)'],
+    })
+    expect(adhesionMissingFromError(error)).toEqual(['Nome', 'Cota 2: Comissão (%)'])
+  })
+
+  it('returns null for other errors', () => {
+    expect(adhesionMissingFromError(new ApiError(400, 'VALIDATION_ERROR', 'x'))).toBeNull()
+    expect(adhesionMissingFromError(new Error('x'))).toBeNull()
   })
 })
 
@@ -244,6 +294,7 @@ describe('withQuotaAdded / withQuotaRemoved', () => {
       assetType: 'Imóvel',
       paymentMethod: 'Boleto',
       installmentDueDay: '10',
+      commissionPercent: '1,5',
     })
   })
 
