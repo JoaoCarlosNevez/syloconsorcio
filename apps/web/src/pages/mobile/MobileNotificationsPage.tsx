@@ -1,5 +1,5 @@
-// Avisos no celular: a lista do sininho e o liga/desliga do push neste
-// aparelho. A troca de organização e o "sair" ficam na aba Perfil.
+// Avisos no celular (abre pelo sino do início): a lista do sininho e o
+// liga/desliga do push neste aparelho. A troca de organização e o "sair" ficam na aba Perfil.
 
 import { Skeleton } from '@sylocrm/ui'
 import { useNavigate } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { mobileNotificationPath } from '../../lib/mobile'
 import { describeNotification, notificationTimeLabel } from '../../lib/notification-format'
 import type { AppNotification } from '../../lib/notifications-api'
 import styles from './Mobile.module.css'
+import { BackBar } from './MobileUi'
 import { PushCard } from './PushCard'
 import { BoltIcon, ClockIcon, EyeIcon } from './icons'
 
@@ -57,6 +58,8 @@ export function MobileNotificationsPage() {
 
   return (
     <main className={styles.content}>
+      {/* Avisos não é aba: abre pelo sino do início (ou pelo push). */}
+      <BackBar label="Início" />
       <div className={styles.top}>
         <h1 className={styles.title}>Avisos</h1>
         {(notifications.data?.unreadCount ?? 0) > 0 && (

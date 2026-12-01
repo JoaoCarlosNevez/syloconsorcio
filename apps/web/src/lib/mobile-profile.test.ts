@@ -23,19 +23,13 @@ describe('mobileProfile', () => {
     expect(mobileProfile(null)).toBe('vendedor')
   })
 
-  it('gives the Master the network, commissions, notices and profile', () => {
-    expect(mobileTabs('master').map((tab) => tab.label)).toEqual([
-      'Rede',
-      'Comissões',
-      'Avisos',
-      'Perfil',
-    ])
+  it('gives the Master the network, commissions and profile', () => {
+    expect(mobileTabs('master').map((tab) => tab.label)).toEqual(['Rede', 'Comissões', 'Perfil'])
     expect(mobileTabs('adm').map((tab) => tab.label)).toEqual([
       'Hoje',
       'Funis',
       'Tarefas',
       'Chat',
-      'Avisos',
       'Perfil',
     ])
   })
@@ -47,12 +41,17 @@ describe('mobileProfile', () => {
       'Tarefas',
       'Comissões',
       'Chat',
-      'Avisos',
       'Perfil',
     ])
     expect(mobileTabs('gestao').some((tab) => tab.to === '/m/comissoes')).toBe(true)
     expect(mobileTabs('adm').some((tab) => tab.key === 'comissoes')).toBe(false)
     expect(mobileTabs('master').some((tab) => tab.key === 'comissoes')).toBe(true)
+  })
+
+  it('keeps Avisos out of the tab bar (it is the bell on the home screen)', () => {
+    for (const profile of ['master', 'gestao', 'adm', 'vendedor'] as const) {
+      expect(mobileTabs(profile).some((tab) => tab.to === '/m/avisos')).toBe(false)
+    }
   })
 
   it('ends every profile with the Perfil tab', () => {

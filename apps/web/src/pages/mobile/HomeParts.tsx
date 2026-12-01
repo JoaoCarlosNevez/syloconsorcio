@@ -7,13 +7,14 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useMyLeadOffersQuery } from '../../hooks/useLeadQueue'
+import { useNotificationsQuery } from '../../hooks/useNotifications'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { formatCountdown } from '../../lib/lead-queue-api'
 import { formatMoney, groupTasks } from '../../lib/mobile'
 import type { Task } from '../../lib/tasks-api'
 import styles from './Mobile.module.css'
 import { TaskRow } from './TaskRow'
-import { BoltIcon } from './icons'
+import { BellIcon, BoltIcon } from './icons'
 
 function greeting(date: Date): string {
   const hour = date.getHours()
@@ -31,7 +32,25 @@ function initials(name: string): string {
     .join('')
 }
 
-/** Saudação + foto; `subtitle` troca a data (ex: nome da organização). */
+/** Sino dos Avisos (a lista do sininho), com a contagem de não lidos. */
+export function BellLink() {
+  const { organizationId } = useActiveOrganization()
+  const unread = useNotificationsQuery(organizationId).data?.unreadCount ?? 0
+  const label = unread > 0 ? `Avisos, ${unread} não lido${unread === 1 ? '' : 's'}` : 'Avisos'
+  return (
+    <Link to="/m/avisos" className={styles.bell} aria-label={label}>
+      <BellIcon />
+      {unread > 0 && (
+        <span className={styles.bellCount} aria-hidden="true">
+          {unread > 99 ? '99+' : unread}
+        </span>
+      )}
+    </Link>
+  )
+}
+
+/** Saudação, sino dos Avisos e foto; `subtitle` troca a data (ex: nome da
+ * organização). */
 export function HomeHeader({ now, subtitle }: { now: number; subtitle?: string }) {
   const today = new Date(now)
   const { membership } = useActiveOrganization()
@@ -49,15 +68,18 @@ export function HomeHeader({ now, subtitle }: { now: number; subtitle?: string }
           {firstName ? `, ${firstName}` : ''}
         </h1>
       </div>
-      <Link
-        to="/m/perfil"
-        className={styles.avatar}
-        aria-label={`Perfil${membership ? ` · ${membership.organizationName}` : ''}`}
-      >
-        <span className={styles.avatarInner}>
-          {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initials(user?.name ?? '?')}
-        </span>
-      </Link>
+      <div className={styles.headerActions}>
+        <BellLink />
+        <Link
+          to="/m/perfil"
+          className={styles.avatar}
+          aria-label={`Perfil${membership ? ` · ${membership.organizationName}` : ''}`}
+        >
+          <span className={styles.avatarInner}>
+            {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initials(user?.name ?? '?')}
+          </span>
+        </Link>
+      </div>
     </div>
   )
 }

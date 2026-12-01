@@ -2,12 +2,14 @@
 // partir da membership ativa (tipo da organização + permissions, nunca só o
 // role, igual ao backend):
 //
-//   master   organização MASTER (network.read): Rede, Comissões (da rede) + Avisos
-//   gestao   Dono e Supervisor (reports.read): Painel, Leads, Tarefas, Comissões, Chat, Avisos
-//   adm      Administrativo (backoffice): ADM/Pós-venda, Funis, Tarefas, Chat, Avisos
-//   vendedor o resto: Hoje, Leads, Tarefas, Comissões, Chat, Avisos
+//   master   organização MASTER (network.read): Rede, Comissões (da rede)
+//   gestao   Dono e Supervisor (reports.read): Painel, Leads, Tarefas, Comissões, Chat
+//   adm      Administrativo (backoffice): ADM/Pós-venda, Funis, Tarefas, Chat
+//   vendedor o resto: Hoje, Leads, Tarefas, Comissões, Chat
 //
-// Todos terminam com a aba Perfil (meta, dados, foto, senha e sair).
+// Todos terminam com a aba Perfil (meta, dados, foto, senha e sair). Avisos
+// não é aba: é o sino no topo do início, e a contagem de não lidos aparece
+// também na aba de início (ver MobileLayout).
 
 import type { MembershipSummary } from '../hooks/useOrganization'
 
@@ -30,14 +32,7 @@ export function canAssignLeads(membership: Pick<MembershipSummary, 'permissions'
   return membership?.permissions.includes('lead.assign') ?? false
 }
 
-export type MobileTabKey =
-  | 'inicio'
-  | 'leads'
-  | 'tarefas'
-  | 'comissoes'
-  | 'chat'
-  | 'avisos'
-  | 'perfil'
+export type MobileTabKey = 'inicio' | 'leads' | 'tarefas' | 'comissoes' | 'chat' | 'perfil'
 
 export interface MobileTab {
   key: MobileTabKey
@@ -52,7 +47,6 @@ const TABS: Record<MobileProfile, MobileTab[]> = {
     { key: 'tarefas', to: '/m/tarefas', label: 'Tarefas' },
     { key: 'comissoes', to: '/m/comissoes', label: 'Comissões' },
     { key: 'chat', to: '/m/chat', label: 'Chat' },
-    { key: 'avisos', to: '/m/avisos', label: 'Avisos' },
   ],
   gestao: [
     { key: 'inicio', to: '/m', label: 'Painel' },
@@ -60,19 +54,16 @@ const TABS: Record<MobileProfile, MobileTab[]> = {
     { key: 'tarefas', to: '/m/tarefas', label: 'Tarefas' },
     { key: 'comissoes', to: '/m/comissoes', label: 'Comissões' },
     { key: 'chat', to: '/m/chat', label: 'Chat' },
-    { key: 'avisos', to: '/m/avisos', label: 'Avisos' },
   ],
   adm: [
     { key: 'inicio', to: '/m', label: 'Hoje' },
     { key: 'leads', to: '/m/leads', label: 'Funis' },
     { key: 'tarefas', to: '/m/tarefas', label: 'Tarefas' },
     { key: 'chat', to: '/m/chat', label: 'Chat' },
-    { key: 'avisos', to: '/m/avisos', label: 'Avisos' },
   ],
   master: [
     { key: 'inicio', to: '/m', label: 'Rede' },
     { key: 'comissoes', to: '/m/comissoes', label: 'Comissões' },
-    { key: 'avisos', to: '/m/avisos', label: 'Avisos' },
   ],
 }
 

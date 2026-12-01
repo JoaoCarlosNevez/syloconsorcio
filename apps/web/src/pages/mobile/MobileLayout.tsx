@@ -21,7 +21,6 @@ import { registerServiceWorker } from '../../lib/web-push'
 import styles from './Mobile.module.css'
 import { MobileLoginPage } from './MobileLoginPage'
 import {
-  BellIcon,
   ChartIcon,
   ChatIcon,
   CheckSquareIcon,
@@ -38,7 +37,6 @@ function tabIcon(key: MobileTabKey, profile: MobileProfile): ReactNode {
   if (key === 'tarefas') return <CheckSquareIcon />
   if (key === 'comissoes') return <CoinIcon />
   if (key === 'chat') return <ChatIcon />
-  if (key === 'avisos') return <BellIcon />
   if (key === 'perfil') return <UserIcon />
   if (profile === 'master') return <NetworkIcon />
   if (profile === 'gestao') return <ChartIcon />
@@ -69,8 +67,11 @@ function TabBar() {
         >
           {tabIcon(tab.key, profile)}
           {tab.label}
-          {tab.key === 'avisos' && unread > 0 && (
-            <span className={styles.tabDot}>{unread > 99 ? '99+' : unread}</span>
+          {/* Os não lidos dos Avisos (o sino fica no início). */}
+          {tab.key === 'inicio' && unread > 0 && (
+            <span className={styles.tabDot} aria-label={`${unread} avisos não lidos`}>
+              {unread > 99 ? '99+' : unread}
+            </span>
           )}
           {tab.key === 'chat' && chatUnread > 0 && (
             <span className={styles.tabDot}>{chatUnread > 99 ? '99+' : chatUnread}</span>
