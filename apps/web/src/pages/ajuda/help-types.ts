@@ -60,6 +60,8 @@ export interface HelpViewer {
  *   ex: patente, que só o Vendedor tem)
  * - `organizationTypes`: só membros destes tipos de organização
  * - `platformAdmin`: só o super admin da plataforma
+ * - `anyOf`: basta UMA destas regras valer (o "ou" — ex: comissões, que são
+ *   de quem vende numa Representação ou do Master)
  */
 export interface HelpAudience {
   all?: readonly HelpPermission[]
@@ -68,6 +70,7 @@ export interface HelpAudience {
   roles?: readonly HelpRole[]
   organizationTypes?: readonly HelpOrganizationType[]
   platformAdmin?: true
+  anyOf?: readonly HelpAudience[]
 }
 
 export interface HelpStep {

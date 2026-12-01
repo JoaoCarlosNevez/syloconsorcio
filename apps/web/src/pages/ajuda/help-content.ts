@@ -27,6 +27,12 @@ const ADM_OPERATORS: HelpAudience = {
   roles: ['ADMIN', 'MANAGER', 'BACKOFFICE'],
 }
 const MANAGE_COMMISSIONS: HelpAudience = { all: ['commission.manage'] }
+/** Master (network.read): vê e gerencia as comissões da rede. */
+const NETWORK: HelpAudience = { all: ['network.read'] }
+/** Quem vende numa Representação: Vendedor, Supervisor e Dono. */
+const SELLS: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['network.read'] }
+/** Comissões: todo mundo menos o Administrativo (regra de showsCommissionsTab). */
+const COMMISSIONS: HelpAudience = { anyOf: [SELLS, NETWORK] }
 const OWNER_SETTINGS: HelpAudience = { all: ['organization.update'] }
 
 export const HELP_MANUAL: readonly HelpSection[] = [
@@ -79,7 +85,11 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: '**Tarefas** e **Chat** — o que fazer e a conversa com a equipe.',
                 audience: TASKS,
               },
-              { text: '**Minhas comissões** — a previsão do que você tem a receber.' },
+              {
+                text: '**Minhas comissões** — a previsão do que você tem a receber.',
+                audience: SELLS,
+              },
+              { text: '**Comissões** — as comissões da rede.', audience: NETWORK },
               { text: '**Ranking** — o pódio de vendas e a corrida de ligações e visitas.' },
               { text: '**Configurações** — a sua conta e, para gestores, a organização.' },
               { text: '**Ajuda** — este manual.' },
@@ -179,6 +189,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             audience: { organizationTypes: ['MASTER'] },
             items: [
               { text: 'Acompanha os números das representações ligadas a você.' },
+              { text: 'Confirma e marca como pagas as comissões dos vendedores da rede.' },
               { text: 'Não opera leads, tarefas nem a equipe das representações.' },
             ],
           },
@@ -619,7 +630,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Em **Dados do plano**, preencha a cota: **Administradora**, **Valor do bem**, **Tabela / plano**, **Tipo do bem**, **Forma de pagamento** e, se já souber, **Grupo**, **Número da cota** e **Dia do vencimento do boleto**.',
               },
               {
-                text: 'Em **Comissão (%)**, informe o percentual de comissão da cota (ex.: 1,5). É uma previsão — o Dono ou o Supervisor confirma depois.',
+                text: 'Em **Comissão (%)**, informe o percentual de comissão da cota (ex.: 1,5). É uma previsão — a gestão (o Dono, o Supervisor ou o Master da rede) confirma depois.',
               },
               {
                 text: 'Em **Dados pessoais**, preencha os dados do cliente. Digitando o **CEP atualizado**, o endereço é completado sozinho.',
@@ -637,7 +648,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'paragraph',
             audience: { all: ['lead.update'], none: ['commission.manage'] },
-            text: 'Depois que o Dono ou o Supervisor confirmar a comissão, o campo **Comissão (%)** fica travado para você.',
+            text: 'Depois que a comissão for confirmada, o campo **Comissão (%)** fica travado para você — só o Dono ou o Supervisor muda.',
           },
         ],
       },
@@ -725,7 +736,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Uma cópia do cliente vai para o funil **ADM**, na etapa **Conferência de documentos**, levando a ficha de adesão e os documentos. Você continua como responsável.',
               },
               { text: 'Se a ficha tem várias cotas, cada cota vira um cartão no ADM.' },
-              { text: 'Cada cota gera uma comissão prevista em **Minhas comissões**.' },
+              { text: 'Cada cota gera uma comissão prevista para o vendedor.' },
               { text: 'A venda conta para a meta e para o ranking do mês.' },
             ],
           },
@@ -1294,12 +1305,14 @@ export const HELP_MANUAL: readonly HelpSection[] = [
   },
 
   // ── Comissões ──────────────────────────────────────────────────────────────
+  // Todo mundo menos o Administrativo (showsCommissionsTab). Dono e Supervisor
+  // gerenciam a equipe (commission.manage); o Master, a rede (network.read).
   {
     id: 'comissoes',
     title: 'Comissões',
     summary: 'A previsão do que cada cota vendida vai render e quando.',
     icon: 'commission',
-    audience: LEADS,
+    audience: COMMISSIONS,
     topics: [
       {
         id: 'como-funciona',
@@ -1313,7 +1326,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Cada cota vendida gera uma comissão quando o lead é marcado como **Ganho** no Comercial.',
               },
               {
-                text: 'O valor é o **% da cota × o crédito da cota**. O % vem do campo **Comissão (%)** da ficha de adesão.',
+                text: 'O valor é o **% da cota × o crédito da cota**. O % vem do campo **Comissão (%)** da ficha de adesão, preenchido pelo vendedor.',
               },
               {
                 text: 'A data é uma previsão: normalmente a **sexta-feira seguinte** ao Ganho.',
@@ -1328,13 +1341,25 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'tip',
-            text: 'Toda sexta de manhã chega um aviso com a previsão de comissões do dia.',
+            audience: { roles: ['SELLER'] },
+            text: 'Toda sexta de manhã chega um aviso com a previsão das suas comissões do dia.',
+          },
+          {
+            kind: 'tip',
+            audience: MANAGE_COMMISSIONS,
+            text: 'Toda sexta de manhã chega o aviso **Comissões a pagar hoje**, com o total da equipe. No celular, tocar no aviso abre as comissões já na visão **Equipe**.',
+          },
+          {
+            kind: 'tip',
+            audience: NETWORK,
+            text: 'Toda sexta de manhã chega o aviso **Comissões a pagar hoje**, com o total de todas as representações da rede.',
           },
         ],
       },
       {
         id: 'minhas',
         title: 'Ver as suas comissões',
+        audience: SELLS,
         keywords: ['minhas comissões', 'quanto vou receber'],
         blocks: [
           {
@@ -1355,8 +1380,8 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
-            audience: { all: ['lead.update'], none: ['commission.manage'] },
-            text: 'Para corrigir um %, ajuste o campo **Comissão (%)** na ficha de adesão — enquanto a comissão não tiver sido confirmada pelo Dono ou Supervisor.',
+            audience: { roles: ['SELLER'] },
+            text: 'Para corrigir um %, ajuste o campo **Comissão (%)** na ficha de adesão — enquanto a comissão ainda não tiver sido confirmada. Depois disso, só o Dono ou o Supervisor muda.',
           },
         ],
       },
@@ -1384,8 +1409,51 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
+            audience: { roles: ['ADMIN'] },
+            text: 'Você vê as comissões de todos os vendedores da representação.',
+          },
+          {
+            kind: 'paragraph',
             audience: { roles: ['MANAGER'] },
-            text: 'Se o Dono te ligou a um time, você vê e confirma só as comissões do seu time e as suas.',
+            text: 'Se o Dono te ligou a um time, o filtro **Vendedor** mostra só o seu time: você vê e confirma as comissões do seu time e as suas.',
+          },
+          {
+            kind: 'tip',
+            text: 'No celular é igual: na aba **Comissões**, troque para **Equipe** e toque numa comissão para confirmar, ajustar o % e a data ou marcar como paga.',
+          },
+        ],
+      },
+      {
+        id: 'rede',
+        title: 'Comissões da rede (Master)',
+        audience: NETWORK,
+        keywords: ['rede', 'master', 'representação', 'confirmar', 'marcar paga'],
+        blocks: [
+          {
+            kind: 'steps',
+            steps: [
+              { text: 'Clique em **Comissões** no menu. A tela abre em **Comissões da rede**.' },
+              {
+                text: 'Filtre por **Representação**, **Vendedor**, **Status** e **Período**. A tabela mostra de qual representação é cada cota.',
+              },
+              {
+                text: 'Confira o % de cada cota e clique em **Confirmar**. (Sem o %, não dá para confirmar — use **Editar**.)',
+              },
+              {
+                text: 'Em **Editar**, ajuste a **Comissão (%)** e o **Pagamento previsto**.',
+              },
+              {
+                text: 'Depois de pagar, clique em **Marcar paga**. Errou? Use **Desfazer pagamento**.',
+              },
+            ],
+          },
+          {
+            kind: 'tip',
+            text: 'No celular, a aba **Comissões** abre direto na visão da rede, com os mesmos filtros. Toque numa comissão para confirmar, ajustar o % e a data ou marcar como paga.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'Daqui você não abre o lead: ele pertence à representação.',
           },
         ],
       },
@@ -1563,7 +1631,11 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               },
               {
                 text: '**Comissões** — a previsão da próxima sexta e a lista por cota.',
-                audience: { all: ['lead.read'], roles: ['SELLER', 'MANAGER', 'ADMIN'] },
+                audience: SELLS,
+              },
+              {
+                text: '**Comissões** — as comissões da rede, com filtro por representação, vendedor e situação.',
+                audience: NETWORK,
               },
               { text: '**Chat** — as suas conversas.', audience: TASKS },
               { text: '**Avisos** — as notificações.' },
@@ -2058,7 +2130,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
       {
         id: 'comissao-sem-valor',
         title: 'Minha comissão aparece como "Falta o %"',
-        audience: LEADS,
+        audience: { roles: ['SELLER'] },
         blocks: [
           {
             kind: 'paragraph',

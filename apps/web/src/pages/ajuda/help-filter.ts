@@ -58,6 +58,7 @@ export function canSee(audience: HelpAudience | undefined, viewer: HelpViewer): 
     return false
   }
   if (audience.platformAdmin && !viewer.isPlatformAdmin) return false
+  if (audience.anyOf && !audience.anyOf.some((option) => canSee(option, viewer))) return false
   return true
 }
 

@@ -165,6 +165,19 @@ describe('canSee', () => {
     expect(canSee({ organizationTypes: ['MASTER'] }, OWNER)).toBe(false)
   })
 
+  it('`anyOf` libera quem casa com pelo menos uma das regras', () => {
+    const sellsOrNetwork: HelpAudience = {
+      anyOf: [
+        { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['network.read'] },
+        { all: ['network.read'] },
+      ],
+    }
+    expect(canSee(sellsOrNetwork, SELLER)).toBe(true)
+    expect(canSee(sellsOrNetwork, MASTER)).toBe(true)
+    expect(canSee(sellsOrNetwork, BACKOFFICE)).toBe(false)
+    expect(canSee(sellsOrNetwork, ANONYMOUS_VIEWER)).toBe(false)
+  })
+
   it('mostra trecho de super admin só pra ele', () => {
     expect(canSee({ platformAdmin: true }, OWNER)).toBe(false)
     expect(canSee({ platformAdmin: true }, { ...OWNER, isPlatformAdmin: true })).toBe(true)
@@ -280,6 +293,8 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).not.toContain('comercial/distribuir')
     expect(ids).not.toContain('ganho-perdido/reabrir')
     expect(ids).not.toContain('comissoes/equipe')
+    expect(ids).not.toContain('comissoes/rede')
+    expect(ids).toContain('comissoes/minhas')
   })
 
   it('Administrativo: distribui leads mas não gerencia equipe nem reabre perdidos', () => {
@@ -287,8 +302,15 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).toContain('comercial/distribuir')
     expect(ids).not.toContain('configuracoes/equipe')
     expect(ids).not.toContain('ganho-perdido/reabrir')
-    expect(ids).not.toContain('comissoes/equipe')
     expect(sectionIds(filterManual(HELP_MANUAL, BACKOFFICE))).not.toContain('patentes')
+  })
+
+  it('Administrativo: não tem comissões em lugar nenhum do manual', () => {
+    const forBackoffice = filterManual(HELP_MANUAL, BACKOFFICE)
+    expect(sectionIds(forBackoffice)).not.toContain('comissoes')
+    const ids = topicIds(forBackoffice)
+    expect(ids.filter((id) => id.startsWith('comissoes/'))).toEqual([])
+    expect(ids).not.toContain('faq/comissao-sem-valor')
   })
 
   it('Supervisor: gerencia equipe e comissões, mas não integrações', () => {
@@ -298,10 +320,12 @@ describe('HELP_MANUAL por papel', () => {
         'configuracoes/equipe',
         'configuracoes/fila',
         'comissoes/equipe',
+        'comissoes/minhas',
         'ganho-perdido/reabrir',
       ]),
     )
     expect(ids).not.toContain('configuracoes/integracoes')
+    expect(ids).not.toContain('comissoes/rede')
   })
 
   it('Dono: vê integrações e o restante da gestão', () => {
@@ -312,17 +336,21 @@ describe('HELP_MANUAL por papel', () => {
     expect(sectionIds(filterManual(HELP_MANUAL, OWNER))).not.toContain('rede')
   })
 
-  it('Master: só acompanha a rede — não vê funil, tarefas nem chat', () => {
+  it('Master: acompanha a rede e as comissões dela — não vê funil, tarefas nem chat', () => {
     const sections = sectionIds(filterManual(HELP_MANUAL, MASTER))
+    const ids = topicIds(filterManual(HELP_MANUAL, MASTER))
     expect(sections).toContain('rede')
+    expect(ids).toEqual(expect.arrayContaining(['comissoes/como-funciona', 'comissoes/rede']))
+    expect(ids).not.toContain('comissoes/minhas')
+    expect(ids).not.toContain('comissoes/equipe')
     for (const s of ['comercial', 'tarefas', 'chat', 'adm', 'pos-venda']) {
       expect(sections).not.toContain(s)
     }
   })
 
-  it('cada papel vê mais (ou o mesmo) que o papel abaixo dele', () => {
+  it('quem está acima na hierarquia vê mais que quem está abaixo', () => {
     const count = (v: HelpViewer) => topicIds(filterManual(HELP_MANUAL, v)).length
-    expect(count(BACKOFFICE)).toBeGreaterThanOrEqual(count(SELLER) - 2)
+    expect(count(MANAGER)).toBeGreaterThan(count(SELLER))
     expect(count(MANAGER)).toBeGreaterThan(count(BACKOFFICE))
     expect(count(OWNER)).toBeGreaterThan(count(MANAGER))
   })
