@@ -268,7 +268,8 @@ export function MobileAdhesionPage() {
   /** "1,5% · ≈ R$ 3.000 (previsão)" — a comissão é estimada até o Dono ou o Supervisor
    * confirmar. */
   function commissionSummary(percentText: string, index: number, locked: boolean): string {
-    if (!percentText) return 'Opcional — o % que você recebe por esta cota'
+    // Obrigatória: sem o % o Ganho não sai (regra da ficha completa).
+    if (!percentText) return 'Falta preencher — o % que você recebe por esta cota'
     const cents = a.commissionEstimate(index, percentText)
     const value = cents === null ? '' : ` · ≈ ${formatMoney(cents)} (previsão)`
     return `${percentText}%${value}${locked ? ' · confirmada' : ''}`
