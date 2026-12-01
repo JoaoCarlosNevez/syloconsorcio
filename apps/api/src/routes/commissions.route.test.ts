@@ -6,6 +6,7 @@ import type {
   IAuthProvider,
   ICommissionRepository,
   IMembershipRepository,
+  IOrganizationRepository,
   IUserRepository,
   UserMembership,
 } from '@sylocrm/application'
@@ -85,6 +86,7 @@ const COMMISSION_ID = '6f1d7a52-3c1b-4e7a-9a55-0d6c1f0b9e21'
 const RECORD: CommissionRecord = {
   id: COMMISSION_ID,
   organizationId: ORG_ID,
+  organizationName: 'Representação Teste',
   leadId: 'lead-01',
   leadName: 'Maria',
   quotaPosition: 0,
@@ -137,7 +139,7 @@ describe('commissionsRoute', () => {
 
     expect(response.statusCode).toBe(200)
     expect(commissionRepository.list).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: ORG_ID, sellerUserIds: [IDENTITY.id] }),
+      expect.objectContaining({ organizationIds: [ORG_ID], sellerUserIds: [IDENTITY.id] }),
     )
     const body = response.json()
     expect(body.items[0]).toEqual({
@@ -241,6 +243,94 @@ describe('commissionsRoute', () => {
       url: `/commissions/${COMMISSION_ID}`,
       headers: AUTH_HEADERS,
       payload: { status: 'CONFIRMED' },
+    })
+    expect(response.statusCode).toBe(404)
+  })
+})
+
+describe('commissionsRoute — Master (network.read)', () => {
+  const MASTER_ORG_ID = 'org-master-01'
+  const MASTER_HEADERS = { ...AUTH_HEADERS, 'x-organization-id': MASTER_ORG_ID }
+  const MASTER_MEMBERSHIP: UserMembership = {
+    ...MANAGER_MEMBERSHIP,
+    organizationId: MASTER_ORG_ID,
+    organizationType: OrganizationType.MASTER,
+    organizationName: 'Master Teste',
+    role: Role.ADMIN,
+  }
+
+  function setupMaster(children: string[]) {
+    const commissionRepository = buildCommissionRepository()
+    // Só acha a comissão se a org dela estiver entre as do Master.
+    vi.mocked(commissionRepository.findById).mockImplementation(async (_id, organizationIds) =>
+      organizationIds.includes(ORG_ID) ? RECORD : null,
+    )
+    const organizationRepository = {
+      findChildOrganizationIds: vi.fn().mockResolvedValue(children),
+      findById: vi.fn(async (id: string) => ({ id, name: `Org ${id}` })),
+      create: vi.fn(),
+      list: vi.fn().mockResolvedValue([]),
+      update: vi.fn(),
+    } as unknown as IOrganizationRepository
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(),
+      membershipRepository: buildMembershipRepository(MASTER_MEMBERSHIP),
+      organizationRepository,
+      commissionRepository,
+    })
+    return { app, commissionRepository }
+  }
+
+  it('GET /commissions/network lists the Representações commissions with organization data', async () => {
+    const { app, commissionRepository } = setupMaster([ORG_ID])
+    const response = await app.inject({
+      method: 'GET',
+      url: '/commissions/network?month=2026-11',
+      headers: MASTER_HEADERS,
+    })
+    expect(response.statusCode).toBe(200)
+    expect(commissionRepository.list).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationIds: [ORG_ID] }),
+    )
+    const body = response.json()
+    expect(body.items[0]).toMatchObject({
+      id: COMMISSION_ID,
+      organizationId: ORG_ID,
+      organizationName: 'Representação Teste',
+    })
+    expect(body.organizations).toEqual([{ id: ORG_ID, name: `Org ${ORG_ID}` }])
+    expect(body.sellers).toEqual([{ id: IDENTITY.id, name: 'Vendedora' }])
+  })
+
+  it('GET /commissions/network is forbidden outside a Master', async () => {
+    const response = await setup(MANAGER_MEMBERSHIP).app.inject({
+      method: 'GET',
+      url: '/commissions/network',
+      headers: AUTH_HEADERS,
+    })
+    expect(response.statusCode).toBe(403)
+  })
+
+  it('PATCH /commissions/:id lets the master of the Representação mark it as paid', async () => {
+    const { app } = setupMaster([ORG_ID])
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/commissions/${COMMISSION_ID}`,
+      headers: MASTER_HEADERS,
+      payload: { status: 'PAID' },
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ status: 'PAID', organizationId: ORG_ID })
+  })
+
+  it('PATCH /commissions/:id from a master of another network is not found', async () => {
+    const { app } = setupMaster(['org-rep-other'])
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/commissions/${COMMISSION_ID}`,
+      headers: MASTER_HEADERS,
+      payload: { status: 'PAID' },
     })
     expect(response.statusCode).toBe(404)
   })

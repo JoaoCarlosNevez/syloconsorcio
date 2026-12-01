@@ -9,9 +9,16 @@
 //                           ?month, ?sellerUserId, ?status. Traz também
 //                           `sellers` ({ id, name }[]): quem o gestor pode
 //                           filtrar, independente dos filtros.
+// GET   /commissions/network — das Representações ligadas ao Master
+//                           (network.read; header = org MASTER ativa).
+//                           ?month, ?organizationId, ?sellerUserId, ?status.
+//                           Cada item traz organizationId/organizationName;
+//                           a lista traz sellers e organizations ({ id, name }[]).
 // PATCH /commissions/:id  — { percent?, expectedPayDate?, status? }
-//                           (commission.manage). PAID grava paidAt; sair de
-//                           PAID limpa. Mudar o % também grava na ficha.
+//                           (commission.manage na org da comissão, ou
+//                           network.read no Master pai dela). PAID grava
+//                           paidAt; sair de PAID limpa. Mudar o % também
+//                           grava na ficha.
 
 import {
   COMMISSION_STATUSES,
@@ -50,6 +57,10 @@ const teamQuerySchema = z.object({
   status: z.enum(COMMISSION_STATUSES).optional(),
 })
 
+const networkQuerySchema = teamQuerySchema.extend({
+  organizationId: z.string().uuid().optional(),
+})
+
 const patchSchema = z
   .object({
     percent: z
@@ -72,19 +83,23 @@ function validationError(reply: FastifyReply, details: Record<string, string[] |
     .send({ error: 'Dados inválidos.', code: 'VALIDATION_ERROR', status: 400, details })
 }
 
-/** Datas em ISO — mesmo formato do contrato (CommissionItem). */
-function serializeItem(item: CommissionView) {
+/** Datas em ISO — mesmo formato do contrato (CommissionItem). A
+ * Representação só vai na visão do Master. */
+function serializeItem(item: CommissionView, withOrganization = false) {
+  const { organizationId, organizationName, ...rest } = item
   return {
-    ...item,
+    ...rest,
+    ...(withOrganization ? { organizationId, organizationName } : {}),
     wonAt: item.wonAt.toISOString(),
     confirmedAt: item.confirmedAt?.toISOString() ?? null,
     paidAt: item.paidAt?.toISOString() ?? null,
   }
 }
 
-function serializeList(list: CommissionList) {
+function serializeList(list: CommissionList, withOrganization = false) {
   return {
-    items: list.items.map(serializeItem),
+    items: list.items.map((item) => serializeItem(item, withOrganization)),
+    ...(list.organizations ? { organizations: list.organizations } : {}),
     totals: list.totals,
     // Só na visão da equipe (GET /commissions).
     ...(list.sellers ? { sellers: list.sellers } : {}),
@@ -118,8 +133,12 @@ export const commissionsRoute: FastifyPluginAsync<CommissionsRouteOptions> = asy
   const listCommissions = new ListCommissionsUseCase(
     options.commissionRepository,
     options.membershipRepository,
+    options.organizationRepository,
   )
-  const updateCommission = new UpdateCommissionUseCase(options.commissionRepository)
+  const updateCommission = new UpdateCommissionUseCase(
+    options.commissionRepository,
+    options.organizationRepository,
+  )
 
   // ── GET /commissions/mine ─────────────────────────────────────────────────
   fastify.get(
@@ -173,16 +192,37 @@ export const commissionsRoute: FastifyPluginAsync<CommissionsRouteOptions> = asy
     },
   )
 
+  // ── GET /commissions/network ──────────────────────────────────────────────
+  fastify.get(
+    '/commissions/network',
+    {
+      preHandler: [authMiddleware, tenantMiddleware, requirePermission(Permission.NETWORK_READ)],
+    },
+    async (request, reply) => {
+      const parsed = networkQuerySchema.safeParse(request.query)
+      if (!parsed.success) return validationError(reply, parsed.error.flatten().fieldErrors)
+      const context = request.authContext as NonNullable<typeof request.authContext>
+      try {
+        return serializeList(
+          await listCommissions.execute({
+            userId: context.userId,
+            membership: context.currentMembership,
+            scope: 'network',
+            ...parsed.data,
+          }),
+          true,
+        )
+      } catch (error) {
+        return handleDomainError(reply, error)
+      }
+    },
+  )
+
   // ── PATCH /commissions/:id ────────────────────────────────────────────────
+  // A permissão (commission.manage ou network.read) é checada no use case.
   fastify.patch<{ Params: { id: string } }>(
     '/commissions/:id',
-    {
-      preHandler: [
-        authMiddleware,
-        tenantMiddleware,
-        requirePermission(Permission.COMMISSION_MANAGE),
-      ],
-    },
+    { preHandler: [authMiddleware, tenantMiddleware] },
     async (request, reply) => {
       const parsed = patchSchema.safeParse(request.body ?? {})
       if (!parsed.success) return validationError(reply, parsed.error.flatten().fieldErrors)
@@ -204,7 +244,11 @@ export const commissionsRoute: FastifyPluginAsync<CommissionsRouteOptions> = asy
             .status(404)
             .send({ error: 'Comissão não encontrada.', code: 'COMMISSION_NOT_FOUND', status: 404 })
         }
-        return serializeItem(updated)
+        // O Master gerencia comissões de várias Representações.
+        return serializeItem(
+          updated,
+          !context.currentMembership.permissions.includes(Permission.COMMISSION_MANAGE),
+        )
       } catch (error) {
         return handleDomainError(reply, error)
       }

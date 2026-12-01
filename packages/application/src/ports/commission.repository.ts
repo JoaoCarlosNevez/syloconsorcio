@@ -10,6 +10,8 @@ export type CommissionStatus = (typeof COMMISSION_STATUSES)[number]
 export interface CommissionRecord {
   id: string
   organizationId: string
+  /** Representação da comissão — aparece na visão do Master. */
+  organizationName: string
   /** Lead do Comercial que foi ganho. */
   leadId: string
   leadName: string
@@ -61,7 +63,8 @@ export interface CommissionChanges {
 }
 
 export interface CommissionFilter {
-  organizationId: string
+  /** A organização ativa ou, na visão do Master, as Representações dele. */
+  organizationIds: readonly string[]
   /** Só destes vendedores (undefined = todos). */
   sellerUserIds?: readonly string[]
   status?: CommissionStatus
@@ -79,7 +82,8 @@ export interface ICommissionRepository {
   /** Cria as que ainda não existem (lead + posição é único). */
   createMany(items: readonly NewCommission[]): Promise<void>
 
-  findById(id: string, organizationId: string): Promise<CommissionRecord | null>
+  /** Só se a comissão for de uma destas organizações. */
+  findById(id: string, organizationIds: readonly string[]): Promise<CommissionRecord | null>
 
   update(
     id: string,
@@ -100,7 +104,7 @@ export interface ICommissionRepository {
   listUnpaidDueBy(payDate: string): Promise<CommissionRecord[]>
 
   /** Quem já tem comissão na organização (inclusive quem saiu dela). */
-  listSellers(organizationId: string): Promise<CommissionSeller[]>
+  listSellers(organizationIds: readonly string[]): Promise<CommissionSeller[]>
 
   /** Grava o % na cota da ficha do lead (se a cota existir). */
   setQuotaPercent(leadId: string, quotaPosition: number, percent: number | null): Promise<void>

@@ -523,6 +523,7 @@ export {
 } from './commissions/commission.use-cases'
 export type {
   CommissionList,
+  CommissionOrganization,
   CommissionTotals,
   CommissionView,
   ListCommissionsInput,

@@ -15,12 +15,13 @@ import type {
 } from '@sylocrm/application'
 import { type SQL, and, desc, eq, gte, inArray, isNotNull, lte, ne, or, sql } from 'drizzle-orm'
 import type { Database } from '../client'
-import { commissions, leadAdhesionQuotas, leads, users } from '../schema'
+import { commissions, leadAdhesionQuotas, leads, organizations, users } from '../schema'
 import { percentFromDb, percentToDb } from './drizzle-lead-adhesion.repository'
 
 const COLUMNS = {
   id: commissions.id,
   organizationId: commissions.organizationId,
+  organizationName: organizations.name,
   leadId: commissions.leadId,
   leadName: leads.name,
   quotaPosition: commissions.quotaPosition,
@@ -41,6 +42,7 @@ const COLUMNS = {
 interface Row {
   id: string
   organizationId: string
+  organizationName: string
   leadId: string
   leadName: string
   quotaPosition: number
@@ -76,6 +78,7 @@ export class DrizzleCommissionRepository implements ICommissionRepository {
       .select(COLUMNS)
       .from(commissions)
       .innerJoin(leads, eq(leads.id, commissions.leadId))
+      .innerJoin(organizations, eq(organizations.id, commissions.organizationId))
       .innerJoin(users, eq(users.id, commissions.sellerUserId))
       .leftJoin(
         leadAdhesionQuotas,
@@ -107,9 +110,10 @@ export class DrizzleCommissionRepository implements ICommissionRepository {
       .onConflictDoNothing({ target: [commissions.leadId, commissions.quotaPosition] })
   }
 
-  async findById(id: string, organizationId: string): Promise<CommissionRecord | null> {
+  async findById(id: string, organizationIds: readonly string[]): Promise<CommissionRecord | null> {
+    if (organizationIds.length === 0) return null
     const rows = await this.select(
-      and(eq(commissions.id, id), eq(commissions.organizationId, organizationId)),
+      and(eq(commissions.id, id), inArray(commissions.organizationId, [...organizationIds])),
     )
     return rows[0] ?? null
   }
@@ -130,7 +134,7 @@ export class DrizzleCommissionRepository implements ICommissionRepository {
       .where(and(eq(commissions.id, id), eq(commissions.organizationId, organizationId)))
       .returning({ id: commissions.id })
     if (updated.length === 0) return null
-    return this.findById(id, organizationId)
+    return this.findById(id, [organizationId])
   }
 
   async deleteUnpaid(leadId: string, positions?: readonly number[]): Promise<number> {
@@ -146,7 +150,10 @@ export class DrizzleCommissionRepository implements ICommissionRepository {
   }
 
   list(filter: CommissionFilter): Promise<CommissionRecord[]> {
-    const conditions: (SQL | undefined)[] = [eq(commissions.organizationId, filter.organizationId)]
+    if (filter.organizationIds.length === 0) return Promise.resolve([])
+    const conditions: (SQL | undefined)[] = [
+      inArray(commissions.organizationId, [...filter.organizationIds]),
+    ]
     if (filter.sellerUserIds) {
       if (filter.sellerUserIds.length === 0) return Promise.resolve([])
       conditions.push(inArray(commissions.sellerUserId, [...filter.sellerUserIds]))
@@ -171,12 +178,13 @@ export class DrizzleCommissionRepository implements ICommissionRepository {
     )
   }
 
-  async listSellers(organizationId: string): Promise<CommissionSeller[]> {
+  async listSellers(organizationIds: readonly string[]): Promise<CommissionSeller[]> {
+    if (organizationIds.length === 0) return []
     const rows = await this.db
       .selectDistinct({ id: users.id, name: users.name, email: users.email })
       .from(commissions)
       .innerJoin(users, eq(users.id, commissions.sellerUserId))
-      .where(eq(commissions.organizationId, organizationId))
+      .where(inArray(commissions.organizationId, [...organizationIds]))
     return rows.map((row) => ({ id: row.id, name: row.name ?? row.email }))
   }
 

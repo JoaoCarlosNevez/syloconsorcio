@@ -132,6 +132,7 @@ function fakeRepository(initial: CommissionRecord[] = []) {
         rows.push({
           ...item,
           id: `c-${nextId++}`,
+          organizationName: 'Representação',
           leadName: LEAD.name,
           quotaAdministrator: null,
           quotaGroupCode: null,
@@ -142,8 +143,8 @@ function fakeRepository(initial: CommissionRecord[] = []) {
         })
       }
     },
-    findById: async (id, organizationId) =>
-      rows.find((row) => row.id === id && row.organizationId === organizationId) ?? null,
+    findById: async (id, organizationIds) =>
+      rows.find((row) => row.id === id && organizationIds.includes(row.organizationId)) ?? null,
     update: async (id, _organizationId, changes: CommissionChanges) => {
       const row = rows.find((candidate) => candidate.id === id)
       if (!row) return null
@@ -166,15 +167,15 @@ function fakeRepository(initial: CommissionRecord[] = []) {
     list: vi.fn(async (filter: CommissionFilter) =>
       rows.filter(
         (row) =>
-          row.organizationId === filter.organizationId &&
+          filter.organizationIds.includes(row.organizationId) &&
           (!filter.sellerUserIds || filter.sellerUserIds.includes(row.sellerUserId)) &&
           (!filter.status || row.status === filter.status),
       ),
     ),
-    listSellers: async (organizationId) => [
+    listSellers: async (organizationIds) => [
       ...new Map(
         rows
-          .filter((row) => row.organizationId === organizationId)
+          .filter((row) => organizationIds.includes(row.organizationId))
           .map((row) => [row.sellerUserId, { id: row.sellerUserId, name: row.sellerName }]),
       ).values(),
     ],
@@ -191,6 +192,7 @@ function commission(overrides: Partial<CommissionRecord> = {}): CommissionRecord
   return {
     id: 'c-1',
     organizationId: ORG_ID,
+    organizationName: 'Representação',
     leadId: LEAD.id,
     leadName: LEAD.name,
     quotaPosition: 0,
@@ -877,5 +879,158 @@ describe('push of the Friday notice', () => {
   it('opens the team view for owner/supervisor and the own view for the seller', () => {
     expect(buildPushMessage(pending('team')).url).toBe(`/m/comissoes?org=${ORG_ID}&visao=equipe`)
     expect(buildPushMessage(pending('seller')).url).toBe(`/m/comissoes?org=${ORG_ID}`)
+  })
+})
+
+describe('Master (network.read)', () => {
+  const MASTER_ID = 'master-01'
+  const MASTER = membership({
+    organizationId: MASTER_ID,
+    organizationType: OrganizationType.MASTER,
+    role: Role.ADMIN,
+    dataScope: DataScope.MASTER,
+    permissions: [Permission.REPORTS_READ, Permission.NETWORK_READ],
+  })
+  const ORGS: Record<string, { name: string; parent: string | null; type: OrganizationType }> = {
+    [MASTER_ID]: { name: 'Master', parent: null, type: OrganizationType.MASTER },
+    'org-01': { name: 'Rep Sul', parent: MASTER_ID, type: OrganizationType.REPRESENTACAO },
+    'org-02': { name: 'Rep Norte', parent: MASTER_ID, type: OrganizationType.REPRESENTACAO },
+    'org-other': { name: 'Outra rede', parent: 'master-02', type: OrganizationType.REPRESENTACAO },
+    'master-02': { name: 'Outro Master', parent: null, type: OrganizationType.MASTER },
+  }
+  const organizationRepository = {
+    findChildOrganizationIds: vi.fn(async (id: string) =>
+      Object.entries(ORGS)
+        .filter(([, org]) => org.parent === id)
+        .map(([childId]) => childId),
+    ),
+    findById: vi.fn(async (id: string) => {
+      const org = ORGS[id]
+      return org ? { id, name: org.name, type: org.type, parentOrganizationId: org.parent } : null
+    }),
+  } as unknown as IOrganizationRepository
+
+  function rows() {
+    return fakeRepository([
+      commission({ id: 'sul', organizationId: 'org-01', organizationName: 'Rep Sul' }),
+      commission({
+        id: 'norte',
+        organizationId: 'org-02',
+        organizationName: 'Rep Norte',
+        sellerUserId: 'seller-norte',
+        sellerName: 'Nina',
+        creditCents: 200_000_00,
+        percent: 1,
+      }),
+      commission({ id: 'fora', organizationId: 'org-other', sellerUserId: 'seller-fora' }),
+    ])
+  }
+
+  it('lists the commissions of the master Representações, with orgs and sellers to filter', async () => {
+    const useCase = new ListCommissionsUseCase(rows(), null, organizationRepository)
+    const all = await useCase.execute({
+      userId: 'master-user',
+      membership: MASTER,
+      scope: 'network',
+    })
+    expect(all.items.map((item) => [item.id, item.organizationName])).toEqual([
+      ['sul', 'Rep Sul'],
+      ['norte', 'Rep Norte'],
+    ])
+    expect(all.organizations).toEqual([
+      { id: 'org-02', name: 'Rep Norte' },
+      { id: 'org-01', name: 'Rep Sul' },
+    ])
+    expect(all.sellers?.map((seller) => seller.id).sort()).toEqual([SELLER_ID, 'seller-norte'])
+
+    const one = await useCase.execute({
+      userId: 'master-user',
+      membership: MASTER,
+      scope: 'network',
+      organizationId: 'org-02',
+    })
+    expect(one.items.map((item) => item.id)).toEqual(['norte'])
+    // Filtros não mudam as opções.
+    expect(one.organizations).toHaveLength(2)
+
+    const otherNetwork = await useCase.execute({
+      userId: 'master-user',
+      membership: MASTER,
+      scope: 'network',
+      organizationId: 'org-other',
+    })
+    expect(otherNetwork.items).toEqual([])
+  })
+
+  it('the network view requires network.read', async () => {
+    await expect(
+      new ListCommissionsUseCase(rows(), null, organizationRepository).execute({
+        userId: MANAGER_ID,
+        membership: MANAGER,
+        scope: 'network',
+      }),
+    ).rejects.toThrow(AuthorizationError)
+  })
+
+  it('a master manages commissions of its own Representações only', async () => {
+    const repository = rows()
+    const useCase = new UpdateCommissionUseCase(repository, organizationRepository)
+    const paid = await useCase.execute({
+      id: 'sul',
+      userId: 'master-user',
+      membership: MASTER,
+      status: 'PAID',
+    })
+    expect(paid?.status).toBe('PAID')
+
+    // Comissão de outra rede: não encontrada.
+    expect(
+      await useCase.execute({
+        id: 'fora',
+        userId: 'master-user',
+        membership: MASTER,
+        status: 'PAID',
+      }),
+    ).toBeNull()
+    // Master de outra rede também não acha a da rede deste.
+    expect(
+      await useCase.execute({
+        id: 'sul',
+        userId: 'other-master-user',
+        membership: { ...MASTER, organizationId: 'master-02' },
+        status: 'ESTIMATED',
+      }),
+    ).toBeNull()
+  })
+
+  it('the Friday notice also goes to master members with the network total', async () => {
+    const repository = rows()
+    const membershipRepository = {
+      findActiveByOrganizationId: vi.fn(async (id: string) =>
+        id === MASTER_ID
+          ? [{ userId: 'master-user', role: Role.ADMIN, status: 'ACTIVE', supervisorUserId: null }]
+          : [],
+      ),
+    } as unknown as IMembershipRepository
+    const sent: NewNotification[] = []
+    const notifications = {
+      notify: vi.fn(async (notification: NewNotification) => {
+        sent.push(notification)
+      }),
+    } as unknown as INotificationRepository
+    await new NotifyCommissionsDueUseCase(
+      repository,
+      membershipRepository,
+      notifications,
+      organizationRepository,
+    ).execute({ now: new Date('2026-11-27T11:00:00Z') })
+
+    const master = sent.find((notification) => notification.userId === 'master-user')
+    expect(master).toMatchObject({
+      organizationId: MASTER_ID,
+      title: 'Comissões a pagar hoje: R$ 3.500,00 de 2 vendedores',
+      metadata: expect.objectContaining({ audience: 'team' }),
+      dedupeKey: `commission.due:network:${MASTER_ID}:2026-11-27`,
+    })
   })
 })

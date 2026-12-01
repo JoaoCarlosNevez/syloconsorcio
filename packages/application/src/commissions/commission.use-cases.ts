@@ -17,7 +17,13 @@
 // número de cotas). A data de pagamento é sempre uma PREVISÃO: a primeira
 // sexta depois do Ganho (ver commission-dates.ts).
 
-import { AuthorizationError, Permission, Role, ValidationError } from '@sylocrm/domain'
+import {
+  AuthorizationError,
+  OrganizationType,
+  Permission,
+  Role,
+  ValidationError,
+} from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
 import type {
   CommissionChanges,
@@ -31,6 +37,7 @@ import type { AdhesionQuotaFields } from '../ports/lead-adhesion.repository'
 import type { LeadRecord } from '../ports/lead.repository'
 import type { IMembershipRepository } from '../ports/membership.repository'
 import type { INotificationRepository } from '../ports/notification.repository'
+import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
 import {
   brasiliaClock,
@@ -43,6 +50,9 @@ import {
 /** Comissão como a API devolve (CommissionItem do contrato). */
 export interface CommissionView {
   id: string
+  /** Representação da comissão (a API só manda na visão do Master). */
+  organizationId: string
+  organizationName: string
   leadId: string
   leadName: string
   quotaPosition: number
@@ -75,6 +85,13 @@ export interface CommissionList {
    * (ou Supervisor sem time): membros ativos + quem já tem comissão na org;
    * Supervisor com time: o time e ele mesmo. Não depende dos filtros. */
   sellers?: CommissionSeller[]
+  /** Só na visão do Master: as Representações dele, pro filtro. */
+  organizations?: CommissionOrganization[]
+}
+
+export interface CommissionOrganization {
+  id: string
+  name: string
 }
 
 /** Sem mês, a lista mostra as pagas destes últimos dias. */
@@ -100,6 +117,8 @@ function quotaLabel(record: CommissionRecord): string | null {
 export function toCommissionView(record: CommissionRecord): CommissionView {
   return {
     id: record.id,
+    organizationId: record.organizationId,
+    organizationName: record.organizationName,
     leadId: record.leadId,
     leadName: record.leadName,
     quotaPosition: record.quotaPosition,
@@ -250,12 +269,15 @@ export function applyCommissionPercentRule(
 export interface ListCommissionsInput {
   userId: string
   membership: MembershipContext
-  /** 'mine' = do usuário; 'team' = da organização (commission.manage). */
-  scope: 'mine' | 'team'
+  /** 'mine' = do usuário; 'team' = da organização (commission.manage);
+   * 'network' = das Representações do Master (network.read). */
+  scope: 'mine' | 'team' | 'network'
   /** 'YYYY-MM' — filtra pela previsão de pagamento. */
   month?: string
   sellerUserId?: string
   status?: CommissionStatus
+  /** Só na visão do Master: uma das Representações dele. */
+  organizationId?: string
   now?: Date
 }
 
@@ -268,31 +290,61 @@ function teamSellerIds(membership: MembershipContext, userId: string): string[] 
   return undefined
 }
 
+export function canReadNetworkCommissions(membership: MembershipContext): boolean {
+  return membership.permissions.includes(Permission.NETWORK_READ)
+}
+
+/** Onde as comissões vivem: a organização ativa ou, pro Master, as
+ * Representações ligadas a ele. */
+async function networkOrganizationIds(
+  membership: MembershipContext,
+  organizationRepository: IOrganizationRepository | null,
+): Promise<string[]> {
+  if (!organizationRepository) return []
+  return organizationRepository.findChildOrganizationIds(membership.organizationId)
+}
+
 export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, CommissionList> {
   constructor(
     private readonly repository: ICommissionRepository,
-    /** Pra lista de vendedores da visão da equipe. */
+    /** Pra lista de vendedores da visão da equipe/rede. */
     private readonly membershipRepository: IMembershipRepository | null = null,
+    /** Pra achar as Representações do Master (visão da rede). */
+    private readonly organizationRepository: IOrganizationRepository | null = null,
   ) {}
 
-  /** Vendedores que o gestor pode filtrar, por nome. */
-  private async visibleSellers(
-    membership: MembershipContext,
-    userId: string,
+  /** Vendedores que dá pra filtrar (membros ativos + quem já tem comissão),
+   * por nome; `visible` restringe (Supervisor com time). */
+  private async sellersOf(
+    organizationIds: readonly string[],
+    visible: readonly string[] | undefined,
   ): Promise<CommissionSeller[]> {
-    const [members, withCommission] = await Promise.all([
-      this.membershipRepository?.findActiveByOrganizationId(membership.organizationId) ?? [],
-      this.repository.listSellers(membership.organizationId),
+    const [memberLists, withCommission] = await Promise.all([
+      Promise.all(
+        organizationIds.map(
+          (id) => this.membershipRepository?.findActiveByOrganizationId(id) ?? [],
+        ),
+      ),
+      this.repository.listSellers(organizationIds),
     ])
     const byId = new Map<string, string>()
     for (const seller of withCommission) byId.set(seller.id, seller.name)
-    for (const member of members) {
+    for (const member of memberLists.flat()) {
       if (member.status === 'ACTIVE') byId.set(member.userId, member.name ?? member.email)
     }
-    const visible = teamSellerIds(membership, userId)
     return [...byId]
       .filter(([id]) => !visible || visible.includes(id))
       .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  }
+
+  private async organizationsOf(ids: readonly string[]): Promise<CommissionOrganization[]> {
+    const records = await Promise.all(
+      ids.map((id) => this.organizationRepository?.findById(id) ?? null),
+    )
+    return records
+      .filter((record): record is NonNullable<typeof record> => record !== null)
+      .map((record) => ({ id: record.id, name: record.name }))
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
   }
 
@@ -302,31 +354,45 @@ export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, Com
       throw new ValidationError([{ field: 'month', message: 'Mês inválido (use AAAA-MM).' }])
     }
 
-    let sellerUserIds: string[] | undefined
-    if (input.scope === 'mine') {
-      sellerUserIds = [input.userId]
-    } else {
+    // Onde procurar, quem dá pra filtrar e o que vai junto pros filtros.
+    let organizationIds = [input.membership.organizationId]
+    let visible: string[] | undefined
+    let extras: Pick<CommissionList, 'sellers' | 'organizations'> = {}
+    if (input.scope === 'team') {
       if (!canManageCommissions(input.membership)) {
         throw new AuthorizationError('Você não tem permissão para ver as comissões da equipe.')
       }
-      const visible = teamSellerIds(input.membership, input.userId)
-      if (input.sellerUserId) {
-        if (visible && !visible.includes(input.sellerUserId)) {
-          return {
-            items: [],
-            totals: summarizeCommissions([], now),
-            sellers: await this.visibleSellers(input.membership, input.userId),
-          }
-        }
-        sellerUserIds = [input.sellerUserId]
-      } else {
-        sellerUserIds = visible
+      visible = teamSellerIds(input.membership, input.userId)
+      extras = { sellers: await this.sellersOf(organizationIds, visible) }
+    } else if (input.scope === 'network') {
+      if (!canReadNetworkCommissions(input.membership)) {
+        throw new AuthorizationError('Você não tem permissão para ver as comissões da rede.')
       }
+      const network = await networkOrganizationIds(input.membership, this.organizationRepository)
+      extras = {
+        sellers: await this.sellersOf(network, undefined),
+        organizations: await this.organizationsOf(network),
+      }
+      organizationIds = input.organizationId
+        ? network.filter((id) => id === input.organizationId)
+        : network
+    }
+
+    let sellerUserIds: string[] | undefined
+    if (input.scope === 'mine') {
+      sellerUserIds = [input.userId]
+    } else if (input.sellerUserId) {
+      if (visible && !visible.includes(input.sellerUserId)) {
+        return { items: [], totals: summarizeCommissions([], now), ...extras }
+      }
+      sellerUserIds = [input.sellerUserId]
+    } else {
+      sellerUserIds = visible
     }
 
     const range = input.month ? monthRange(input.month) : null
     const records = await this.repository.list({
-      organizationId: input.membership.organizationId,
+      organizationIds,
       sellerUserIds,
       status: input.status,
       payDateFrom: range?.from,
@@ -336,11 +402,7 @@ export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, Com
         : new Date(now.getTime() - RECENT_PAID_DAYS * 24 * 60 * 60 * 1000),
     })
     const items = records.map(toCommissionView)
-    const list: CommissionList = { items, totals: summarizeCommissions(items, now) }
-    if (input.scope === 'team') {
-      list.sellers = await this.visibleSellers(input.membership, input.userId)
-    }
-    return list
+    return { items, totals: summarizeCommissions(items, now), ...extras }
   }
 }
 
@@ -369,12 +431,17 @@ function isValidIsoDate(value: string): boolean {
 export class UpdateCommissionUseCase
   implements UseCase<UpdateCommissionInput, CommissionView | null>
 {
-  constructor(private readonly repository: ICommissionRepository) {}
+  constructor(
+    private readonly repository: ICommissionRepository,
+    /** Pro Master: as Representações ligadas a ele. */
+    private readonly organizationRepository: IOrganizationRepository | null = null,
+  ) {}
 
   /** null quando a comissão não existe ou está fora da visão do gestor. */
   async execute(input: UpdateCommissionInput): Promise<CommissionView | null> {
-    if (!canManageCommissions(input.membership)) {
-      throw new AuthorizationError('Só o Dono ou o Supervisor podem alterar comissões.')
+    const manages = canManageCommissions(input.membership)
+    if (!manages && !canReadNetworkCommissions(input.membership)) {
+      throw new AuthorizationError('Só o Dono, o Supervisor ou o Master podem alterar comissões.')
     }
     if (input.percent !== undefined && !isValidPercent(input.percent)) {
       throw new ValidationError([
@@ -385,9 +452,14 @@ export class UpdateCommissionUseCase
       throw new ValidationError([{ field: 'expectedPayDate', message: 'Data inválida.' }])
     }
 
-    const current = await this.repository.findById(input.id, input.membership.organizationId)
+    // Dono/Supervisor: a organização ativa; Master: as Representações dele
+    // (comissão de outra rede = não encontrada).
+    const organizationIds = manages
+      ? [input.membership.organizationId]
+      : await networkOrganizationIds(input.membership, this.organizationRepository)
+    const current = await this.repository.findById(input.id, organizationIds)
     if (!current) return null
-    const visible = teamSellerIds(input.membership, input.userId)
+    const visible = manages ? teamSellerIds(input.membership, input.userId) : undefined
     if (visible && !visible.includes(current.sellerUserId)) return null
 
     const now = input.now ?? new Date()
@@ -455,7 +527,8 @@ function plural(count: number, singular: string, pluralForm: string): string {
 }
 
 /** Sexta de manhã (08:00 de Brasília): avisa (push) cada vendedor do que
- * está previsto pra ele hoje e Dono/Supervisor do total a pagar. Idempotente
+ * está previsto pra ele hoje, Dono/Supervisor do total a pagar e o Master do
+ * total das Representações dele. Idempotente
  * — a notificação tem chave por usuário/organização/dia, então rodar de novo
  * (ou em várias instâncias) não duplica. */
 export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { notified: number }> {
@@ -463,7 +536,27 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
     private readonly repository: ICommissionRepository,
     private readonly membershipRepository: IMembershipRepository,
     private readonly notifications: INotificationRepository,
+    /** Pra avisar também o Master (network.read) das Representações dele. */
+    private readonly organizationRepository: IOrganizationRepository | null = null,
   ) {}
+
+  /** Master: a organização MASTER pai de cada Representação com comissão
+   * pra hoje → as comissões dela, somadas na rede. */
+  private async byMaster(
+    byOrganization: Map<string, CommissionRecord[]>,
+  ): Promise<Map<string, CommissionRecord[]>> {
+    const result = new Map<string, CommissionRecord[]>()
+    if (!this.organizationRepository) return result
+    for (const [organizationId, commissions] of byOrganization) {
+      const organization = await this.organizationRepository.findById(organizationId)
+      const parentId = organization?.parentOrganizationId
+      if (!parentId) continue
+      const parent = await this.organizationRepository.findById(parentId)
+      if (parent?.type !== OrganizationType.MASTER) continue
+      result.set(parentId, [...(result.get(parentId) ?? []), ...commissions])
+    }
+    return result
+  }
 
   async execute(input: { now: Date }): Promise<{ notified: number }> {
     const clock = brasiliaClock(input.now)
@@ -547,6 +640,31 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
           title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'vendedor', 'vendedores')}`,
           metadata: { audience: 'team', totalCents: total, count: visible.length, payDate: today },
           dedupeKey: `${COMMISSION_DUE_DEDUPE_PREFIX}team:${organizationId}:${today}`,
+        })
+        notified++
+      }
+    }
+    // Master: todo membro ativo da organização MASTER tem network.read (ver
+    // apps/api/src/auth/permissions.ts) — recebe o total da rede.
+    for (const [masterId, commissions] of await this.byMaster(byOrganization)) {
+      const total = commissions.reduce((sum, commission) => sum + amount(commission), 0)
+      const sellers = new Set(commissions.map((commission) => commission.sellerUserId)).size
+      const members = await this.membershipRepository.findActiveByOrganizationId(masterId)
+      for (const member of members.filter((candidate) => candidate.status === 'ACTIVE')) {
+        await this.notifications.notify({
+          organizationId: masterId,
+          userId: member.userId,
+          actorUserId: null,
+          type: 'commission.due',
+          taskId: null,
+          title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'vendedor', 'vendedores')}`,
+          metadata: {
+            audience: 'team',
+            totalCents: total,
+            count: commissions.length,
+            payDate: today,
+          },
+          dedupeKey: `${COMMISSION_DUE_DEDUPE_PREFIX}network:${masterId}:${today}`,
         })
         notified++
       }
