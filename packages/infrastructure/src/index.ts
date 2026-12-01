@@ -46,6 +46,7 @@ export { DrizzleManagementDashboardRepository } from './database/repositories/dr
 export { DrizzleChatRepository } from './database/repositories/drizzle-chat.repository'
 export { DrizzleAdministratorRepository } from './database/repositories/drizzle-administrator.repository'
 export { DrizzleGoogleAccountRepository } from './database/repositories/drizzle-google-account.repository'
+export { DrizzleCommissionRepository } from './database/repositories/drizzle-commission.repository'
 export { TokenCipher } from './google/token-cipher'
 export { HmacOAuthStateSigner } from './google/oauth-state.signer'
 export { GoogleGmailGateway, buildMimeMessage } from './google/google-gmail.gateway'

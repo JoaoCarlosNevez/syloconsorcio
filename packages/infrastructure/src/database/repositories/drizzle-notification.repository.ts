@@ -20,14 +20,14 @@ import type {
   NotificationType,
   TaskReminderOptions,
 } from '@sylocrm/application'
-import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm'
+import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm'
 import type { Database } from '../client'
 import { notifications, tasks, users } from '../schema'
 
 const REMINDER_TYPES: NotificationType[] = ['task.due_soon', 'task.overdue']
 
-/** Ver INotificationRepository: fica fora do sininho. */
-const CHAT_MESSAGE_TYPE = 'chat.message'
+/** Ver INotificationRepository: só viram push, ficam fora do sininho. */
+const PUSH_ONLY_TYPES: NotificationType[] = ['chat.message', 'commission.due']
 
 function recipientConditions(recipient: NotificationRecipient) {
   return [
@@ -48,15 +48,19 @@ export class DrizzleNotificationRepository implements INotificationRepository {
   constructor(private readonly db: Database) {}
 
   async notify(notification: NewNotification): Promise<void> {
-    await this.db.insert(notifications).values({
-      organizationId: notification.organizationId,
-      userId: notification.userId,
-      actorUserId: notification.actorUserId,
-      type: notification.type,
-      taskId: notification.taskId,
-      title: notification.title,
-      metadata: notification.metadata ?? {},
-    })
+    await this.db
+      .insert(notifications)
+      .values({
+        organizationId: notification.organizationId,
+        userId: notification.userId,
+        actorUserId: notification.actorUserId,
+        type: notification.type,
+        taskId: notification.taskId,
+        title: notification.title,
+        metadata: notification.metadata ?? {},
+        dedupeKey: notification.dedupeKey ?? null,
+      })
+      .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] })
   }
 
   async syncTaskReminders(
@@ -96,8 +100,9 @@ export class DrizzleNotificationRepository implements INotificationRepository {
     const where = and(
       ...recipientConditions(recipient),
       stillRelevant(recipient),
-      // Mensagem do chat interno só vira push — o chat tem o próprio contador.
-      ne(notifications.type, CHAT_MESSAGE_TYPE),
+      // Mensagem do chat (o chat tem o próprio contador) e aviso de comissão
+      // só viram push.
+      notInArray(notifications.type, PUSH_ONLY_TYPES),
     )
 
     const [rows, countRows] = await Promise.all([

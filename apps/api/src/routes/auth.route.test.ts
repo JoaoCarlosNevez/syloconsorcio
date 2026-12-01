@@ -239,6 +239,7 @@ describe('PATCH /auth/me', () => {
         'lead.offered': false,
         'proposal.viewed': false,
         'chat.message': false,
+        'commission.due': false,
       },
       sound: false,
     }

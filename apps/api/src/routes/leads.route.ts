@@ -49,6 +49,7 @@
 import type {
   IActivityLogRepository,
   IAuthProvider,
+  ICommissionRepository,
   IFunnelRepository,
   ILeadAdhesionRepository,
   ILeadChecklistRepository,
@@ -101,6 +102,8 @@ interface LeadsRouteOptions {
   leadAdhesionRepository: ILeadAdhesionRepository
   leadChecklistRepository: ILeadChecklistRepository
   postSalePaymentRepository: IPostSalePaymentRepository
+  /** Comissões: nascem no Ganho, somem ao reabrir, seguem o % da ficha. */
+  commissionRepository: ICommissionRepository
   storageProvider: IStorageProvider
   activityLogRepository: IActivityLogRepository
 }
@@ -128,6 +131,14 @@ const adhesionQuotaSchema = z.object({
   prepaidInstallments: z.number().int().min(0).max(999).nullable(),
   paymentMethod: optionalText(60),
   installmentDueDay: z.number().int().min(1).max(31).nullable(),
+  // 1.5 = 1,5%. Opcional pra uma aba antiga do front, que ainda não manda.
+  commissionPercent: z
+    .number()
+    .gt(0, 'A comissão precisa ser maior que 0%.')
+    .max(100, 'A comissão vai até 100%.')
+    .refine((value) => Math.round(value * 100) === value * 100, 'Use até 2 casas decimais.')
+    .nullable()
+    .default(null),
 })
 
 const saveAdhesionSchema = z.object({
@@ -289,6 +300,7 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     options.activityLogRepository,
     { leadAdhesionRepository: options.leadAdhesionRepository, storage: options.storageProvider },
     options.leadChecklistRepository,
+    options.commissionRepository,
   )
   const getLeadChecklist = new GetLeadChecklistUseCase(
     options.leadRepository,
@@ -331,6 +343,7 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     options.leadRepository,
     options.organizationRepository,
     options.leadAdhesionRepository,
+    options.commissionRepository,
   )
   const uploadAdhesionDocument = new UploadAdhesionDocumentUseCase(
     options.leadRepository,
@@ -358,6 +371,7 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     options.membershipRepository,
     options.leadAdhesionRepository,
     options.activityLogRepository,
+    options.commissionRepository,
   )
   const createLeadProposal = new CreateLeadProposalUseCase(
     options.leadRepository,
@@ -638,6 +652,10 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
             code: error.code,
             status: 400,
           })
+        }
+        // Vendedor mudando o % de uma comissão já confirmada.
+        if (error instanceof AuthorizationError) {
+          return reply.status(403).send({ error: error.message, code: error.code, status: 403 })
         }
         throw error
       }

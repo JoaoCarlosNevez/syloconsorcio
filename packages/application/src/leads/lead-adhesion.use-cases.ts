@@ -3,13 +3,24 @@
 // Mesma regra de visibilidade do lead (resolveLeadScope): quem não enxerga o
 // lead não lê nem edita a ficha. O vendedor da ficha precisa ser membro ativo
 // da organização do lead.
+//
+// Comissão: cada cota tem o % do vendedor. Depois do Ganho, salvar a ficha
+// atualiza as comissões (ver commissions/commission.use-cases.ts) e, com a
+// comissão da cota confirmada, só Dono/Supervisor mudam o % (403 pro resto).
+// A leitura traz commissionConfirmedAt por cota pro front travar o campo.
 
 import { ValidationError } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
+import {
+  applyCommissionPercentRule,
+  syncLeadCommissions,
+} from '../commissions/commission.use-cases'
 import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activity-log.repository'
+import type { ICommissionRepository } from '../ports/commission.repository'
 import {
   ADHESION_DOCUMENT_KINDS,
   type AdhesionDocumentKind,
+  type AdhesionQuotaFields,
   type ILeadAdhesionRepository,
   type LeadAdhesionDocumentRecord,
   type LeadAdhesionFields,
@@ -29,9 +40,39 @@ interface LeadAccessInput {
   membership: MembershipContext
 }
 
+/** Cota como a API devolve: com a confirmação da comissão (só leitura). */
+export interface AdhesionQuotaView extends AdhesionQuotaFields {
+  /** Quando Dono/Supervisor confirmou a comissão da cota; null = não confirmada
+   * (ou o lead ainda não foi ganho). */
+  commissionConfirmedAt: Date | null
+}
+
+export interface LeadAdhesionView extends Omit<LeadAdhesionRecord, 'quotas'> {
+  quotas: AdhesionQuotaView[]
+}
+
 export interface GetLeadAdhesionOutput {
   /** null = ficha ainda não preenchida. */
-  adhesion: LeadAdhesionRecord | null
+  adhesion: LeadAdhesionView | null
+}
+
+async function withCommissionConfirmation(
+  adhesion: LeadAdhesionRecord,
+  commissionRepository: ICommissionRepository | null,
+): Promise<LeadAdhesionView> {
+  const commissions = commissionRepository
+    ? await commissionRepository.listByLead(adhesion.leadId)
+    : []
+  const confirmedAt = new Map(
+    commissions.map((commission) => [commission.quotaPosition, commission.confirmedAt]),
+  )
+  return {
+    ...adhesion,
+    quotas: adhesion.quotas.map((quota, position) => ({
+      ...quota,
+      commissionConfirmedAt: confirmedAt.get(position) ?? null,
+    })),
+  }
 }
 
 export class GetLeadAdhesionUseCase
@@ -41,6 +82,7 @@ export class GetLeadAdhesionUseCase
     private readonly leadRepository: ILeadRepository,
     private readonly organizationRepository: IOrganizationRepository,
     private readonly leadAdhesionRepository: ILeadAdhesionRepository,
+    private readonly commissionRepository: ICommissionRepository | null = null,
   ) {}
 
   /** null quando o lead não existe ou está fora do escopo. */
@@ -52,7 +94,12 @@ export class GetLeadAdhesionUseCase
     )
     const lead = await this.leadRepository.findById(input.leadId, scope)
     if (!lead) return null
-    return { adhesion: await this.leadAdhesionRepository.findByLead(lead.id) }
+    const adhesion = await this.leadAdhesionRepository.findByLead(lead.id)
+    return {
+      adhesion: adhesion
+        ? await withCommissionConfirmation(adhesion, this.commissionRepository)
+        : null,
+    }
   }
 }
 
@@ -61,7 +108,7 @@ export interface SaveLeadAdhesionInput extends LeadAccessInput {
 }
 
 export class SaveLeadAdhesionUseCase
-  implements UseCase<SaveLeadAdhesionInput, LeadAdhesionRecord | null>
+  implements UseCase<SaveLeadAdhesionInput, LeadAdhesionView | null>
 {
   constructor(
     private readonly leadRepository: ILeadRepository,
@@ -69,10 +116,11 @@ export class SaveLeadAdhesionUseCase
     private readonly membershipRepository: IMembershipRepository,
     private readonly leadAdhesionRepository: ILeadAdhesionRepository,
     private readonly activityLog: IActivityLogRepository = NO_OP_ACTIVITY_LOG,
+    private readonly commissionRepository: ICommissionRepository | null = null,
   ) {}
 
   /** null quando o lead não existe ou está fora do escopo. */
-  async execute(input: SaveLeadAdhesionInput): Promise<LeadAdhesionRecord | null> {
+  async execute(input: SaveLeadAdhesionInput): Promise<LeadAdhesionView | null> {
     const scope = await resolveLeadScope(
       input.membership,
       input.userId,
@@ -101,12 +149,38 @@ export class SaveLeadAdhesionUseCase
       }
     }
 
-    const adhesion = await this.leadAdhesionRepository.upsert({
+    // Comissão já confirmada: o vendedor não muda mais o % (403).
+    const commissions = this.commissionRepository
+      ? await this.commissionRepository.listByLead(lead.id)
+      : []
+    const previous =
+      commissions.length > 0 ? await this.leadAdhesionRepository.findByLead(lead.id) : null
+    const fields = {
       ...input.fields,
+      quotas: applyCommissionPercentRule(
+        input.fields.quotas,
+        previous?.quotas ?? [],
+        commissions,
+        input.membership,
+      ),
+    }
+
+    const adhesion = await this.leadAdhesionRepository.upsert({
+      ...fields,
       leadId: lead.id,
       organizationId: lead.organizationId,
       updatedByUserId: input.userId,
     })
+
+    if (this.commissionRepository && commissions.length > 0) {
+      await syncLeadCommissions(this.commissionRepository, {
+        lead,
+        quotas: adhesion.quotas,
+        adhesionSellerUserId: adhesion.sellerUserId,
+        fallbackSellerUserId: input.userId,
+        mode: 'update',
+      })
+    }
 
     const { quotas, ...personal } = input.fields
     const filled =
@@ -125,7 +199,7 @@ export class SaveLeadAdhesionUseCase
       metadata: { filledFields: filled, quotaCount: quotas.length },
     })
 
-    return adhesion
+    return withCommissionConfirmation(adhesion, this.commissionRepository)
   }
 }
 

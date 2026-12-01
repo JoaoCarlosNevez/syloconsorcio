@@ -16,6 +16,7 @@ import type {
   IApiKeyRepository,
   IAuthProvider,
   IChatRepository,
+  ICommissionRepository,
   IEngagementRepository,
   IFunnelRepository,
   IGmailGateway,
@@ -54,6 +55,7 @@ import { administratorsRoute } from './routes/administrators.route'
 import { apiKeysRoute } from './routes/api-keys.route'
 import { authRoute } from './routes/auth.route'
 import { chatRoute } from './routes/chat.route'
+import { commissionsRoute } from './routes/commissions.route'
 import { dashboardRoute } from './routes/dashboard.route'
 import { funnelsRoute } from './routes/funnels.route'
 import { googleMailRoute } from './routes/google-mail.route'
@@ -88,6 +90,7 @@ export interface BuildAppDeps {
   leadAdhesionRepository: ILeadAdhesionRepository
   leadChecklistRepository: ILeadChecklistRepository
   postSalePaymentRepository: IPostSalePaymentRepository
+  commissionRepository: ICommissionRepository
   managementDashboardRepository: IManagementDashboardRepository
   engagementRepository: IEngagementRepository
   achievementsRepository: IAchievementsRepository
@@ -435,6 +438,17 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
       findOpenAutoTasks: async () => [],
       completeTasks: async () => {},
     },
+    // Sem banco, ninguém tem comissão.
+    commissionRepository: deps?.commissionRepository ?? {
+      listByLead: async () => [],
+      createMany: async () => {},
+      findById: async () => null,
+      update: async () => null,
+      deleteUnpaid: async () => 0,
+      list: async () => [],
+      listUnpaidDueBy: async () => [],
+      setQuotaPercent: async () => {},
+    },
     leadChecklistRepository: deps?.leadChecklistRepository ?? {
       listChecked: async () => [],
       check: async () => {
@@ -515,8 +529,17 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     leadAdhesionRepository: resolvedDeps.leadAdhesionRepository,
     leadChecklistRepository: resolvedDeps.leadChecklistRepository,
     postSalePaymentRepository: resolvedDeps.postSalePaymentRepository,
+    commissionRepository: resolvedDeps.commissionRepository,
     storageProvider: resolvedDeps.storageProvider,
     activityLogRepository: resolvedDeps.activityLogRepository,
+  })
+
+  app.register(commissionsRoute, {
+    authProvider: resolvedDeps.authProvider,
+    membershipRepository: resolvedDeps.membershipRepository,
+    organizationRepository: resolvedDeps.organizationRepository,
+    userRepository: resolvedDeps.userRepository,
+    commissionRepository: resolvedDeps.commissionRepository,
   })
 
   app.register(leadQueueRoute, {

@@ -66,6 +66,8 @@ function headline(push: PendingPush): string {
       const client = text(push.metadata, 'clientName')
       return client ? `${actor} · ${client}` : actor
     }
+    case 'commission.due':
+      return push.metadata.audience === 'team' ? 'Comissões de hoje' : 'Sua comissão de hoje'
   }
 }
 
@@ -93,6 +95,8 @@ function detail(push: PendingPush, now: Date): string | null {
       return 'É a melhor hora pra ligar'
     case 'chat.message':
       return null
+    case 'commission.due':
+      return 'Valor estimado, sujeito à confirmação'
   }
 }
 
@@ -111,6 +115,7 @@ function target(push: PendingPush): string {
     return conversationId ? `/m/chat/${encodeURIComponent(conversationId)}${org}` : `/m/chat${org}`
   }
   if (push.type.startsWith('task.')) return `/m/tarefas${org}`
+  if (push.type === 'commission.due') return `/m/comissoes${org}`
   return `/m/avisos${org}`
 }
 

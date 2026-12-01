@@ -158,7 +158,9 @@ export {
 export type {
   AdhesionDocumentWithLink,
   DeleteAdhesionDocumentInput,
+  AdhesionQuotaView,
   GetLeadAdhesionOutput,
+  LeadAdhesionView,
   SaveLeadAdhesionInput,
   UploadAdhesionDocumentInput,
 } from './leads/lead-adhesion.use-cases'
@@ -503,3 +505,25 @@ export {
   type SendAdhesionEmailInput,
   type SendAdhesionEmailResult,
 } from './google/gmail.use-cases'
+
+export { COMMISSION_STATUSES } from './ports/commission.repository'
+export type {
+  CommissionChanges,
+  CommissionFilter,
+  CommissionRecord,
+  CommissionStatus,
+  ICommissionRepository,
+  NewCommission,
+} from './ports/commission.repository'
+export {
+  ListCommissionsUseCase,
+  NotifyCommissionsDueUseCase,
+  UpdateCommissionUseCase,
+} from './commissions/commission.use-cases'
+export type {
+  CommissionList,
+  CommissionTotals,
+  CommissionView,
+  ListCommissionsInput,
+  UpdateCommissionInput,
+} from './commissions/commission.use-cases'

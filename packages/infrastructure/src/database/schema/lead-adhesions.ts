@@ -12,6 +12,7 @@ import {
   bigint,
   index,
   integer,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -125,6 +126,9 @@ export const leadAdhesionQuotas = pgTable(
     prepaidInstallments: integer('prepaid_installments'),
     paymentMethod: text('payment_method'),
     installmentDueDay: integer('installment_due_day'),
+    /** Comissão do vendedor nesta cota (1.5 = 1,5%) — espelhada em
+     * commissions depois do Ganho (ver schema/commissions.ts). */
+    commissionPercent: numeric('commission_percent', { precision: 5, scale: 2 }),
   },
   (table) => [
     uniqueIndex('lead_adhesion_quotas_lead_position_idx').on(table.leadId, table.position),

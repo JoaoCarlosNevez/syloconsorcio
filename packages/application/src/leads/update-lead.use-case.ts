@@ -20,12 +20,17 @@
 // já pertence a outro lead da mesma org é rejeitado (mesma regra da criação,
 // ver create-lead.use-case.ts).
 //
+// Ganho no Comercial (ou funil de vendas extra) também cria as comissões do
+// vendedor, uma por cota da ficha; reabrir apaga as não pagas (ver
+// commissions/commission.use-cases.ts).
+//
 // Cada efeito da atualização vira um evento no log de atividades: mudança de
 // etapa, de responsável, Ganho/Perdido/reabertura, edição de campos e a cópia
 // automática do "passar o bastão".
 
 import { ValidationError } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
+import { syncLeadCommissions } from '../commissions/commission.use-cases'
 import { checklistFor } from '../funnels/funnel-checklists'
 import {
   assertCanChangeLeadsInFunnel,
@@ -38,6 +43,7 @@ import {
   NO_OP_ACTIVITY_LOG,
   type NewActivityEntry,
 } from '../ports/activity-log.repository'
+import type { ICommissionRepository } from '../ports/commission.repository'
 import type { FunnelRecord, IFunnelRepository } from '../ports/funnel.repository'
 import type { ILeadAdhesionRepository } from '../ports/lead-adhesion.repository'
 import type { ILeadChecklistRepository } from '../ports/lead-checklist.repository'
@@ -92,6 +98,8 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
     } | null = null,
     /** Pra exigir o checklist completo antes do Ganho no ADM. */
     private readonly checklistRepository: ILeadChecklistRepository | null = null,
+    /** Pra criar as comissões no Ganho do Comercial (e apagar ao reabrir). */
+    private readonly commissionRepository: ICommissionRepository | null = null,
   ) {}
 
   async execute(input: UpdateLeadUseCaseInput): Promise<LeadRecord | null> {
@@ -198,11 +206,21 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
         updated.organizationId,
         nextKind,
       )
+      const adhesion = this.adhesionCopy
+        ? await this.adhesionCopy.leadAdhesionRepository.findByLead(updated.id)
+        : null
       // Venda com várias cotas: um card por cota (cada uma é digitada, paga
       // e contemplada separado). Com uma cota (ou sem ficha), um card só.
-      const quotas = this.adhesionCopy
-        ? ((await this.adhesionCopy.leadAdhesionRepository.findByLead(updated.id))?.quotas ?? [])
-        : []
+      const quotas = adhesion?.quotas ?? []
+      if (nextKind === 'BACKOFFICE' && this.commissionRepository) {
+        await syncLeadCommissions(this.commissionRepository, {
+          lead: updated,
+          quotas,
+          adhesionSellerUserId: adhesion?.sellerUserId ?? null,
+          fallbackSellerUserId: input.userId,
+          mode: 'create',
+        })
+      }
       const perQuota = quotas.length > 1
       const copies = perQuota ? quotas.map((quota, index) => ({ quota, index })) : [null]
       for (const item of copies) {
@@ -248,6 +266,11 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
           },
         })
       }
+    }
+
+    // Reaberto: a venda não aconteceu (ainda) — as comissões não pagas somem.
+    if (input.changes.won === false && before?.wonAt && !updated.wonAt) {
+      await this.commissionRepository?.deleteUnpaid(updated.id)
     }
 
     return updated

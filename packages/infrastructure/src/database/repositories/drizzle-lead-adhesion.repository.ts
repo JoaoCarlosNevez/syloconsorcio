@@ -67,17 +67,31 @@ const QUOTA_COLUMNS = {
   prepaidInstallments: leadAdhesionQuotas.prepaidInstallments,
   paymentMethod: leadAdhesionQuotas.paymentMethod,
   installmentDueDay: leadAdhesionQuotas.installmentDueDay,
+  commissionPercent: leadAdhesionQuotas.commissionPercent,
 } as const
+
+/** numeric volta como texto do Postgres ("1.50"). */
+export function percentFromDb(value: string | null): number | null {
+  return value === null ? null : Number(value)
+}
+
+export function percentToDb(value: number | null): string | null {
+  return value === null ? null : value.toFixed(2)
+}
 
 export class DrizzleLeadAdhesionRepository implements ILeadAdhesionRepository {
   constructor(private readonly db: Database) {}
 
-  private listQuotas(db: Pick<Database, 'select'>, leadId: string): Promise<AdhesionQuotaFields[]> {
-    return db
+  private async listQuotas(
+    db: Pick<Database, 'select'>,
+    leadId: string,
+  ): Promise<AdhesionQuotaFields[]> {
+    const rows = await db
       .select(QUOTA_COLUMNS)
       .from(leadAdhesionQuotas)
       .where(eq(leadAdhesionQuotas.leadId, leadId))
       .orderBy(asc(leadAdhesionQuotas.position))
+    return rows.map((row) => ({ ...row, commissionPercent: percentFromDb(row.commissionPercent) }))
   }
 
   async findByLead(leadId: string): Promise<LeadAdhesionRecord | null> {
@@ -107,9 +121,14 @@ export class DrizzleLeadAdhesionRepository implements ILeadAdhesionRepository {
       // As cotas são sempre a lista inteira, na ordem — substitui as antigas.
       await tx.delete(leadAdhesionQuotas).where(eq(leadAdhesionQuotas.leadId, leadId))
       if (quotas.length > 0) {
-        await tx
-          .insert(leadAdhesionQuotas)
-          .values(quotas.map((quota, index) => ({ ...quota, leadId, position: index + 1 })))
+        await tx.insert(leadAdhesionQuotas).values(
+          quotas.map((quota, index) => ({
+            ...quota,
+            commissionPercent: percentToDb(quota.commissionPercent),
+            leadId,
+            position: index + 1,
+          })),
+        )
       }
       return { ...row, quotas: await this.listQuotas(tx, leadId) }
     })

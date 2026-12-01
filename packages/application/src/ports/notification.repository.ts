@@ -27,6 +27,11 @@
 // clientName/preview; title é o nome do cliente (ou de quem escreveu, na
 // conversa direta).
 //
+// 'commission.due' (aviso de sexta das comissões — ver
+// commissions/commission.use-cases.ts) também só existe pro push. title é a
+// frase pronta; metadata.audience ('seller' | 'team'), totalCents, count e
+// payDate.
+//
 // 'proposal.viewed' (cliente abriu o link público da proposta) segue o mesmo
 // formato: metadata.leadId/funnelId/proposalId/viewedAt, title é o nome do
 // lead.
@@ -40,6 +45,7 @@ export type NotificationType =
   | 'lead.offered'
   | 'proposal.viewed'
   | 'chat.message'
+  | 'commission.due'
 
 export type NotificationMetadata = Record<string, string | number | boolean | null>
 
@@ -54,6 +60,9 @@ export interface NewNotification {
   /** Título da tarefa (ou nome do lead) no momento do evento. */
   title: string
   metadata?: NotificationMetadata
+  /** Avisos gerados automaticamente: com a mesma chave pro mesmo usuário, a
+   * notificação não é criada de novo. */
+  dedupeKey?: string
 }
 
 export interface NotificationActor {

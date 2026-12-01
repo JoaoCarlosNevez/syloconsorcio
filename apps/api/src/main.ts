@@ -10,6 +10,7 @@ import { createHmac } from 'node:crypto'
 import {
   DispatchPushNotificationsUseCase,
   GeneratePostSalePaymentTasksUseCase,
+  NotifyCommissionsDueUseCase,
   OfferLeadToQueueUseCase,
   ProcessExpiredLeadOffersUseCase,
 } from '@sylocrm/application'
@@ -19,6 +20,7 @@ import {
   DrizzleAdministratorRepository,
   DrizzleApiKeyRepository,
   DrizzleChatRepository,
+  DrizzleCommissionRepository,
   DrizzleEngagementRepository,
   DrizzleFunnelRepository,
   DrizzleGoogleAccountRepository,
@@ -49,6 +51,7 @@ import {
 import { buildApp } from './app'
 import { env } from './config/env'
 import { HmacPushActionTokens } from './lib/push-action-tokens'
+import { startCommissionNoticesWorker } from './workers/commission-notices'
 import { startLeadOfferExpiryWorker } from './workers/lead-offer-expiry'
 import { startPostSalePaymentsWorker } from './workers/post-sale-payments'
 import { startPushNotificationsWorker } from './workers/push-notifications'
@@ -87,6 +90,7 @@ const leadChecklistRepository = database ? new DrizzleLeadChecklistRepository(da
 const postSalePaymentRepository = database
   ? new DrizzlePostSalePaymentRepository(database)
   : undefined
+const commissionRepository = database ? new DrizzleCommissionRepository(database) : undefined
 const achievementsRepository = database ? new DrizzleAchievementsRepository(database) : undefined
 const engagementRepository = database ? new DrizzleEngagementRepository(database) : undefined
 const managementDashboardRepository = database
@@ -164,6 +168,7 @@ const app = buildApp({
   leadAdhesionRepository,
   leadChecklistRepository,
   postSalePaymentRepository,
+  commissionRepository,
   managementDashboardRepository,
   engagementRepository,
   achievementsRepository,
@@ -180,8 +185,10 @@ const app = buildApp({
 let stopLeadOfferWorker: (() => void) | null = null
 let stopPostSalePaymentsWorker: (() => void) | null = null
 let stopPushWorker: (() => void) | null = null
+let stopCommissionNoticesWorker: (() => void) | null = null
 app.addHook('onClose', async () => {
   stopLeadOfferWorker?.()
+  stopCommissionNoticesWorker?.()
   stopPostSalePaymentsWorker?.()
   stopPushWorker?.()
 })
@@ -206,6 +213,18 @@ if (leadQueueRepository && leadRepository && membershipRepository) {
 if (postSalePaymentRepository) {
   stopPostSalePaymentsWorker = startPostSalePaymentsWorker(
     new GeneratePostSalePaymentTasksUseCase(postSalePaymentRepository),
+    app.log,
+  )
+}
+
+// Sexta de manhã: aviso das comissões previstas (vira push pelo worker abaixo).
+if (commissionRepository && membershipRepository && notificationRepository) {
+  stopCommissionNoticesWorker = startCommissionNoticesWorker(
+    new NotifyCommissionsDueUseCase(
+      commissionRepository,
+      membershipRepository,
+      notificationRepository,
+    ),
     app.log,
   )
 }

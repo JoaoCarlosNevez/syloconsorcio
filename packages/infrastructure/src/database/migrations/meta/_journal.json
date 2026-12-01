@@ -351,6 +351,13 @@
       "when": 1795027181086,
       "tag": "0049_organization_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796091063420,
+      "tag": "0050_commissions",
+      "breakpoints": true
     }
   ]
 }

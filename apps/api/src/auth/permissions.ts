@@ -37,6 +37,8 @@ const MANAGER_PERMISSIONS: readonly Permission[] = [
   Permission.TEAM_TIER_UPDATE,
   // Supervisor também distribui leads — configura a fila do webhook.
   Permission.LEAD_QUEUE_MANAGE,
+  // Supervisor confirma o % e marca as comissões do time como pagas.
+  Permission.COMMISSION_MANAGE,
   Permission.TASK_READ,
   Permission.TASK_CREATE,
   Permission.TASK_UPDATE,

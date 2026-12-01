@@ -58,6 +58,7 @@ const updateProfileSchema = z.object({
         'lead.offered': z.boolean().default(true),
         'proposal.viewed': z.boolean().default(true),
         'chat.message': z.boolean().default(true),
+        'commission.due': z.boolean().default(true),
       }),
       sound: z.boolean(),
     })

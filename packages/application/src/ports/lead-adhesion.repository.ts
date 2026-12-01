@@ -22,6 +22,9 @@ export interface AdhesionQuotaFields {
   paymentMethod: string | null
   /** Dia do mês do vencimento do boleto (1–31). */
   installmentDueDay: number | null
+  /** Comissão do vendedor nesta cota (1.5 = 1,5%). Depois do Ganho vira a
+   * comissão da cota — ver commissions/commission.use-cases.ts. */
+  commissionPercent: number | null
 }
 
 /** Máximo de cotas numa venda. */
