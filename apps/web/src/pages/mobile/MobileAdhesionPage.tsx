@@ -54,6 +54,14 @@ const SECTIONS: { key: AdhesionSection; title: string }[] = [
   { key: 'preferencias', title: 'Preferências' },
 ]
 
+/** Itens da cota: os obrigatórios primeiro e os opcionais depois de um
+ * subtítulo (null) — a lista longa de "Opcional" cansava. */
+const QUOTA_ROWS = [
+  ...QUOTA_ITEMS.filter((item) => item.required),
+  null,
+  ...QUOTA_ITEMS.filter((item) => !item.required),
+]
+
 const MONEY_KEYS: ReadonlySet<string> = new Set(['assetValue', 'downPayment', 'income'])
 const PHONE_KEYS: ReadonlySet<string> = new Set(['phone', 'phone2'])
 const NUMBER_KEYS: ReadonlySet<string> = new Set([
@@ -352,7 +360,7 @@ export function MobileAdhesionPage() {
                 >
                   <CheckMark done={Boolean(current)} required={doc.required} />
                   <span className={styles.grow}>
-                    <span className={styles.rowTitle}>{doc.label}</span>
+                    <span className={`${styles.rowTitle} ${styles.rowTitleWrap}`}>{doc.label}</span>
                     <span
                       className={`${styles.rowSub} ${!current && doc.required ? styles.rowMissing : ''}`}
                     >
@@ -398,7 +406,14 @@ export function MobileAdhesionPage() {
             )}
           </div>
           <div className={`${styles.card} ${styles.list}`}>
-            {QUOTA_ITEMS.map((item) => {
+            {QUOTA_ROWS.map((item) => {
+              if (item === null) {
+                return (
+                  <p key="opcionais" className={styles.listLabel}>
+                    Opcionais
+                  </p>
+                )
+              }
               const done = isQuotaFilled(quota, item.key)
               const isCommission = item.key === 'commissionPercent'
               const locked = isCommission && isCommissionLocked(quota, a.canManageCommissions)
