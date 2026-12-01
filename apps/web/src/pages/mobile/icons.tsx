@@ -190,3 +190,9 @@ export const CoinIcon = () => (
     <path d="M12 6.5v1.5M12 16v1.5" />
   </Icon>
 )
+
+export const CloseIcon = () => (
+  <Icon size={20}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Icon>
+)

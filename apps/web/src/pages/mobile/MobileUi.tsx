@@ -4,7 +4,7 @@
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styles from './Mobile.module.css'
-import { BackIcon } from './icons'
+import { BackIcon, CloseIcon } from './icons'
 
 /** Altura do teclado virtual do iPhone: o Safari encolhe só a área visível
  * (visualViewport), não a página — sem isso a folha presa embaixo fica atrás
@@ -47,6 +47,9 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
         style={{ '--keyboard-offset': `${keyboardOffset}px` } as CSSProperties}
       >
         <div className={styles.grab} />
+        <button type="button" className={styles.sheetClose} aria-label="Fechar" onClick={onClose}>
+          <CloseIcon />
+        </button>
         {children}
       </dialog>
     </>
