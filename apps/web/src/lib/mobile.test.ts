@@ -5,6 +5,7 @@ import {
   mobileNotificationPath,
   parseMoneyToCents,
   phoneDigits,
+  taskTimeLabel,
   telLink,
   tomorrowAtTen,
   whatsappLink,
@@ -96,5 +97,24 @@ describe('mobileNotificationPath', () => {
 describe('tomorrowAtTen', () => {
   it('is the next day at 10:00', () => {
     expect(tomorrowAtTen(NOW)).toEqual(new Date(2026, 9, 30, 10, 0, 0))
+  })
+})
+
+describe('taskTimeLabel', () => {
+  const at = (day: number, hour: number) => new Date(2026, 9, day, hour, 30).toISOString()
+
+  it('shows the time for today, including an overdue one, and tomorrow', () => {
+    expect(taskTimeLabel(at(29, 9), NOW)).toBe('09:30')
+    expect(taskTimeLabel(at(29, 18), NOW)).toBe('18:30')
+    expect(taskTimeLabel(at(30, 10), NOW)).toBe('10:30')
+  })
+
+  it('shows only the short date for other days', () => {
+    expect(taskTimeLabel(at(20, 9), NOW)).toBe('20/10')
+    expect(taskTimeLabel(at(31, 9), NOW)).toBe('31/10')
+  })
+
+  it('is empty without a due date', () => {
+    expect(taskTimeLabel(null, NOW)).toBe('')
   })
 })

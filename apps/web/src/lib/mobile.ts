@@ -62,14 +62,17 @@ export function groupTasks<T extends Pick<Task, 'dueAt'>>(
   return groups
 }
 
-/** "14:30" pra hoje/amanhã; "05/11 14:30" pro resto; vazio sem prazo. */
+/** "14:30" pra hoje/amanhã; só a data ("05/11") pro resto — curta, pra
+ * sobrar espaço pro título; vazio sem prazo. */
 export function taskTimeLabel(dueAt: string | null, now: Date): string {
   if (dueAt === null) return ''
   const date = new Date(dueAt)
-  const time = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-  const group = taskGroup({ dueAt }, now)
-  if (group === 'hoje' || group === 'amanha') return time
-  return `${date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${time}`
+  const days = (startOfDay(date) - startOfDay(now)) / DAY_MS
+  // Hoje (inclusive a atrasada de hoje) e amanhã: a hora diz mais que a data.
+  if (days === 0 || days === 1) {
+    return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  }
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 }
 
 export interface HotLead {
