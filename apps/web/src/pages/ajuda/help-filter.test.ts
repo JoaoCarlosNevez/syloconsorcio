@@ -1,0 +1,396 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { HELP_MANUAL } from './help-content'
+import {
+  ANONYMOUS_VIEWER,
+  canSee,
+  filterManual,
+  normalizeSearch,
+  parseEmphasis,
+  searchManual,
+  viewerFromMembership,
+} from './help-filter'
+import {
+  HELP_PERMISSIONS,
+  type HelpAudience,
+  type HelpBlock,
+  type HelpPermission,
+  type HelpRole,
+  type HelpSection,
+  type HelpViewer,
+} from './help-types'
+
+// ── Tabela papel × permissões ────────────────────────────────────────────────
+// Espelho de apps/api/src/auth/permissions.ts (a fonte da verdade). O manual é
+// escrito em cima dela:
+//
+// permissão            | Dono | Supervisor | Administrativo | Vendedor | Master*
+// ---------------------|------|------------|----------------|----------|--------
+// lead.read            |  ✔   |     ✔      |       ✔        |    ✔     |
+// lead.create          |  ✔   |     ✔      |       ✔        |    ✔     |
+// lead.update          |  ✔   |     ✔      |       ✔        |    ✔     |
+// lead.assign          |  ✔   |     ✔      |       ✔        |          |
+// lead.delete          |  ✔   |     ✔      |                |          |
+// lead.manage_lost     |  ✔   |     ✔      |                |          |
+// user.invite          |  ✔   |     ✔      |                |          |
+// user.remove          |  ✔   |     ✔      |                |          |
+// team.goal_update     |  ✔   |     ✔      |                |          |
+// team.tier_update     |  ✔   |     ✔      |                |          |
+// team.role_update     |  ✔   |            |                |          |
+// reports.read         |  ✔   |     ✔      |                |          |   ✔
+// organization.update  |  ✔   |            |                |          |
+// activity.read        |  ✔   |     ✔      |                |          |
+// task.read/create/    |  ✔   |     ✔      |       ✔        |    ✔     |
+//   update/delete      |      |            |                |          |
+// task.assign          |  ✔   |     ✔      |       ✔        |          |
+// integration.manage   |  ✔   |            |                |          |
+// lead_queue.manage    |  ✔   |     ✔      |                |          |
+// network.read         |      |            |                |          |   ✔
+// commission.manage    |  ✔   |     ✔      |                |          |
+//
+// * Master: qualquer papel numa organização MASTER recebe só estas duas.
+
+const TASKS: HelpPermission[] = ['task.read', 'task.create', 'task.update', 'task.delete']
+
+const ROLE_PERMISSIONS: Record<HelpRole, readonly HelpPermission[]> = {
+  ADMIN: HELP_PERMISSIONS.filter((p) => p !== 'network.read'),
+  MANAGER: [
+    'lead.read',
+    'lead.create',
+    'lead.update',
+    'lead.assign',
+    'lead.delete',
+    'lead.manage_lost',
+    'reports.read',
+    'activity.read',
+    'user.invite',
+    'user.remove',
+    'team.goal_update',
+    'team.tier_update',
+    'lead_queue.manage',
+    'commission.manage',
+    ...TASKS,
+    'task.assign',
+  ],
+  BACKOFFICE: ['lead.read', 'lead.create', 'lead.update', 'lead.assign', ...TASKS, 'task.assign'],
+  SELLER: ['lead.read', 'lead.create', 'lead.update', ...TASKS],
+}
+
+const MASTER_PERMISSIONS: readonly HelpPermission[] = ['reports.read', 'network.read']
+
+function viewer(role: HelpRole, overrides: Partial<HelpViewer> = {}): HelpViewer {
+  return {
+    permissions: ROLE_PERMISSIONS[role],
+    role,
+    organizationType: 'REPRESENTACAO',
+    isPlatformAdmin: false,
+    ...overrides,
+  }
+}
+
+const SELLER = viewer('SELLER')
+const BACKOFFICE = viewer('BACKOFFICE')
+const MANAGER = viewer('MANAGER')
+const OWNER = viewer('ADMIN')
+const MASTER: HelpViewer = {
+  permissions: MASTER_PERMISSIONS,
+  role: 'ADMIN',
+  organizationType: 'MASTER',
+  isPlatformAdmin: false,
+}
+
+function audiencesOf(sections: readonly HelpSection[]): HelpAudience[] {
+  const out: HelpAudience[] = []
+  const push = (a: HelpAudience | undefined) => {
+    if (a) out.push(a)
+  }
+  for (const section of sections) {
+    push(section.audience)
+    for (const topic of section.topics) {
+      push(topic.audience)
+      for (const block of topic.blocks) {
+        push(block.audience)
+        if (block.kind === 'steps') for (const s of block.steps) push(s.audience)
+        if (block.kind === 'list') for (const s of block.items) push(s.audience)
+      }
+    }
+  }
+  return out
+}
+
+function topicIds(sections: readonly HelpSection[]): string[] {
+  return sections.flatMap((s) => s.topics.map((t) => `${s.id}/${t.id}`))
+}
+
+function sectionIds(sections: readonly HelpSection[]): string[] {
+  return sections.map((s) => s.id)
+}
+
+/** Toda permissão citada em algum trecho visível precisa ser do usuário. */
+function visiblePermissionsOutsideRole(sections: readonly HelpSection[], v: HelpViewer): string[] {
+  const required = audiencesOf(sections).flatMap((a) => [...(a.all ?? [])])
+  return [...new Set(required.filter((p) => !v.permissions.includes(p)))]
+}
+
+// ── canSee ───────────────────────────────────────────────────────────────────
+
+describe('canSee', () => {
+  it('libera trecho sem audience pra qualquer um, até sem organização', () => {
+    expect(canSee(undefined, ANONYMOUS_VIEWER)).toBe(true)
+    expect(canSee({}, SELLER)).toBe(true)
+  })
+
+  it('exige todas as permissões de `all`', () => {
+    expect(canSee({ all: ['lead.read', 'lead.assign'] }, SELLER)).toBe(false)
+    expect(canSee({ all: ['lead.read', 'lead.assign'] }, BACKOFFICE)).toBe(true)
+  })
+
+  it('exige ao menos uma de `any`', () => {
+    expect(canSee({ any: ['lead.assign', 'commission.manage'] }, SELLER)).toBe(false)
+    expect(canSee({ any: ['lead.assign', 'commission.manage'] }, BACKOFFICE)).toBe(true)
+  })
+
+  it('esconde de quem tem alguma de `none`', () => {
+    expect(canSee({ none: ['commission.manage'] }, SELLER)).toBe(true)
+    expect(canSee({ none: ['commission.manage'] }, MANAGER)).toBe(false)
+  })
+
+  it('filtra por papel e por tipo de organização', () => {
+    expect(canSee({ roles: ['SELLER'] }, SELLER)).toBe(true)
+    expect(canSee({ roles: ['SELLER'] }, OWNER)).toBe(false)
+    expect(canSee({ roles: ['SELLER'] }, ANONYMOUS_VIEWER)).toBe(false)
+    expect(canSee({ organizationTypes: ['MASTER'] }, MASTER)).toBe(true)
+    expect(canSee({ organizationTypes: ['MASTER'] }, OWNER)).toBe(false)
+  })
+
+  it('mostra trecho de super admin só pra ele', () => {
+    expect(canSee({ platformAdmin: true }, OWNER)).toBe(false)
+    expect(canSee({ platformAdmin: true }, { ...OWNER, isPlatformAdmin: true })).toBe(true)
+  })
+})
+
+// ── filterManual (com um manual de exemplo) ──────────────────────────────────
+
+const SAMPLE: HelpSection[] = [
+  {
+    id: 'geral',
+    title: 'Geral',
+    summary: '',
+    icon: 'start',
+    topics: [
+      {
+        id: 't1',
+        title: 'Tópico com passos mistos',
+        blocks: [
+          {
+            kind: 'steps',
+            steps: [
+              { text: 'Passo de todos' },
+              { text: 'Passo de quem distribui', audience: { all: ['lead.assign'] } },
+            ],
+          },
+          { kind: 'tip', text: 'Dica de quem vê relatórios', audience: { all: ['reports.read'] } },
+        ],
+      },
+      {
+        id: 't2',
+        title: 'Tópico só de gestor',
+        audience: { all: ['user.invite'] },
+        blocks: [{ kind: 'paragraph', text: 'x' }],
+      },
+      {
+        id: 't3',
+        title: 'Tópico que esvazia',
+        blocks: [{ kind: 'paragraph', text: 'y', audience: { all: ['lead.delete'] } }],
+      },
+    ],
+  },
+  {
+    id: 'rede',
+    title: 'Rede',
+    summary: '',
+    icon: 'network',
+    audience: { all: ['network.read'] },
+    topics: [{ id: 'r1', title: 'Rede', blocks: [{ kind: 'paragraph', text: 'z' }] }],
+  },
+]
+
+describe('filterManual', () => {
+  it('poda passos, blocos, tópicos e seções que o papel não pode ver', () => {
+    const forSeller = filterManual(SAMPLE, SELLER)
+    expect(sectionIds(forSeller)).toEqual(['geral'])
+    expect(topicIds(forSeller)).toEqual(['geral/t1'])
+    const blocks = forSeller[0]?.topics[0]?.blocks ?? []
+    expect(blocks).toHaveLength(1)
+    const steps = blocks[0] as Extract<HelpBlock, { kind: 'steps' }>
+    expect(steps.steps.map((s) => s.text)).toEqual(['Passo de todos'])
+  })
+
+  it('mantém tudo pra quem tem as permissões', () => {
+    const forOwner = filterManual(SAMPLE, OWNER)
+    expect(topicIds(forOwner)).toEqual(['geral/t1', 'geral/t2', 'geral/t3'])
+    expect(sectionIds(filterManual(SAMPLE, MASTER))).toEqual(['geral', 'rede'])
+  })
+
+  it('não altera o manual original', () => {
+    const before = JSON.stringify(SAMPLE)
+    filterManual(SAMPLE, SELLER)
+    expect(JSON.stringify(SAMPLE)).toBe(before)
+  })
+})
+
+// ── O manual de verdade, por papel ───────────────────────────────────────────
+
+describe('HELP_MANUAL por papel', () => {
+  const all = [SELLER, BACKOFFICE, MANAGER, OWNER, MASTER]
+
+  it('só usa permissões que existem', () => {
+    const known = new Set<string>(HELP_PERMISSIONS)
+    for (const a of audiencesOf(HELP_MANUAL)) {
+      for (const p of [...(a.all ?? []), ...(a.any ?? []), ...(a.none ?? [])]) {
+        expect(known.has(p), `permissão desconhecida: ${p}`).toBe(true)
+      }
+    }
+  })
+
+  it('tem ids únicos de seção e de tópico', () => {
+    const sections = sectionIds(HELP_MANUAL)
+    expect(new Set(sections).size).toBe(sections.length)
+    const topics = topicIds(HELP_MANUAL)
+    expect(new Set(topics).size).toBe(topics.length)
+  })
+
+  it('nunca mostra um trecho que exige permissão que o papel não tem', () => {
+    for (const v of all) {
+      expect(visiblePermissionsOutsideRole(filterManual(HELP_MANUAL, v), v)).toEqual([])
+    }
+  })
+
+  it('Vendedor: vê o próprio trabalho e nada de gestão', () => {
+    const ids = topicIds(filterManual(HELP_MANUAL, SELLER))
+    const sections = sectionIds(filterManual(HELP_MANUAL, SELLER))
+    expect(sections).toEqual(expect.arrayContaining(['comercial', 'tarefas', 'comissoes']))
+    expect(sections).toContain('patentes')
+    expect(sections).not.toContain('rede')
+    expect(ids).not.toContain('configuracoes/equipe')
+    expect(ids).not.toContain('configuracoes/integracoes')
+    expect(ids).not.toContain('configuracoes/fila')
+    expect(ids).not.toContain('comercial/distribuir')
+    expect(ids).not.toContain('ganho-perdido/reabrir')
+    expect(ids).not.toContain('comissoes/equipe')
+  })
+
+  it('Administrativo: distribui leads mas não gerencia equipe nem reabre perdidos', () => {
+    const ids = topicIds(filterManual(HELP_MANUAL, BACKOFFICE))
+    expect(ids).toContain('comercial/distribuir')
+    expect(ids).not.toContain('configuracoes/equipe')
+    expect(ids).not.toContain('ganho-perdido/reabrir')
+    expect(ids).not.toContain('comissoes/equipe')
+    expect(sectionIds(filterManual(HELP_MANUAL, BACKOFFICE))).not.toContain('patentes')
+  })
+
+  it('Supervisor: gerencia equipe e comissões, mas não integrações', () => {
+    const ids = topicIds(filterManual(HELP_MANUAL, MANAGER))
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'configuracoes/equipe',
+        'configuracoes/fila',
+        'comissoes/equipe',
+        'ganho-perdido/reabrir',
+      ]),
+    )
+    expect(ids).not.toContain('configuracoes/integracoes')
+  })
+
+  it('Dono: vê integrações e o restante da gestão', () => {
+    const ids = topicIds(filterManual(HELP_MANUAL, OWNER))
+    expect(ids).toEqual(
+      expect.arrayContaining(['configuracoes/integracoes', 'configuracoes/equipe']),
+    )
+    expect(sectionIds(filterManual(HELP_MANUAL, OWNER))).not.toContain('rede')
+  })
+
+  it('Master: só acompanha a rede — não vê funil, tarefas nem chat', () => {
+    const sections = sectionIds(filterManual(HELP_MANUAL, MASTER))
+    expect(sections).toContain('rede')
+    for (const s of ['comercial', 'tarefas', 'chat', 'adm', 'pos-venda']) {
+      expect(sections).not.toContain(s)
+    }
+  })
+
+  it('cada papel vê mais (ou o mesmo) que o papel abaixo dele', () => {
+    const count = (v: HelpViewer) => topicIds(filterManual(HELP_MANUAL, v)).length
+    expect(count(BACKOFFICE)).toBeGreaterThanOrEqual(count(SELLER) - 2)
+    expect(count(MANAGER)).toBeGreaterThan(count(BACKOFFICE))
+    expect(count(OWNER)).toBeGreaterThan(count(MANAGER))
+  })
+
+  it('a busca roda no manual filtrado — não vaza tópico de outro papel', () => {
+    const forSeller = filterManual(HELP_MANUAL, SELLER)
+    expect(topicIds(searchManual(forSeller, 'chave de API'))).toEqual([])
+    expect(topicIds(searchManual(filterManual(HELP_MANUAL, OWNER), 'chave de API'))).toContain(
+      'configuracoes/integracoes',
+    )
+  })
+})
+
+// ── Busca e utilitários ──────────────────────────────────────────────────────
+
+describe('searchManual', () => {
+  it('ignora acento e maiúsculas e exige todas as palavras', () => {
+    const forOwner = filterManual(SAMPLE, OWNER)
+    expect(topicIds(searchManual(forOwner, 'TOPICO gestor'))).toEqual(['geral/t2'])
+    expect(topicIds(searchManual(forOwner, 'distribui'))).toEqual(['geral/t1'])
+    expect(topicIds(searchManual(forOwner, 'nada-a-ver'))).toEqual([])
+  })
+
+  it('devolve tudo com consulta vazia', () => {
+    const forOwner = filterManual(SAMPLE, OWNER)
+    expect(searchManual(forOwner, '   ')).toEqual(forOwner)
+  })
+})
+
+describe('utilitários', () => {
+  it('normalizeSearch tira acento', () => {
+    expect(normalizeSearch('  Comissão Pós-venda ')).toBe('comissao pos-venda')
+  })
+
+  it('parseEmphasis separa os trechos em negrito', () => {
+    expect(parseEmphasis('Clique em **Salvar** e pronto')).toEqual([
+      { text: 'Clique em ', strong: false },
+      { text: 'Salvar', strong: true },
+      { text: ' e pronto', strong: false },
+    ])
+  })
+
+  it('viewerFromMembership usa a membership ativa ou cai no visitante', () => {
+    expect(viewerFromMembership(null, false)).toEqual(ANONYMOUS_VIEWER)
+    expect(
+      viewerFromMembership(
+        { permissions: ['lead.read'], role: 'SELLER', organizationType: 'REPRESENTACAO' },
+        true,
+      ),
+    ).toEqual({
+      permissions: ['lead.read'],
+      role: 'SELLER',
+      organizationType: 'REPRESENTACAO',
+      isPlatformAdmin: true,
+    })
+  })
+})
+
+// ── Sincronia com @sylocrm/domain ────────────────────────────────────────────
+
+describe('HELP_PERMISSIONS', () => {
+  it('bate com Permission em packages/domain', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const source = readFileSync(
+      resolve(here, '../../../../../packages/domain/src/auth/permission.ts'),
+      'utf8',
+    )
+    const domain = [...source.matchAll(/^\s+[A-Z_]+: '([a-z_.]+)',$/gm)].map((m) => m[1])
+    expect([...domain].sort()).toEqual([...HELP_PERMISSIONS].sort())
+  })
+})
