@@ -47,6 +47,9 @@ const ChatPage = lazy(() => import('../pages/chat/ChatPage').then((m) => ({ defa
 const RankingPage = lazy(() =>
   import('../pages/ranking/RankingPage').then((m) => ({ default: m.RankingPage })),
 )
+const ComissoesPage = lazy(() =>
+  import('../pages/comissoes/ComissoesPage').then((m) => ({ default: m.ComissoesPage })),
+)
 const PublicProposalPage = lazy(() =>
   import('../pages/proposta/PublicProposalPage').then((m) => ({
     default: m.PublicProposalPage,
@@ -132,6 +135,7 @@ export function AppRouter() {
           <Route path="ajuda" element={<ComingSoonPage />} />
           <Route path="perfil" element={<PerfilPage />} />
           <Route path="ranking" element={<RankingPage />} />
+          <Route path="comissoes" element={<ComissoesPage />} />
         </Route>
 
         {/* App do celular (PWA instalável, com Web Push) */}
