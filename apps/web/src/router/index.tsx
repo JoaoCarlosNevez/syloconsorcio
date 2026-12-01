@@ -26,9 +26,6 @@ const MetasPage = lazy(() =>
 const KanbanPage = lazy(() =>
   import('../pages/kanban/KanbanPage').then((m) => ({ default: m.KanbanPage })),
 )
-const ComingSoonPage = lazy(() =>
-  import('../pages/coming-soon/ComingSoonPage').then((m) => ({ default: m.ComingSoonPage })),
-)
 const PerfilPage = lazy(() =>
   import('../pages/perfil/PerfilPage').then((m) => ({ default: m.PerfilPage })),
 )
@@ -101,6 +98,9 @@ const MobileCommissionsPage = lazy(() =>
 const MobileProfilePage = lazy(() =>
   import('../pages/mobile/MobileProfilePage').then((m) => ({ default: m.MobileProfilePage })),
 )
+const AjudaPage = lazy(() =>
+  import('../pages/ajuda/AjudaPage').then((m) => ({ default: m.AjudaPage })),
+)
 const ConfigPage = lazy(() =>
   import('../pages/config/ConfigPage').then((m) => ({ default: m.ConfigPage })),
 )
@@ -137,7 +137,7 @@ export function AppRouter() {
           <Route path="config" element={<ConfigPage />} />
           <Route path="admin" element={<AdminPage />} />
           <Route path="admin/:id" element={<AdminOrganizationDetailPage />} />
-          <Route path="ajuda" element={<ComingSoonPage />} />
+          <Route path="ajuda" element={<AjudaPage />} />
           <Route path="perfil" element={<PerfilPage />} />
           <Route path="ranking" element={<RankingPage />} />
           <Route path="comissoes" element={<ComissoesPage />} />
