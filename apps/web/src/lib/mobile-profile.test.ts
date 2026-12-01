@@ -23,8 +23,13 @@ describe('mobileProfile', () => {
     expect(mobileProfile(null)).toBe('vendedor')
   })
 
-  it('gives the Master only the network, notices and profile', () => {
-    expect(mobileTabs('master').map((tab) => tab.label)).toEqual(['Rede', 'Avisos', 'Perfil'])
+  it('gives the Master the network, commissions, notices and profile', () => {
+    expect(mobileTabs('master').map((tab) => tab.label)).toEqual([
+      'Rede',
+      'Comissões',
+      'Avisos',
+      'Perfil',
+    ])
     expect(mobileTabs('adm').map((tab) => tab.label)).toEqual([
       'Hoje',
       'Funis',
@@ -35,7 +40,7 @@ describe('mobileProfile', () => {
     ])
   })
 
-  it('gives Comissões to who sells or manages commissions, not to ADM or Master', () => {
+  it('gives Comissões to everyone but the ADM', () => {
     expect(mobileTabs('vendedor').map((tab) => tab.label)).toEqual([
       'Hoje',
       'Leads',
@@ -47,7 +52,7 @@ describe('mobileProfile', () => {
     ])
     expect(mobileTabs('gestao').some((tab) => tab.to === '/m/comissoes')).toBe(true)
     expect(mobileTabs('adm').some((tab) => tab.key === 'comissoes')).toBe(false)
-    expect(mobileTabs('master').some((tab) => tab.key === 'comissoes')).toBe(false)
+    expect(mobileTabs('master').some((tab) => tab.key === 'comissoes')).toBe(true)
   })
 
   it('ends every profile with the Perfil tab', () => {

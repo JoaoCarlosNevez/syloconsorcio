@@ -60,15 +60,25 @@ describe('months', () => {
 })
 
 describe('resolveCommissionView', () => {
+  const manager = { canManage: true, isMaster: false }
+  const seller = { canManage: false, isMaster: false }
+  const master = { canManage: false, isMaster: true }
+
   it('opens the team view from the Friday push link only for managers', () => {
-    expect(resolveCommissionView(null, 'equipe', true)).toBe('equipe')
-    expect(resolveCommissionView(null, null, true)).toBe('minhas')
-    expect(resolveCommissionView(null, 'equipe', false)).toBe('minhas')
+    expect(resolveCommissionView(null, 'equipe', manager)).toBe('equipe')
+    expect(resolveCommissionView(null, null, manager)).toBe('minhas')
+    expect(resolveCommissionView(null, 'equipe', seller)).toBe('minhas')
   })
 
   it('keeps what the user picked over the link', () => {
-    expect(resolveCommissionView('minhas', 'equipe', true)).toBe('minhas')
-    expect(resolveCommissionView('equipe', null, false)).toBe('minhas')
+    expect(resolveCommissionView('minhas', 'equipe', manager)).toBe('minhas')
+    expect(resolveCommissionView('equipe', null, seller)).toBe('minhas')
+    expect(resolveCommissionView('rede', null, manager)).toBe('minhas')
+  })
+
+  it('always shows the network to the Master, link or not', () => {
+    expect(resolveCommissionView(null, 'equipe', master)).toBe('rede')
+    expect(resolveCommissionView(null, null, master)).toBe('rede')
   })
 })
 
@@ -94,6 +104,9 @@ describe('texts', () => {
       /^Porto · Grupo 1234 · crédito R\$\s?200\.000 · 1,5%$/,
     )
     expect(commissionDetail(item({ quotaPosition: 1, percent: null }))).toMatch(/^Cota 2 · crédito/)
+    expect(
+      commissionDetail({ ...item({}), organizationId: 'o1', organizationName: 'Norte' }),
+    ).toMatch(/^Norte · Cota 1 · crédito/)
   })
 
   it('says the percent is missing instead of a value', () => {

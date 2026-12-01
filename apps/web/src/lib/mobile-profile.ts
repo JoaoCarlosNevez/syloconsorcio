@@ -2,8 +2,8 @@
 // partir da membership ativa (tipo da organização + permissions, nunca só o
 // role, igual ao backend):
 //
-//   master   organização MASTER (network.read): Rede + Avisos
-//   gestao   Dono/Supervisor (reports.read): Painel, Leads, Tarefas, Comissões, Chat, Avisos
+//   master   organização MASTER (network.read): Rede, Comissões (da rede) + Avisos
+//   gestao   Dono e Supervisor (reports.read): Painel, Leads, Tarefas, Comissões, Chat, Avisos
 //   adm      Administrativo (backoffice): ADM/Pós-venda, Funis, Tarefas, Chat, Avisos
 //   vendedor o resto: Hoje, Leads, Tarefas, Comissões, Chat, Avisos
 //
@@ -71,6 +71,7 @@ const TABS: Record<MobileProfile, MobileTab[]> = {
   ],
   master: [
     { key: 'inicio', to: '/m', label: 'Rede' },
+    { key: 'comissoes', to: '/m/comissoes', label: 'Comissões' },
     { key: 'avisos', to: '/m/avisos', label: 'Avisos' },
   ],
 }

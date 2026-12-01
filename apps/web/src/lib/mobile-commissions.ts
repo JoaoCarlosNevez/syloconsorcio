@@ -2,23 +2,28 @@
 // o agrupamento por sexta prevista e os textos de cada linha. Tudo aqui é
 // previsão — quem confirma é o Dono ou o Supervisor (ver lib/commissions-api.ts).
 
-import type { CommissionItem, CommissionStatus } from './commissions-api'
+import type { CommissionItem, CommissionStatus, NetworkCommissionItem } from './commissions-api'
 import { formatMoney } from './mobile'
 
 const TIME_ZONE = 'America/Sao_Paulo'
 
-export type CommissionView = 'minhas' | 'equipe'
+/** minhas: as do usuário · equipe: a Representação (Dono e Supervisor) ·
+ * rede: todas as Representações do Master. */
+export type CommissionView = 'minhas' | 'equipe' | 'rede'
 
-/** Visão da aba: a escolhida na tela; sem escolha, a do link (o push de sexta
- * do Dono e do Supervisor abre com ?visao=equipe). Equipe só pra quem tem
- * commission.manage. */
+/** Visão da aba. O Master só tem a da rede (a organização Master não vende).
+ * O Dono e o Supervisor (commission.manage): a escolhida na tela; sem
+ * escolha, a do link — o push de sexta abre com ?visao=equipe. O resto, as
+ * próprias. */
 export function resolveCommissionView(
   chosen: CommissionView | null,
   linkParam: string | null,
-  canManage: boolean,
+  access: { canManage: boolean; isMaster: boolean },
 ): CommissionView {
-  if (!canManage) return 'minhas'
-  return chosen ?? (linkParam === 'equipe' ? 'equipe' : 'minhas')
+  if (access.isMaster) return 'rede'
+  if (!access.canManage) return 'minhas'
+  const view = chosen ?? (linkParam === 'equipe' ? 'equipe' : 'minhas')
+  return view === 'rede' ? 'minhas' : view
 }
 
 /** Período da lista: "em aberto" (não pagas + pagas recentes) ou um mês. */
@@ -99,9 +104,17 @@ export function formatCommissionPercent(percent: number): string {
   return `${percent.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
 }
 
-/** Linha de baixo de cada comissão: cota, crédito e %. */
-export function commissionDetail(item: CommissionItem): string {
+/** Comissão da rede do Master (traz a Representação). */
+export function isNetworkItem(
+  item: CommissionItem | NetworkCommissionItem,
+): item is NetworkCommissionItem {
+  return 'organizationName' in item
+}
+
+/** Linha de baixo de cada comissão: (Representação), cota, crédito e %. */
+export function commissionDetail(item: CommissionItem | NetworkCommissionItem): string {
   const parts = [
+    ...(isNetworkItem(item) ? [item.organizationName] : []),
     item.quotaLabel ?? `Cota ${item.quotaPosition + 1}`,
     `crédito ${formatMoney(item.creditCents)}`,
   ]

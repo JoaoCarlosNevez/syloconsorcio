@@ -1,6 +1,7 @@
 // Comissões no celular (/m/comissoes): quanto deve cair na próxima sexta, os
 // totais e cada comissão por cota, com o status (prevista, confirmada, paga).
-// O Dono e o Supervisor alternam pra equipe: filtram por vendedor e status,
+// O Dono e o Supervisor alternam pra equipe e o Master vê a rede (por
+// Representação): filtram por vendedor e status,
 // acertam o %, a data, confirmam e marcam como paga. É tudo previsão — o
 // pagamento costuma sair na sexta seguinte ao Ganho, mas quem confirma é o
 // Dono ou o Supervisor.
@@ -8,11 +9,10 @@
 import { Skeleton } from '@sylocrm/ui'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useMobileCommissions } from '../../hooks/useMobileCommissions'
+import { type MobileCommissionItem, useMobileCommissions } from '../../hooks/useMobileCommissions'
 import { formatPercentInput, parsePercent, percentToInput } from '../../lib/adhesion-checklist'
 import {
   COMMISSION_STATUS_LABELS,
-  type CommissionItem,
   type CommissionStatus,
   formatPayDate,
 } from '../../lib/commissions-api'
@@ -23,6 +23,7 @@ import {
   commissionAmount,
   commissionDetail,
   groupCommissions,
+  isNetworkItem,
   monthName,
   nextStatusActions,
   previousMonthKey,
@@ -48,9 +49,9 @@ function CommissionRow({
   showSeller,
   onOpen,
 }: {
-  item: CommissionItem
+  item: MobileCommissionItem
   showSeller: boolean
-  onOpen: ((item: CommissionItem) => void) | null
+  onOpen: ((item: MobileCommissionItem) => void) | null
 }) {
   const body = (
     <>
@@ -89,7 +90,7 @@ function ManageSheet({
   onSave,
   onClose,
 }: {
-  item: CommissionItem
+  item: MobileCommissionItem
   isSaving: boolean
   onSave: (
     payload: { percent?: number; expectedPayDate?: string; status?: CommissionStatus },
@@ -175,9 +176,12 @@ function ManageSheet({
         ))}
       </div>
       {item.percent === null && <p className={styles.note}>Defina o % antes de confirmar.</p>}
-      <Link to={`/m/leads/${item.leadId}`} className={`${styles.btn} ${styles.btnGhost}`}>
-        Abrir o lead
-      </Link>
+      {/* O lead é de uma Representação: o Master não abre de dentro da rede. */}
+      {!isNetworkItem(item) && (
+        <Link to={`/m/leads/${item.leadId}`} className={`${styles.btn} ${styles.btnGhost}`}>
+          Abrir o lead
+        </Link>
+      )}
     </Sheet>
   )
 }
@@ -185,7 +189,7 @@ function ManageSheet({
 export function MobileCommissionsPage() {
   const c = useMobileCommissions()
   const toast = useToast()
-  const [selected, setSelected] = useState<CommissionItem | null>(null)
+  const [selected, setSelected] = useState<MobileCommissionItem | null>(null)
   const { open, paid } = groupCommissions(c.items)
   const totals = c.totals
   const periods: { value: CommissionPeriod; label: string }[] = [
@@ -216,7 +220,7 @@ export function MobileCommissionsPage() {
         <h1 className={styles.title}>Comissões</h1>
       </div>
 
-      {c.canManage && (
+      {c.canSwitchView && (
         <div className={styles.chips}>
           {(['minhas', 'equipe'] as CommissionView[]).map((view) => (
             <button
@@ -246,12 +250,14 @@ export function MobileCommissionsPage() {
           <section className={`${styles.card} ${styles.forecastCard}`}>
             <p className={styles.eyebrow}>
               Previsão pra {formatPayDate(totals.nextPayDate)}
-              {c.showTeam ? ' · equipe' : ''}
+              {c.view === 'equipe' ? ' · equipe' : c.view === 'rede' ? ' · rede' : ''}
             </p>
             <strong className={styles.forecastValue}>{formatMoney(totals.nextPayDateCents)}</strong>
             <p className={styles.note}>
-              Valor estimado, sujeito à confirmação do Dono ou do Supervisor. O pagamento costuma
-              sair na sexta seguinte ao Ganho.
+              {c.view === 'minhas'
+                ? 'Valor estimado, sujeito à confirmação do Dono ou do Supervisor.'
+                : 'Valor estimado até cada comissão ser confirmada.'}{' '}
+              O pagamento costuma sair na sexta seguinte ao Ganho.
             </p>
           </section>
 
@@ -305,8 +311,23 @@ export function MobileCommissionsPage() {
         ))}
       </div>
 
-      {c.showTeam && (
+      {c.showSeller && (
         <>
+          {c.view === 'rede' && (
+            <select
+              className={styles.select}
+              value={c.representationId}
+              aria-label="Representação"
+              onChange={(event) => c.setRepresentationId(event.target.value)}
+            >
+              <option value="">Todas as Representações</option>
+              {c.organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             className={styles.select}
             value={c.sellerUserId}
@@ -315,7 +336,7 @@ export function MobileCommissionsPage() {
           >
             <option value="">Todos os vendedores</option>
             {c.sellers.map((seller) => (
-              <option key={seller.userId} value={seller.userId}>
+              <option key={seller.id} value={seller.id}>
                 {seller.name}
               </option>
             ))}
@@ -346,9 +367,11 @@ export function MobileCommissionsPage() {
       ) : c.items.length === 0 ? (
         !c.isError && (
           <p className={styles.empty}>
-            {c.showTeam
-              ? 'Nenhuma comissão da equipe neste período.'
-              : 'Nenhuma comissão neste período. Ao marcar um lead como Ganho, cada cota da ficha vira uma comissão aqui.'}
+            {c.view === 'rede'
+              ? 'Nenhuma comissão da rede neste período.'
+              : c.view === 'equipe'
+                ? 'Nenhuma comissão da equipe neste período.'
+                : 'Nenhuma comissão neste período. Ao marcar um lead como Ganho, cada cota da ficha vira uma comissão aqui.'}
           </p>
         )
       ) : (
@@ -364,7 +387,7 @@ export function MobileCommissionsPage() {
                   <CommissionRow
                     key={item.id}
                     item={item}
-                    showSeller={c.showTeam}
+                    showSeller={c.showSeller}
                     onOpen={onOpen}
                   />
                 ))}
@@ -379,7 +402,7 @@ export function MobileCommissionsPage() {
                   <CommissionRow
                     key={item.id}
                     item={item}
-                    showSeller={c.showTeam}
+                    showSeller={c.showSeller}
                     onOpen={onOpen}
                   />
                 ))}
