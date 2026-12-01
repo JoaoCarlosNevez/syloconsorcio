@@ -1443,3 +1443,18 @@ select.input,
   color: var(--color-text-muted);
   background: var(--color-bg-subtle);
 }
+
+/* Lista do que falta (ex: campos da ficha que travam o Ganho). */
+.missingList {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.missingList li::marker {
+  color: var(--color-error-text);
+}

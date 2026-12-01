@@ -2,15 +2,19 @@
 // ligação/visita (como tarefa já concluída, que conta no histórico e na
 // ofensiva), mudar etapa, ganhar, perder, comentar e reenviar a proposta.
 // Nos funis ADM e Pós-venda, o checklist e a parcela pagou/não pagou; pra
-// quem distribui leads, a troca de responsável.
+// quem distribui leads, a troca de responsável. No Comercial, o Ganho só
+// sai com a ficha de adesão completa (wonBlockers — a API também barra).
 
 import { useCallback, useMemo } from 'react'
+import { wonBlockers as adhesionWonBlockers, buildAdhesionForm } from '../lib/adhesion-checklist'
+import { toCardData } from '../lib/lead-adapters'
 import { proposalShareUrl } from '../lib/leads-api'
 import { tomorrowAtTen } from '../lib/mobile'
 import { useFunnelsQuery } from './useFunnels'
 import {
   useAnswerInstallmentPayment,
   useCreateLeadComment,
+  useLeadAdhesionQuery,
   useLeadChecklistQuery,
   useLeadHistoryQuery,
   useLeadProposalsQuery,
@@ -51,6 +55,19 @@ export function useMobileLead(leadId: string) {
   /** ADM e Pós-venda: etapas fixas, checklist no lugar de ganho/perdido. */
   const isSystemFunnel = funnel?.kind === 'BACKOFFICE' || funnel?.kind === 'POST_SALE'
   const checklist = useLeadChecklistQuery(organizationId, leadId, isSystemFunnel)
+  // Ficha de adesão: só no Comercial (o ADM segue o checklist dele).
+  const adhesion = useLeadAdhesionQuery(organizationId, isSystemFunnel ? '' : leadId)
+
+  /** O que falta na ficha pra marcar Ganho (sem documentos); null enquanto
+   * carrega — aí a confirmação abre e a API decide. */
+  const wonBlockers = useMemo((): string[] | null => {
+    if (isSystemFunnel || !lead.data || !adhesion.data) return null
+    const saved = adhesion.data.adhesion
+    if (!saved) return adhesionWonBlockers(null)
+    const card = toCardData(lead.data, stages)
+    const latestProposal = proposals.data?.proposals[0] ?? null
+    return adhesionWonBlockers(buildAdhesionForm(card, saved, latestProposal))
+  }, [isSystemFunnel, lead.data, adhesion.data, stages, proposals.data])
   const assignees = (team.data?.members ?? []).filter((m) => m.status === 'ACTIVE')
   const assigneeName = (userId: string | null) =>
     userId ? (assignees.find((m) => m.userId === userId)?.name ?? null) : null
@@ -160,6 +177,7 @@ export function useMobileLead(leadId: string) {
     registerVisit,
     moveToStage,
     markWon,
+    wonBlockers,
     markLost,
     addComment: createComment.mutateAsync,
     isCommenting: createComment.isPending,

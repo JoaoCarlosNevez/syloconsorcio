@@ -14,6 +14,7 @@ import { SendAboutClientModal } from '../../components/chat/SendAboutClientModal
 import { useOpenClientConversation } from '../../hooks/useChat'
 import { type CallResult, useMobileLead } from '../../hooks/useMobileLead'
 import { useActiveOrganization } from '../../hooks/useOrganization'
+import { adhesionMissingFromError, wonBlockers } from '../../lib/adhesion-checklist'
 import type { LeadProposal } from '../../lib/leads-api'
 import { LOST_REASONS, formatMoney, telLink, whatsappLink } from '../../lib/mobile'
 import { LEAD_LOAD_MESSAGES, leadLoadProblem } from '../../lib/mobile-lead-error'
@@ -43,12 +44,24 @@ const ROLE_LABEL = {
   SELLER: 'Vendedor',
 } as const
 
+/** Quantos itens faltando a folha lista antes do "e mais N". */
+const MISSING_SHOWN = 8
+
+/** O que o wonBlockers devolve quando o lead não tem ficha salva. */
+const NO_ADHESION = wonBlockers(null)
+
+function isNoAdhesion(missing: string[]): boolean {
+  return missing.length === NO_ADHESION.length && missing.every((m, i) => m === NO_ADHESION[i])
+}
+
 type SheetState =
   | { kind: 'call' }
   | { kind: 'stage' }
   | { kind: 'lost'; reason: string | null }
   | { kind: 'share'; proposal: LeadProposal; url: string }
   | { kind: 'won' }
+  /** Ganho barrado: a ficha de adesão ainda tem campos obrigatórios vazios. */
+  | { kind: 'incomplete'; missing: string[] }
   | { kind: 'assign' }
   | { kind: 'edit' }
   | { kind: 'task' }
@@ -189,6 +202,24 @@ export function MobileLeadPage() {
       setSheet(null)
       toast.show(success)
     } catch (error) {
+      toast.show(error instanceof Error ? error.message : 'Não deu certo. Tente de novo.')
+    }
+  }
+
+  /** Marca Ganho; se a API barrar pela ficha incompleta (400
+   * ADHESION_INCOMPLETE), mostra o que falta em vez do erro. */
+  async function onConfirmWon() {
+    try {
+      await m.markWon()
+      setSheet(null)
+      toast.show('Venda registrada')
+      celebrate(`Parabéns! Venda fechada com ${firstName}.`)
+    } catch (error) {
+      const missing = adhesionMissingFromError(error)
+      if (missing) {
+        setSheet({ kind: 'incomplete', missing })
+        return
+      }
       toast.show(error instanceof Error ? error.message : 'Não deu certo. Tente de novo.')
     }
   }
@@ -625,7 +656,13 @@ export function MobileLeadPage() {
           <button
             type="button"
             className={`${styles.btn} ${styles.btnSuccess} ${styles.btnIcon}`}
-            onClick={() => setSheet({ kind: 'won' })}
+            onClick={() =>
+              setSheet(
+                m.wonBlockers && m.wonBlockers.length > 0
+                  ? { kind: 'incomplete', missing: m.wonBlockers }
+                  : { kind: 'won' },
+              )
+            }
           >
             <CheckIcon />
             Venda fechada
@@ -729,14 +766,43 @@ export function MobileLeadPage() {
             type="button"
             className={`${styles.btn} ${styles.btnSuccess}`}
             disabled={m.isSaving}
-            onClick={() =>
-              run(async () => {
-                await m.markWon()
-                celebrate(`Parabéns! Venda fechada com ${firstName}.`)
-              }, 'Venda registrada')
-            }
+            onClick={() => void onConfirmWon()}
           >
             Marcar como ganho
+          </button>
+        </Sheet>
+      )}
+
+      {sheet?.kind === 'incomplete' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <h3>Falta completar a ficha de adesão</h3>
+          {isNoAdhesion(sheet.missing) ? (
+            <p className={styles.note}>
+              A ficha de adesão de {firstName} ainda não foi preenchida. Pra marcar Ganho, preencha
+              os dados pessoais, da venda e de cada cota (com a Comissão %).
+            </p>
+          ) : (
+            <>
+              <p className={styles.note}>
+                Pra marcar a venda de {firstName} como Ganho, preencha na ficha:
+              </p>
+              <ul className={styles.missingList}>
+                {sheet.missing.slice(0, MISSING_SHOWN).map((label) => (
+                  <li key={label}>{label}</li>
+                ))}
+              </ul>
+              {sheet.missing.length > MISSING_SHOWN && (
+                <p className={styles.note}>e mais {sheet.missing.length - MISSING_SHOWN}.</p>
+              )}
+            </>
+          )}
+          <p className={styles.note}>Os documentos anexados não travam o Ganho.</p>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            onClick={() => navigate(`/m/leads/${lead.id}/adesao`)}
+          >
+            Abrir a ficha de adesão
           </button>
         </Sheet>
       )}
