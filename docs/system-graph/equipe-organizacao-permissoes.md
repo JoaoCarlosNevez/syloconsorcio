@@ -308,7 +308,7 @@ A tabela é **resumo**. A fonte da verdade é `apps/api/src/auth/permissions.ts`
   - White Label: `organization-settings.route.ts:165` e `organization-settings.route.ts:248`.
 - **Front** (gates só de UI):
   - `ConfigPage.tsx:392` (`canManageMember`, com um `ROLE_RANK` próprio);
-  - `AppLayout.tsx:496` (`item.permission`);
+  - `AppLayout.tsx:499` (`item.permission`);
   - `AdminPage.tsx:221`.
   - Atenção: `ConfigPage.tsx:1940` e `ConfigPage.tsx:3217` checam por **Role**, não por Permission, contra a regra de `permission.ts`.
 

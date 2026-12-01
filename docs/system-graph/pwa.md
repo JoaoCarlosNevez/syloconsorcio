@@ -44,7 +44,7 @@ flowchart LR
 | `web:TabBar` | component | `apps/web/src/pages/mobile/MobileLayout.tsx:48` | abas por perfil; contadores de avisos e chat |
 | `web:MobileProfilePage` | page | `apps/web/src/pages/mobile/MobileProfilePage.tsx:56` | `/m/perfil`; meta pessoal, senha, sair |
 | `web:useMobileProfile` | hook | `apps/web/src/hooks/useMobileProfile.ts:7` | |
-| `web:mobile-profile` | lib | `apps/web/src/lib/mobile-profile.ts:16` | perfil :16, `canAssignLeads` :29, `mobileTabs` :80 |
+| `web:mobile-profile` | lib | `apps/web/src/lib/mobile-profile.ts:16` | perfil :16, `canAssignLeads` :29, `mobileTabs` :81 |
 | `web:mobile` | lib | `apps/web/src/lib/mobile.ts:104` | helpers; `mobileNotificationPath` |
 | `web:pwa-branding` | lib | `apps/web/src/lib/pwa-branding.ts:32` | aponta para `/pwa/manifest` e `/pwa/icon` |
 | `web:document-branding` | lib | `apps/web/src/lib/document-branding.ts:13` | |

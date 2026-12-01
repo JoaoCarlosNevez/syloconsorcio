@@ -115,6 +115,21 @@ flowchart TB
 | Schema e migrações | `packages/infrastructure/src/database/schema/`, `…/migrations/` |
 | Patentes (cores/rótulos) | `packages/ui/src/components/tier-badge/tiers.ts` |
 
+### Nós transversais
+
+| id | kind | caminho:linha | nota |
+|---|---|---|---|
+| `web:AppRouter` | lib | `apps/web/src/router/index.tsx:108` | todas as rotas `/app`, `/m`, `/p`, `/login` |
+| `web:AppLayout` | component | `apps/web/src/components/layout/AppLayout.tsx:337` | menu `NAV_ITEMS` (:313), filtrado por permissão (:503) |
+| `lib:app.ts` | lib | `apps/api/src/app.ts:364` | `buildApp`: registra as rotas e injeta as deps |
+
+- `web:AppRouter` → `web:AppLayout` (renders)
+- `web:AppRouter` → `web:MobileLayout` (renders)
+- `web:AppRouter` → `web:ProtectedRoute` (renders)
+- `web:AppLayout` → `web:NotificationBell` (renders)
+- `web:AppLayout` → `web:useChatUnread` (uses)
+- `lib:main.ts` → `lib:app.ts` (calls)
+
 ## Convenções do grafo
 
 **`graph.json`** tem o formato `{nodes:[{id,kind,path,line,domain}], edges:[{from,to,kind}]}`. Cada nó é declarado em **um** domínio, o seu dono; os outros arquivos só o citam nas arestas.

@@ -29,7 +29,7 @@ flowchart LR
 | `lead.offered` | `offer-lead-to-queue.use-case.ts:79` | push com botões |
 | `proposal.viewed` | `view-shared-proposal.use-case.ts:84` | |
 | `chat.message` | `chat.use-cases.ts:266` | só push: filtrado do sininho |
-| `commission.due` | `commission.use-cases.ts:469` (`NotifyCommissionsDueUseCase`) | só push; aviso de sexta (ver [comissoes.md](comissoes.md)) |
+| `commission.due` | `commission.use-cases.ts:600` (`NotifyCommissionsDueUseCase`) | só push; aviso de sexta (ver [comissoes.md](comissoes.md)) |
 
 A fonte da verdade dos tipos é `NotificationType` em `ports/notification.repository.ts`. Também é preciso mexer em:
 - `NOTIFICATION_TYPES` (`notification-preferences.ts`);
@@ -64,7 +64,7 @@ A fonte da verdade dos tipos é `NotificationType` em `ports/notification.reposi
 | `route:DELETE /push/subscriptions` | route | `apps/api/src/routes/push.route.ts:62` | |
 | `uc:ListNotificationsUseCase` | use-case | `packages/application/src/notifications/list-notifications.use-case.ts:18` | sincroniza os lembretes e depois lista |
 | `uc:DispatchPushNotificationsUseCase` | use-case | `packages/application/src/notifications/dispatch-push-notifications.use-case.ts:71` | sync → claim → preferências → mensagem → envio |
-| `domain:buildPushMessage` | domain-rule | `packages/application/src/notifications/push-message.ts:129` | |
+| `domain:buildPushMessage` | domain-rule | `packages/application/src/notifications/push-message.ts:134` | |
 | `domain:notification-preferences` | domain-rule | `packages/application/src/notifications/notification-preferences.ts:49` | `resolveNotificationPreferences` |
 | `port:INotificationRepository` | port | `packages/application/src/ports/notification.repository.ts:123` | `NotificationType` :39 |
 | `port:IPushSubscriptionRepository` | port | `packages/application/src/ports/push.ports.ts:20` | |

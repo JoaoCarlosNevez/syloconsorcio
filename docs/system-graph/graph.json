@@ -774,7 +774,7 @@
    "id": "web:ComissoesPage",
    "kind": "page",
    "path": "apps/web/src/pages/comissoes/ComissoesPage.tsx",
-   "line": 299,
+   "line": 318,
    "domain": "comissoes"
   },
   {
@@ -788,14 +788,14 @@
    "id": "web:MobileCommissionsPage",
    "kind": "page",
    "path": "apps/web/src/pages/mobile/MobileCommissionsPage.tsx",
-   "line": 185,
+   "line": 189,
    "domain": "comissoes"
   },
   {
    "id": "web:commissions-api",
    "kind": "api-client",
    "path": "apps/web/src/lib/commissions-api.ts",
-   "line": 111,
+   "line": 166,
    "domain": "comissoes"
   },
   {
@@ -809,21 +809,21 @@
    "id": "web:mobile-commissions",
    "kind": "lib",
    "path": "apps/web/src/lib/mobile-commissions.ts",
-   "line": 71,
+   "line": 76,
    "domain": "comissoes"
   },
   {
    "id": "web:useCommissions",
    "kind": "hook",
    "path": "apps/web/src/hooks/useCommissions.ts",
-   "line": 15,
+   "line": 17,
    "domain": "comissoes"
   },
   {
    "id": "web:useMobileCommissions",
    "kind": "hook",
    "path": "apps/web/src/hooks/useMobileCommissions.ts",
-   "line": 28,
+   "line": 41,
    "domain": "comissoes"
   },
   {
@@ -3312,6 +3312,27 @@
    "domain": "notificacoes-push"
   },
   {
+   "id": "lib:app.ts",
+   "kind": "lib",
+   "path": "apps/api/src/app.ts",
+   "line": 364,
+   "domain": "overview"
+  },
+  {
+   "id": "web:AppLayout",
+   "kind": "component",
+   "path": "apps/web/src/components/layout/AppLayout.tsx",
+   "line": 337,
+   "domain": "overview"
+  },
+  {
+   "id": "web:AppRouter",
+   "kind": "lib",
+   "path": "apps/web/src/router/index.tsx",
+   "line": 108,
+   "domain": "overview"
+  },
+  {
    "id": "port:IPostSalePaymentRepository",
    "kind": "port",
    "path": "packages/application/src/ports/post-sale-payment.repository.ts",
@@ -3712,6 +3733,36 @@
   }
  ],
  "edges": [
+  {
+   "from": "web:AppRouter",
+   "to": "web:AppLayout",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AppRouter",
+   "to": "web:MobileLayout",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AppRouter",
+   "to": "web:ProtectedRoute",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AppLayout",
+   "to": "web:NotificationBell",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AppLayout",
+   "to": "web:useChatUnread",
+   "kind": "uses"
+  },
+  {
+   "from": "lib:main.ts",
+   "to": "lib:app.ts",
+   "kind": "calls"
+  },
   {
    "from": "web:LeadModal",
    "to": "web:AdhesionTab",
@@ -4441,6 +4492,16 @@
    "from": "web:useCommissions",
    "to": "route:PATCH /commissions/:id",
    "kind": "http"
+  },
+  {
+   "from": "web:useCommissions",
+   "to": "route:GET /commissions/network",
+   "kind": "http"
+  },
+  {
+   "from": "web:AppLayout",
+   "to": "web:commissions-api",
+   "kind": "uses"
   },
   {
    "from": "route:GET /commissions/mine",
