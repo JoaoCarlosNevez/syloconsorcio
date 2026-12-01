@@ -220,19 +220,82 @@ export function MobileCommissionsPage() {
         <h1 className={styles.title}>Comissões</h1>
       </div>
 
+      {/* Troca de visão (Dono e Supervisor): controle segmentado, diferente
+          dos chips de filtro logo abaixo. */}
       {c.canSwitchView && (
-        <div className={styles.chips}>
+        <div className={styles.segmented} role="tablist" aria-label="Visão">
           {(['minhas', 'equipe'] as CommissionView[]).map((view) => (
             <button
               key={view}
               type="button"
-              className={`${styles.chip} ${c.view === view ? styles.chipOn : ''}`}
+              role="tab"
+              aria-selected={c.view === view}
+              className={`${styles.segment} ${c.view === view ? styles.segmentOn : ''}`}
               onClick={() => c.setView(view)}
             >
               {view === 'minhas' ? 'Minhas' : 'Equipe'}
             </button>
           ))}
         </div>
+      )}
+
+      {/* Filtros antes dos totais: dá pra filtrar sem rolar a tela. */}
+      <div className={styles.chips}>
+        {periods.map((period) => (
+          <button
+            key={period.value}
+            type="button"
+            className={`${styles.chip} ${c.period === period.value ? styles.chipOn : ''}`}
+            onClick={() => c.setPeriod(period.value)}
+          >
+            {period.label}
+          </button>
+        ))}
+      </div>
+
+      {c.showSeller && (
+        <>
+          {c.view === 'rede' && (
+            <select
+              className={styles.select}
+              value={c.representationId}
+              aria-label="Representação"
+              onChange={(event) => c.setRepresentationId(event.target.value)}
+            >
+              <option value="">Todas as Representações</option>
+              {c.organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            className={styles.select}
+            value={c.sellerUserId}
+            aria-label="Vendedor"
+            onChange={(event) => c.setSellerUserId(event.target.value)}
+          >
+            <option value="">Todos os vendedores</option>
+            {c.sellers.map((seller) => (
+              <option key={seller.id} value={seller.id}>
+                {seller.name}
+              </option>
+            ))}
+          </select>
+          <div className={styles.chips}>
+            {STATUS_FILTERS.map((filter) => (
+              <button
+                key={filter.label}
+                type="button"
+                className={`${styles.chip} ${c.status === filter.value ? styles.chipOn : ''}`}
+                onClick={() => c.setStatus(filter.value)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
       {c.isLoading || !totals ? (
@@ -302,64 +365,6 @@ export function MobileCommissionsPage() {
                 : `${totals.missingPercentCount} comissões sem o % — preencha na ficha de adesão pra entrarem na previsão.`}
             </p>
           )}
-        </>
-      )}
-
-      <div className={styles.chips}>
-        {periods.map((period) => (
-          <button
-            key={period.value}
-            type="button"
-            className={`${styles.chip} ${c.period === period.value ? styles.chipOn : ''}`}
-            onClick={() => c.setPeriod(period.value)}
-          >
-            {period.label}
-          </button>
-        ))}
-      </div>
-
-      {c.showSeller && (
-        <>
-          {c.view === 'rede' && (
-            <select
-              className={styles.select}
-              value={c.representationId}
-              aria-label="Representação"
-              onChange={(event) => c.setRepresentationId(event.target.value)}
-            >
-              <option value="">Todas as Representações</option>
-              {c.organizations.map((organization) => (
-                <option key={organization.id} value={organization.id}>
-                  {organization.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <select
-            className={styles.select}
-            value={c.sellerUserId}
-            aria-label="Vendedor"
-            onChange={(event) => c.setSellerUserId(event.target.value)}
-          >
-            <option value="">Todos os vendedores</option>
-            {c.sellers.map((seller) => (
-              <option key={seller.id} value={seller.id}>
-                {seller.name}
-              </option>
-            ))}
-          </select>
-          <div className={styles.chips}>
-            {STATUS_FILTERS.map((filter) => (
-              <button
-                key={filter.label}
-                type="button"
-                className={`${styles.chip} ${c.status === filter.value ? styles.chipOn : ''}`}
-                onClick={() => c.setStatus(filter.value)}
-              >
-                {filter.label}
-              </button>
-            ))}
-          </div>
         </>
       )}
 
