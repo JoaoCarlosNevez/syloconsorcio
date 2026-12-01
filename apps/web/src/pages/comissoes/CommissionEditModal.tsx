@@ -1,4 +1,4 @@
-// Editar % e data prevista de uma comissão (Dono/Supervisor). O % também
+// Editar % e data prevista de uma comissão (Dono ou Supervisor). O % também
 // muda na ficha de adesão (a API cuida disso).
 
 import { Button, Modal } from '@sylocrm/ui'

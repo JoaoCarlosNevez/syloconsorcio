@@ -1,22 +1,24 @@
 // ComissoesPage — /app/comissoes.
 //
-// "Minhas comissões" pra todo mundo; Dono/Supervisor (`commission.manage`)
-// também veem a equipe: filtram por vendedor/status, confirmam o %, ajustam a
-// data prevista e marcam como paga. Data e valor são PREVISÃO (normalmente a
+// "Minhas comissões" pra quem vende (Vendedor, Dono e Supervisor — ver
+// showsCommissionsTab); o Dono e o Supervisor (`commission.manage`) também
+// veem a equipe. O Master não vende: abre direto na visão Rede (as
+// Representações dele, GET /commissions/network). Nas visões Equipe e Rede dá
+// pra filtrar, confirmar o %, ajustar a data prevista e marcar como paga. Data e valor são PREVISÃO (normalmente a
 // sexta seguinte ao Ganho, valor = % × crédito da cota) — a tela deixa isso
 // claro em todo lugar.
 
 import { Badge, type BadgeVariant, Button, EmptyState, Skeleton, useToast } from '@sylocrm/ui'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { AppLayout } from '../../components/layout/AppLayout'
 import {
   useMyCommissionsQuery,
+  useNetworkCommissionsQuery,
   useTeamCommissionsQuery,
   useUpdateCommission,
 } from '../../hooks/useCommissions'
 import { useActiveOrganization } from '../../hooks/useOrganization'
-import { useTeamMembersQuery } from '../../hooks/useTeam'
 import {
   COMMISSION_STATUS_LABELS,
   type CommissionItem,
@@ -24,7 +26,9 @@ import {
   type CommissionStatus,
   type UpdateCommissionPayload,
   canManageCommissions,
+  canManageNetworkCommissions,
   formatPayDate,
+  showsCommissionsTab,
 } from '../../lib/commissions-api'
 import {
   commissionActions,
@@ -152,9 +156,16 @@ function Summary({ data, month }: { data: CommissionList | undefined; month: str
 
 // ── Tabela ────────────────────────────────────────────────────────────────────
 
+/** Na visão Rede o item diz de qual Representação é. */
+type TableItem = CommissionItem & { organizationName?: string }
+
 interface TableProps {
-  items: CommissionItem[]
+  items: TableItem[]
   showSeller: boolean
+  /** Coluna Representação (visão Rede). */
+  showOrganization: boolean
+  /** Abre o lead no Comercial — não na Rede (o lead é de outra organização). */
+  canOpenLead: boolean
   canManage: boolean
   pendingId: string | null
   onOpenLead: (leadId: string) => void
@@ -165,6 +176,8 @@ interface TableProps {
 function CommissionTable({
   items,
   showSeller,
+  showOrganization,
+  canOpenLead,
   canManage,
   pendingId,
   onOpenLead,
@@ -177,6 +190,7 @@ function CommissionTable({
         <thead>
           <tr>
             <th>Cliente / cota</th>
+            {showOrganization && <th>Representação</th>}
             {showSeller && <th>Vendedor</th>}
             <th className={styles.numeric}>Crédito</th>
             <th className={styles.numeric}>%</th>
@@ -193,15 +207,20 @@ function CommissionTable({
             return (
               <tr key={item.id}>
                 <td>
-                  <button
-                    type="button"
-                    className={styles.leadLink}
-                    onClick={() => onOpenLead(item.leadId)}
-                  >
-                    {item.leadName}
-                  </button>
+                  {canOpenLead ? (
+                    <button
+                      type="button"
+                      className={styles.leadLink}
+                      onClick={() => onOpenLead(item.leadId)}
+                    >
+                      {item.leadName}
+                    </button>
+                  ) : (
+                    <span className={styles.leadName}>{item.leadName}</span>
+                  )}
                   <span className={styles.quota}>{quotaDescription(item)}</span>
                 </td>
+                {showOrganization && <td>{item.organizationName ?? '—'}</td>}
                 {showSeller && <td>{item.sellerName}</td>}
                 <td className={styles.numeric}>{money(item.creditCents)}</td>
                 <td className={styles.numeric}>
@@ -302,35 +321,45 @@ export function ComissoesPage() {
   const { membership } = useActiveOrganization()
   const organizationId = membership?.organizationId ?? null
   const canManage = canManageCommissions(membership)
+  const isNetwork = canManageNetworkCommissions(membership)
+  // O Administrativo não tem comissão: a rota volta pro início.
+  const allowed = membership === null || showsCommissionsTab(membership)
 
   const [view, setView] = useState<View>('mine')
   const [month, setMonth] = useState('')
   const [sellerUserId, setSellerUserId] = useState('')
+  const [representationId, setRepresentationId] = useState('')
   const [status, setStatus] = useState<CommissionStatus | ''>('')
   const [editing, setEditing] = useState<CommissionItem | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
 
-  const teamView = canManage && view === 'team'
-  const mine = useMyCommissionsQuery(organizationId, month || undefined)
-  const team = useTeamCommissionsQuery(
-    organizationId,
-    {
-      month: month || undefined,
-      sellerUserId: sellerUserId || undefined,
-      status: status || undefined,
-    },
-    teamView,
+  // O Master só tem a visão Rede. Dono e Supervisor alternam Minhas/Equipe.
+  const teamView = !isNetwork && canManage && view === 'team'
+  const manageView = teamView || isNetwork
+  const filters = {
+    month: month || undefined,
+    sellerUserId: sellerUserId || undefined,
+    status: status || undefined,
+  }
+  const mine = useMyCommissionsQuery(
+    allowed && !isNetwork ? organizationId : null,
+    month || undefined,
   )
-  const members = useTeamMembersQuery(teamView ? organizationId : null)
+  const team = useTeamCommissionsQuery(organizationId, filters, teamView && allowed)
+  const network = useNetworkCommissionsQuery(
+    organizationId,
+    { ...filters, organizationId: representationId || undefined },
+    isNetwork && allowed,
+  )
   const update = useUpdateCommission(organizationId)
 
-  const active = teamView ? team : mine
-  const items = active.data ? sortCommissions(active.data.items) : []
+  const active = isNetwork ? network : teamView ? team : mine
+  const items: TableItem[] = active.data ? sortCommissions<TableItem>(active.data.items) : []
   const missingCount = active.data?.totals.missingPercentCount ?? 0
-  const sellers = (members.data?.members ?? [])
-    .filter((member) => member.status === 'ACTIVE')
-    .map((member) => ({ id: member.userId, name: member.name ?? member.email }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pt-BR')
+  // Só quem o usuário pode ver (o Supervisor, o time dele) — vem da API.
+  const sellers = [...((isNetwork ? network.data?.sellers : team.data?.sellers) ?? [])].sort(byName)
+  const organizations = [...(network.data?.organizations ?? [])].sort(byName)
 
   function runUpdate(item: CommissionItem, payload: UpdateCommissionPayload, done?: () => void) {
     setPendingId(item.id)
@@ -361,19 +390,25 @@ export function ComissoesPage() {
     )
   }
 
+  if (!allowed) return <Navigate to="/app/home" replace />
+
   return (
     <AppLayout>
       <div className={styles.page}>
         <header className={styles.header}>
           <div>
             <h1 className={styles.title}>
-              {teamView ? 'Comissões da equipe' : 'Minhas comissões'}
+              {isNetwork
+                ? 'Comissões da rede'
+                : teamView
+                  ? 'Comissões da equipe'
+                  : 'Minhas comissões'}
             </h1>
             <p className={styles.subtitle}>
               Previsão de pagamento por cota vendida — valores estimados, sujeitos à confirmação.
             </p>
           </div>
-          {canManage && (
+          {canManage && !isNetwork && (
             <div className={styles.segmented} role="tablist" aria-label="Visão">
               <button
                 type="button"
@@ -409,7 +444,23 @@ export function ComissoesPage() {
               ))}
             </select>
           </label>
-          {teamView && (
+          {isNetwork && (
+            <label className={styles.filter}>
+              <span>Representação</span>
+              <select
+                value={representationId}
+                onChange={(e) => setRepresentationId(e.target.value)}
+              >
+                <option value="">Todas</option>
+                {organizations.map((organization) => (
+                  <option key={organization.id} value={organization.id}>
+                    {organization.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {manageView && (
             <>
               <label className={styles.filter}>
                 <span>Vendedor</span>
@@ -455,7 +506,7 @@ export function ComissoesPage() {
                   {missingCount === 1
                     ? '1 cota está sem % de comissão'
                     : `${missingCount} cotas estão sem % de comissão`}
-                  {teamView
+                  {manageView
                     ? ' — preencha em Editar ou peça ao vendedor para informar na ficha de adesão.'
                     : ' — preencha o campo Comissão (%) na ficha de adesão do lead.'}
                 </span>
@@ -473,8 +524,10 @@ export function ComissoesPage() {
             ) : (
               <CommissionTable
                 items={items}
-                showSeller={teamView}
-                canManage={teamView}
+                showSeller={manageView}
+                showOrganization={isNetwork}
+                canOpenLead={!isNetwork}
+                canManage={manageView}
                 pendingId={pendingId}
                 onOpenLead={(leadId) =>
                   navigate('/app/comercial', { state: { openLeadId: leadId } })
@@ -488,7 +541,7 @@ export function ComissoesPage() {
               <InfoIcon />
               As datas e os valores são uma previsão: a comissão costuma ser paga na sexta-feira
               seguinte ao Ganho, pelo valor cheio (% × crédito da cota), depois da confirmação do
-              Dono ou Supervisor.
+              Dono ou do Supervisor.
             </p>
           </>
         )}

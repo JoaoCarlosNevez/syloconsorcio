@@ -10,6 +10,7 @@ import { useChatUnread } from '../../hooks/useChat'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { applyBrandColor } from '../../lib/brand-theme'
+import { canManageNetworkCommissions, showsCommissionsTab } from '../../lib/commissions-api'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
 import { visibleTier } from '../../lib/tier-art'
 import { NotificationBell } from '../notifications/NotificationBell'
@@ -316,7 +317,9 @@ const NAV_ITEMS = [
   { label: 'Pós-venda', path: '/app/pos-venda', icon: PosVendaIcon, permission: 'lead.read' },
   { label: 'Tarefas', path: '/app/tarefas', icon: TarefasIcon, permission: 'task.read' },
   { label: 'Chat', path: '/app/chat', icon: ChatIcon, permission: 'task.read' },
-  // Comissões de cada um (Dono/Supervisor também veem a equipe na própria tela).
+  // Comissões de cada um (o Dono e o Supervisor também veem a equipe; o Master,
+  // a rede — e pra ele o item se chama "Comissões"). O Administrativo não
+  // tem: ver showsCommissionsTab.
   { label: 'Minhas comissões', path: '/app/comissoes', icon: ComissoesIcon },
   // Ranking/corrida aberto a qualquer papel (a API não restringe por papel).
   { label: 'Ranking', path: '/app/ranking', icon: RankingIcon },
@@ -497,8 +500,13 @@ export function AppLayout({ children }: AppLayoutProps) {
               // Enquanto a organização carrega, mostra tudo — evita o menu piscar.
               (!('permission' in item) ||
                 !membership ||
-                membership.permissions.includes(item.permission)),
-          ).map(({ label, path, icon: Icon }) => {
+                membership.permissions.includes(item.permission)) &&
+              (item.path !== '/app/comissoes' || showsCommissionsTab(membership)),
+          ).map(({ label: baseLabel, path, icon: Icon }) => {
+            const label =
+              path === '/app/comissoes' && canManageNetworkCommissions(membership)
+                ? 'Comissões'
+                : baseLabel
             const active =
               location.pathname === path ||
               location.pathname.startsWith(`${path}/`) ||

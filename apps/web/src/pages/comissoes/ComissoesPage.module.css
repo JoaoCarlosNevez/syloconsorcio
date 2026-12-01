@@ -239,6 +239,11 @@
   text-decoration: underline;
 }
 
+.leadName {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+}
+
 .quota {
   display: block;
   margin-top: 2px;
