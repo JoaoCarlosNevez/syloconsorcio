@@ -341,8 +341,16 @@
 }
 
 .btnPrimary {
-  background: var(--color-accent-gradient);
-  color: #3b2500;
+  /* A ponta clara do gradiente (#ffeab1) quase sumia no fundo da tela e o
+   * botão parecia desabilitado: começa já 60% na cor cheia. Texto na cor de
+   * contraste do White Label (marca escura → branco); sem marca, marrom
+   * escuro (9:1 no início, 7,4:1 no fim). */
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-accent-gradient-from) 40%, var(--color-accent-gradient-to)),
+    var(--color-accent-gradient-to)
+  );
+  color: var(--color-accent-contrast, #3b2500);
   box-shadow: var(--shadow-accent);
 }
 
