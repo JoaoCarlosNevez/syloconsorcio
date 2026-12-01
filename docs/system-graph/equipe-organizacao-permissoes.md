@@ -59,14 +59,14 @@ flowchart LR
 | Papel | Permissões |
 |---|---|
 | **Dono (ADMIN)** | todas, exceto `NETWORK_READ` |
-| **Supervisor (MANAGER)** | `LEAD_*` (inclusive ASSIGN/DELETE/MANAGE_LOST), `REPORTS_READ`, `ACTIVITY_READ`, `USER_INVITE`, `USER_REMOVE`, `TEAM_GOAL_UPDATE`, `TEAM_TIER_UPDATE`, `LEAD_QUEUE_MANAGE`, `TASK_*` (inclusive ASSIGN) |
+| **Supervisor (MANAGER)** | `LEAD_*` (inclusive ASSIGN/DELETE/MANAGE_LOST), `REPORTS_READ`, `ACTIVITY_READ`, `USER_INVITE`, `USER_REMOVE`, `TEAM_GOAL_UPDATE`, `TEAM_TIER_UPDATE`, `LEAD_QUEUE_MANAGE`, `COMMISSION_MANAGE`, `TASK_*` (inclusive ASSIGN) |
 | **BACKOFFICE** | `LEAD_READ`/`CREATE`/`UPDATE`/`ASSIGN` e `TASK_*` (inclusive ASSIGN) |
 | **SELLER** | `LEAD_READ`/`CREATE`/`UPDATE` e `TASK_READ`/`CREATE`/`UPDATE`/`DELETE` |
 | **Qualquer papel numa org MASTER** | só `REPORTS_READ` e `NETWORK_READ` |
 
 O Supervisor **não** tem `TEAM_ROLE_UPDATE`, `ORGANIZATION_UPDATE` nem `INTEGRATION_MANAGE`.
 
-A tabela é **resumo**. A fonte da verdade é `apps/api/src/auth/permissions.ts`; a permissão `commission.manage` está em [comissoes.md](comissoes.md).
+A tabela é **resumo**. A fonte da verdade é `apps/api/src/auth/permissions.ts`; o uso de `commission.manage` está em [comissoes.md](comissoes.md).
 
 ## Nós
 

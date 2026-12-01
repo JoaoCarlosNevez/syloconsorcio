@@ -29,8 +29,7 @@ flowchart LR
 | `lead.offered` | `offer-lead-to-queue.use-case.ts:79` | push com botões |
 | `proposal.viewed` | `view-shared-proposal.use-case.ts:84` | |
 | `chat.message` | `chat.use-cases.ts:266` | só push: filtrado do sininho |
-
-Os tipos de comissão estão em [comissoes.md](comissoes.md).
+| `commission.due` | `commission.use-cases.ts:469` (`NotifyCommissionsDueUseCase`) | só push; aviso de sexta (ver [comissoes.md](comissoes.md)) |
 
 A fonte da verdade dos tipos é `NotificationType` em `ports/notification.repository.ts`. Também é preciso mexer em:
 - `NOTIFICATION_TYPES` (`notification-preferences.ts`);
@@ -163,5 +162,5 @@ A fonte da verdade dos tipos é `NotificationType` em `ports/notification.reposi
   - botões da oferta em `dispatch-push-notifications.use-case.ts:87-97`;
   - handler em `apps/web/public/sw.js`.
 - **Janela de "vence em breve"**: `TASK_DUE_SOON_WINDOW_MS` (`list-notifications.use-case.ts:9`). O SQL está duplicado e precisa ser alterado nos dois lugares: `drizzle-notification.repository.ts:66` e `drizzle-push.repository.ts:93`.
-- **Esconder um tipo do sininho**: filtro em `drizzle-notification.repository.ts` (hoje esconde `chat.message`).
+- **Esconder um tipo do sininho**: `PUSH_ONLY_TYPES` em `drizzle-notification.repository.ts:30` (hoje `chat.message` e `commission.due`).
 - **Fluxo de inscrição**: `lib/web-push.ts:59`, `usePushNotifications.ts`, `PushCard.tsx` e `push.route.ts:41`.
