@@ -17,6 +17,7 @@ Este arquivo é lido automaticamente pelo Claude Code e qualquer agente compatí
 - **Commits**: Conventional Commits em inglês
 
 Ver também: `docs/architecture.md`, `docs/design-system.md`, `docs/decisions/`
+Mapa do sistema (funcionalidade → tela, hook, rota, use case, repositório, tabela): `docs/system-graph/README.md`
 
 ---
 

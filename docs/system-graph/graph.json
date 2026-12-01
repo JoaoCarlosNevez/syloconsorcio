@@ -1,0 +1,7481 @@
+{
+ "nodes": [
+  {
+   "id": "adapter:SupabaseStorageAdapter",
+   "kind": "adapter",
+   "path": "packages/infrastructure/src/storage/supabase-storage.adapter.ts",
+   "line": 15,
+   "domain": "adesao"
+  },
+  {
+   "id": "domain:copyLeadAdhesion",
+   "kind": "domain-rule",
+   "path": "packages/application/src/leads/copy-lead-adhesion.ts",
+   "line": 11,
+   "domain": "adesao"
+  },
+  {
+   "id": "port:ILeadAdhesionRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/lead-adhesion.repository.ts",
+   "line": 79,
+   "domain": "adesao"
+  },
+  {
+   "id": "port:IStorageProvider",
+   "kind": "port",
+   "path": "packages/application/src/ports/storage.provider.ts",
+   "line": 29,
+   "domain": "adesao"
+  },
+  {
+   "id": "repo:DrizzleLeadAdhesionRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-lead-adhesion.repository.ts",
+   "line": 82,
+   "domain": "adesao"
+  },
+  {
+   "id": "route:DELETE /leads/:id/adhesion/documents/:documentId",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 849,
+   "domain": "adesao"
+  },
+  {
+   "id": "route:GET /leads/:id/adhesion",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 602,
+   "domain": "adesao"
+  },
+  {
+   "id": "route:GET /leads/:id/adhesion/documents",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 774,
+   "domain": "adesao"
+  },
+  {
+   "id": "route:POST /leads/:id/adhesion/documents",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 797,
+   "domain": "adesao"
+  },
+  {
+   "id": "route:PUT /leads/:id/adhesion",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 624,
+   "domain": "adesao"
+  },
+  {
+   "id": "table:lead_adhesion_documents",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-adhesions.ts",
+   "line": 75,
+   "domain": "adesao"
+  },
+  {
+   "id": "table:lead_adhesion_quotas",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-adhesions.ts",
+   "line": 110,
+   "domain": "adesao"
+  },
+  {
+   "id": "table:lead_adhesions",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-adhesions.ts",
+   "line": 26,
+   "domain": "adesao"
+  },
+  {
+   "id": "uc:DeleteAdhesionDocumentUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-adhesion.use-cases.ts",
+   "line": 363,
+   "domain": "adesao"
+  },
+  {
+   "id": "uc:GetLeadAdhesionUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-adhesion.use-cases.ts",
+   "line": 78,
+   "domain": "adesao"
+  },
+  {
+   "id": "uc:ListAdhesionDocumentsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-adhesion.use-cases.ts",
+   "line": 325,
+   "domain": "adesao"
+  },
+  {
+   "id": "uc:SaveLeadAdhesionUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-adhesion.use-cases.ts",
+   "line": 110,
+   "domain": "adesao"
+  },
+  {
+   "id": "uc:UploadAdhesionDocumentUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-adhesion.use-cases.ts",
+   "line": 235,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:AdhesionDocuments",
+   "kind": "component",
+   "path": "apps/web/src/pages/kanban/AdhesionDocuments.tsx",
+   "line": 64,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:AdhesionTab",
+   "kind": "component",
+   "path": "apps/web/src/pages/kanban/AdhesionTab.tsx",
+   "line": 157,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:LeadAttachments",
+   "kind": "component",
+   "path": "apps/web/src/pages/kanban/LeadAttachments.tsx",
+   "line": 41,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:MobileAdhesionPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileAdhesionPage.tsx",
+   "line": 125,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:MobileQuotaCredits",
+   "kind": "component",
+   "path": "apps/web/src/pages/mobile/MobileQuotaCredits.tsx",
+   "line": 8,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:adhesion-checklist",
+   "kind": "lib",
+   "path": "apps/web/src/lib/adhesion-checklist.ts",
+   "line": 194,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:useAdhesionDocumentsQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 172,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:useDeleteAdhesionDocument",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 196,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:useLeadAdhesionQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 160,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:useMobileAdhesion",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useMobileAdhesion.ts",
+   "line": 35,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:useSaveLeadAdhesion",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 209,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:useUploadAdhesionDocument",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 183,
+   "domain": "adesao"
+  },
+  {
+   "id": "web:AjudaPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/ajuda/AjudaPage.tsx",
+   "line": 156,
+   "domain": "ajuda"
+  },
+  {
+   "id": "web:HelpIcon",
+   "kind": "component",
+   "path": "apps/web/src/pages/ajuda/HelpIcon.tsx",
+   "line": 114,
+   "domain": "ajuda"
+  },
+  {
+   "id": "web:help-content",
+   "kind": "lib",
+   "path": "apps/web/src/pages/ajuda/help-content.ts",
+   "line": 32,
+   "domain": "ajuda"
+  },
+  {
+   "id": "web:help-filter",
+   "kind": "lib",
+   "path": "apps/web/src/pages/ajuda/help-filter.ts",
+   "line": 90,
+   "domain": "ajuda"
+  },
+  {
+   "id": "web:help-types",
+   "kind": "lib",
+   "path": "apps/web/src/pages/ajuda/help-types.ts",
+   "line": 13,
+   "domain": "ajuda"
+  },
+  {
+   "id": "web:useHelpManual",
+   "kind": "hook",
+   "path": "apps/web/src/pages/ajuda/useHelpManual.ts",
+   "line": 34,
+   "domain": "ajuda"
+  },
+  {
+   "id": "adapter:SupabaseAuthAdapter",
+   "kind": "adapter",
+   "path": "packages/infrastructure/src/auth/supabase-auth.adapter.ts",
+   "line": 27,
+   "domain": "auth"
+  },
+  {
+   "id": "port:IAuthProvider",
+   "kind": "port",
+   "path": "packages/application/src/ports/auth.provider.ts",
+   "line": 35,
+   "domain": "auth"
+  },
+  {
+   "id": "port:IUserRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/user.repository.ts",
+   "line": 39,
+   "domain": "auth"
+  },
+  {
+   "id": "repo:DrizzleUserRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-user.repository.ts",
+   "line": 27,
+   "domain": "auth"
+  },
+  {
+   "id": "route:DELETE /auth/me/avatar",
+   "kind": "route",
+   "path": "apps/api/src/routes/auth.route.ts",
+   "line": 173,
+   "domain": "auth"
+  },
+  {
+   "id": "route:GET /auth/context",
+   "kind": "route",
+   "path": "apps/api/src/routes/auth.route.ts",
+   "line": 230,
+   "domain": "auth"
+  },
+  {
+   "id": "route:GET /auth/me",
+   "kind": "route",
+   "path": "apps/api/src/routes/auth.route.ts",
+   "line": 102,
+   "domain": "auth"
+  },
+  {
+   "id": "route:GET /auth/memberships",
+   "kind": "route",
+   "path": "apps/api/src/routes/auth.route.ts",
+   "line": 200,
+   "domain": "auth"
+  },
+  {
+   "id": "route:PATCH /auth/me",
+   "kind": "route",
+   "path": "apps/api/src/routes/auth.route.ts",
+   "line": 112,
+   "domain": "auth"
+  },
+  {
+   "id": "route:POST /auth/logout",
+   "kind": "route",
+   "path": "apps/api/src/routes/auth.route.ts",
+   "line": 239,
+   "domain": "auth"
+  },
+  {
+   "id": "route:POST /auth/me/avatar",
+   "kind": "route",
+   "path": "apps/api/src/routes/auth.route.ts",
+   "line": 130,
+   "domain": "auth"
+  },
+  {
+   "id": "web:AvatarCropDialog",
+   "kind": "component",
+   "path": "apps/web/src/components/avatar-crop/AvatarCropDialog.tsx",
+   "line": 83,
+   "domain": "auth"
+  },
+  {
+   "id": "web:LoginPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/login/LoginPage.tsx",
+   "line": 236,
+   "domain": "auth"
+  },
+  {
+   "id": "web:MobileLoginPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileLoginPage.tsx",
+   "line": 11,
+   "domain": "auth"
+  },
+  {
+   "id": "web:ProtectedRoute",
+   "kind": "component",
+   "path": "apps/web/src/components/auth/ProtectedRoute.tsx",
+   "line": 18,
+   "domain": "auth"
+  },
+  {
+   "id": "web:api-client",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/api-client.ts",
+   "line": 92,
+   "domain": "auth"
+  },
+  {
+   "id": "web:supabase",
+   "kind": "lib",
+   "path": "apps/web/src/lib/supabase.ts",
+   "line": 67,
+   "domain": "auth"
+  },
+  {
+   "id": "web:useActiveOrganization",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useOrganization.ts",
+   "line": 67,
+   "domain": "auth"
+  },
+  {
+   "id": "web:useAuth",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useAuth.ts",
+   "line": 71,
+   "domain": "auth"
+  },
+  {
+   "id": "web:useChangePassword",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChangePassword.ts",
+   "line": 87,
+   "domain": "auth"
+  },
+  {
+   "id": "web:useCurrentUser",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useCurrentUser.ts",
+   "line": 46,
+   "domain": "auth"
+  },
+  {
+   "id": "domain:SECTOR_BY_FUNNEL_KIND",
+   "kind": "domain-rule",
+   "path": "packages/application/src/chat/chat.use-cases.ts",
+   "line": 46,
+   "domain": "chat"
+  },
+  {
+   "id": "port:IChatRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/chat.repository.ts",
+   "line": 93,
+   "domain": "chat"
+  },
+  {
+   "id": "repo:DrizzleChatRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-chat.repository.ts",
+   "line": 119,
+   "domain": "chat"
+  },
+  {
+   "id": "route:GET /chat/conversations",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 123,
+   "domain": "chat"
+  },
+  {
+   "id": "route:GET /chat/conversations/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 158,
+   "domain": "chat"
+  },
+  {
+   "id": "route:GET /chat/conversations/:id/messages",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 165,
+   "domain": "chat"
+  },
+  {
+   "id": "route:GET /chat/unread",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 128,
+   "domain": "chat"
+  },
+  {
+   "id": "route:POST /chat/conversations/:id/messages",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 178,
+   "domain": "chat"
+  },
+  {
+   "id": "route:POST /chat/conversations/:id/read",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 198,
+   "domain": "chat"
+  },
+  {
+   "id": "route:POST /chat/conversations/:id/tasks",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 205,
+   "domain": "chat"
+  },
+  {
+   "id": "route:POST /chat/conversations/client",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 132,
+   "domain": "chat"
+  },
+  {
+   "id": "route:POST /chat/conversations/direct",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 144,
+   "domain": "chat"
+  },
+  {
+   "id": "route:POST /chat/direct-messages",
+   "kind": "route",
+   "path": "apps/api/src/routes/chat.route.ts",
+   "line": 229,
+   "domain": "chat"
+  },
+  {
+   "id": "table:chat_conversations",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/chat.ts",
+   "line": 26,
+   "domain": "chat"
+  },
+  {
+   "id": "table:chat_messages",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/chat.ts",
+   "line": 67,
+   "domain": "chat"
+  },
+  {
+   "id": "table:chat_participants",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/chat.ts",
+   "line": 49,
+   "domain": "chat"
+  },
+  {
+   "id": "uc:ChatUseCases",
+   "kind": "use-case",
+   "path": "packages/application/src/chat/chat.use-cases.ts",
+   "line": 109,
+   "domain": "chat"
+  },
+  {
+   "id": "web:ChatPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/chat/ChatPage.tsx",
+   "line": 123,
+   "domain": "chat"
+  },
+  {
+   "id": "web:ChatTaskModal",
+   "kind": "component",
+   "path": "apps/web/src/components/chat/ChatTaskModal.tsx",
+   "line": 21,
+   "domain": "chat"
+  },
+  {
+   "id": "web:ChatThread",
+   "kind": "component",
+   "path": "apps/web/src/components/chat/ChatThread.tsx",
+   "line": 177,
+   "domain": "chat"
+  },
+  {
+   "id": "web:LeadChatPanel",
+   "kind": "component",
+   "path": "apps/web/src/pages/kanban/LeadChatPanel.tsx",
+   "line": 14,
+   "domain": "chat"
+  },
+  {
+   "id": "web:MobileChatPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileChatPage.tsx",
+   "line": 25,
+   "domain": "chat"
+  },
+  {
+   "id": "web:MobileConversationPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileConversationPage.tsx",
+   "line": 13,
+   "domain": "chat"
+  },
+  {
+   "id": "web:SendAboutClientModal",
+   "kind": "component",
+   "path": "apps/web/src/components/chat/SendAboutClientModal.tsx",
+   "line": 19,
+   "domain": "chat"
+  },
+  {
+   "id": "web:chat-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/chat-api.ts",
+   "line": 59,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useChatMessages",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 53,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useChatTaskActions",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChatTaskActions.ts",
+   "line": 8,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useChatUnread",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 27,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useClientConversation",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 63,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useConversations",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 36,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useCreateChatTask",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 133,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useMarkConversationRead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 121,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useOpenClientConversation",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 73,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useOpenDirectConversation",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 86,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useSendDirectAboutLead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 147,
+   "domain": "chat"
+  },
+  {
+   "id": "web:useSendMessage",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useChat.ts",
+   "line": 110,
+   "domain": "chat"
+  },
+  {
+   "id": "domain:applyCommissionPercentRule",
+   "kind": "domain-rule",
+   "path": "packages/application/src/commissions/commission.use-cases.ts",
+   "line": 244,
+   "domain": "comissoes"
+  },
+  {
+   "id": "domain:canManageCommissions",
+   "kind": "domain-rule",
+   "path": "packages/application/src/commissions/commission.use-cases.ts",
+   "line": 104,
+   "domain": "comissoes"
+  },
+  {
+   "id": "domain:canReadNetworkCommissions",
+   "kind": "domain-rule",
+   "path": "packages/application/src/commissions/commission.use-cases.ts",
+   "line": 293,
+   "domain": "comissoes"
+  },
+  {
+   "id": "domain:commission-dates",
+   "kind": "domain-rule",
+   "path": "packages/application/src/commissions/commission-dates.ts",
+   "line": 35,
+   "domain": "comissoes"
+  },
+  {
+   "id": "domain:syncLeadCommissions",
+   "kind": "domain-rule",
+   "path": "packages/application/src/commissions/commission.use-cases.ts",
+   "line": 185,
+   "domain": "comissoes"
+  },
+  {
+   "id": "perm:COMMISSION_MANAGE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 59,
+   "domain": "comissoes"
+  },
+  {
+   "id": "port:ICommissionRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/commission.repository.ts",
+   "line": 78,
+   "domain": "comissoes"
+  },
+  {
+   "id": "repo:DrizzleCommissionRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-commission.repository.ts",
+   "line": 73,
+   "domain": "comissoes"
+  },
+  {
+   "id": "route:GET /commissions",
+   "kind": "route",
+   "path": "apps/api/src/routes/commissions.route.ts",
+   "line": 168,
+   "domain": "comissoes"
+  },
+  {
+   "id": "route:GET /commissions/mine",
+   "kind": "route",
+   "path": "apps/api/src/routes/commissions.route.ts",
+   "line": 145,
+   "domain": "comissoes"
+  },
+  {
+   "id": "route:GET /commissions/network",
+   "kind": "route",
+   "path": "apps/api/src/routes/commissions.route.ts",
+   "line": 197,
+   "domain": "comissoes"
+  },
+  {
+   "id": "route:PATCH /commissions/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/commissions.route.ts",
+   "line": 224,
+   "domain": "comissoes"
+  },
+  {
+   "id": "table:commissions",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/commissions.ts",
+   "line": 32,
+   "domain": "comissoes"
+  },
+  {
+   "id": "uc:ListCommissionsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/commissions/commission.use-cases.ts",
+   "line": 307,
+   "domain": "comissoes"
+  },
+  {
+   "id": "uc:NotifyCommissionsDueUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/commissions/commission.use-cases.ts",
+   "line": 534,
+   "domain": "comissoes"
+  },
+  {
+   "id": "uc:UpdateCommissionUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/commissions/commission.use-cases.ts",
+   "line": 431,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:CelebrationHost",
+   "kind": "component",
+   "path": "apps/web/src/components/celebration/CelebrationHost.tsx",
+   "line": 25,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:ComissoesPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/comissoes/ComissoesPage.tsx",
+   "line": 299,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:CommissionEditModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/comissoes/CommissionEditModal.tsx",
+   "line": 19,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:MobileCommissionsPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileCommissionsPage.tsx",
+   "line": 185,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:commissions-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/commissions-api.ts",
+   "line": 111,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:commissions-view",
+   "kind": "lib",
+   "path": "apps/web/src/lib/commissions-view.ts",
+   "line": 19,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:mobile-commissions",
+   "kind": "lib",
+   "path": "apps/web/src/lib/mobile-commissions.ts",
+   "line": 71,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:useCommissions",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useCommissions.ts",
+   "line": 15,
+   "domain": "comissoes"
+  },
+  {
+   "id": "web:useMobileCommissions",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useMobileCommissions.ts",
+   "line": 28,
+   "domain": "comissoes"
+  },
+  {
+   "id": "worker:commission-notices",
+   "kind": "worker",
+   "path": "apps/api/src/workers/commission-notices.ts",
+   "line": 15,
+   "domain": "comissoes"
+  },
+  {
+   "id": "perm:ACTIVITY_READ",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 37,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "perm:NETWORK_READ",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 55,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "perm:REPORTS_READ",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 34,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "port:IAchievementsRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/achievements.repository.ts",
+   "line": 9,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "port:IActivityLogRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/activity-log.repository.ts",
+   "line": 109,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "port:IEngagementRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/engagement.repository.ts",
+   "line": 28,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "port:IManagementDashboardRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/management-dashboard.repository.ts",
+   "line": 31,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "port:IStreakRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/streak.repository.ts",
+   "line": 11,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "repo:DrizzleAchievementsRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-achievements.repository.ts",
+   "line": 9,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "repo:DrizzleActivityLogRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-activity-log.repository.ts",
+   "line": 19,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "repo:DrizzleEngagementRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-engagement.repository.ts",
+   "line": 26,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "repo:DrizzleManagementDashboardRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-management-dashboard.repository.ts",
+   "line": 14,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "repo:DrizzleStreakRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-streak.repository.ts",
+   "line": 11,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /activity",
+   "kind": "route",
+   "path": "apps/api/src/routes/activity.route.ts",
+   "line": 52,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/management",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 211,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/master",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 149,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/master/representations/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 176,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/me/achievements",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 328,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/me/engagement",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 348,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/me/monthly",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 377,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/me/streak",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 367,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/me/xp",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 314,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/ranking",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 276,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /dashboard/ranking/activities",
+   "kind": "route",
+   "path": "apps/api/src/routes/dashboard.route.ts",
+   "line": 252,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:GET /team/goals/summary",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 201,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "route:PUT /team/me/personal-goal",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 220,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "table:activity_log",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/activity-log.ts",
+   "line": 12,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetActivityRankingUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-activity-ranking.use-case.ts",
+   "line": 47,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetManagementDashboardUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-management-dashboard.use-case.ts",
+   "line": 282,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetMasterDashboardUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-master-dashboard.use-case.ts",
+   "line": 128,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetMasterRepresentationDashboardUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-master-dashboard.use-case.ts",
+   "line": 189,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetMyAchievementsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-my-achievements.use-case.ts",
+   "line": 92,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetMyEngagementUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-my-engagement.use-case.ts",
+   "line": 56,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetMyMonthlyStatsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-my-monthly-stats.use-case.ts",
+   "line": 39,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetMyStreakUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-my-streak.use-case.ts",
+   "line": 123,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetMyXpUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-my-xp.use-case.ts",
+   "line": 143,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetSalesGoalsSummaryUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/get-sales-goals-summary.use-case.ts",
+   "line": 47,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:GetSalesRankingUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/dashboard/get-sales-ranking.use-case.ts",
+   "line": 63,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "uc:UpdateMyPersonalGoalUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/update-my-personal-goal.use-case.ts",
+   "line": 16,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:AtividadeView",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/ConfigPage.tsx",
+   "line": 2518,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:BackofficeHomePwa",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/BackofficeHome.tsx",
+   "line": 45,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:FunnelChart",
+   "kind": "component",
+   "path": "apps/web/src/pages/home/FunnelChart.tsx",
+   "line": 37,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:HomePage",
+   "kind": "page",
+   "path": "apps/web/src/pages/home/HomePage.tsx",
+   "line": 242,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:HomeParts",
+   "kind": "component",
+   "path": "apps/web/src/pages/mobile/HomeParts.tsx",
+   "line": 31,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:ManagementHome",
+   "kind": "page",
+   "path": "apps/web/src/pages/home/ManagementHome.tsx",
+   "line": 619,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:ManagerHomePwa",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/ManagerHome.tsx",
+   "line": 28,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:MasterHome",
+   "kind": "page",
+   "path": "apps/web/src/pages/home/MasterHome.tsx",
+   "line": 247,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:MasterHomePwa",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MasterHome.tsx",
+   "line": 23,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:MetasPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/metas/MetasPage.tsx",
+   "line": 165,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:MobileHomePage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileHomePage.tsx",
+   "line": 10,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:PerfilPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/perfil/PerfilPage.tsx",
+   "line": 763,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:RaceTrack",
+   "kind": "component",
+   "path": "apps/web/src/pages/ranking/RaceTrack.tsx",
+   "line": 73,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:RankingPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/ranking/RankingPage.tsx",
+   "line": 262,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:SellerHome",
+   "kind": "component",
+   "path": "apps/web/src/pages/home/HomePage.tsx",
+   "line": 249,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:SellerHomePwa",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/SellerHome.tsx",
+   "line": 16,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:achievement-badges",
+   "kind": "lib",
+   "path": "apps/web/src/lib/achievement-badges.ts",
+   "line": 87,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:activity-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/activity-api.ts",
+   "line": 30,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:dashboard-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/dashboard-api.ts",
+   "line": 31,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:engagement-cards",
+   "kind": "lib",
+   "path": "apps/web/src/lib/engagement-cards.ts",
+   "line": 50,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:sales-goals",
+   "kind": "lib",
+   "path": "apps/web/src/lib/sales-goals.ts",
+   "line": 17,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:tier-art",
+   "kind": "lib",
+   "path": "apps/web/src/lib/tier-art.ts",
+   "line": 17,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useActivityQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useActivity.ts",
+   "line": 9,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useActivityRankingQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 42,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useManagementDashboardQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 65,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useMasterDashboardQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 81,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useMyAchievementsQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 101,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useMyEngagementQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 92,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useMyMonthlyStatsQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 56,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useMyStreakQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 24,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useMyXpQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 110,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useSalesGoalsSummaryQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTeam.ts",
+   "line": 30,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useSalesRankingQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useDashboard.ts",
+   "line": 32,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "web:useUpdateMyPersonalGoal",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTeam.ts",
+   "line": 136,
+   "domain": "dashboard-ranking-metas"
+  },
+  {
+   "id": "domain:DataScope",
+   "kind": "domain-rule",
+   "path": "packages/domain/src/auth/data-scope.ts",
+   "line": 12,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "domain:MemberTier",
+   "kind": "domain-rule",
+   "path": "packages/domain/src/team/member-tier.ts",
+   "line": 10,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "domain:OrganizationType",
+   "kind": "domain-rule",
+   "path": "packages/domain/src/auth/organization-type.ts",
+   "line": 14,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "domain:Permission",
+   "kind": "domain-rule",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 11,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "domain:Role",
+   "kind": "domain-rule",
+   "path": "packages/domain/src/auth/role.ts",
+   "line": 10,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "domain:canGrantRole",
+   "kind": "domain-rule",
+   "path": "packages/domain/src/auth/role-hierarchy.ts",
+   "line": 17,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "lib:data-scope.ts",
+   "kind": "lib",
+   "path": "apps/api/src/auth/data-scope.ts",
+   "line": 21,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "lib:membership-context.ts",
+   "kind": "lib",
+   "path": "apps/api/src/auth/membership-context.ts",
+   "line": 11,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "lib:permissions.ts",
+   "kind": "lib",
+   "path": "apps/api/src/auth/permissions.ts",
+   "line": 99,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "lib:synthetic-membership.ts",
+   "kind": "lib",
+   "path": "apps/api/src/auth/synthetic-membership.ts",
+   "line": 15,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "mw:auth",
+   "kind": "middleware",
+   "path": "apps/api/src/middleware/auth.middleware.ts",
+   "line": 25,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "mw:permission",
+   "kind": "middleware",
+   "path": "apps/api/src/middleware/permission.middleware.ts",
+   "line": 13,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "mw:platform-admin",
+   "kind": "middleware",
+   "path": "apps/api/src/middleware/platform-admin.middleware.ts",
+   "line": 16,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "mw:tenant",
+   "kind": "middleware",
+   "path": "apps/api/src/middleware/tenant.middleware.ts",
+   "line": 60,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "perm:TEAM_GOAL_UPDATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 26,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "perm:TEAM_ROLE_UPDATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 33,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "perm:TEAM_TIER_UPDATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 29,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "perm:USER_INVITE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 21,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "perm:USER_REMOVE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 22,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "port:IAdministratorRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/administrator.repository.ts",
+   "line": 20,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "port:IMembershipRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/membership.repository.ts",
+   "line": 69,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "port:IOrganizationRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/organization.repository.ts",
+   "line": 67,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "repo:DrizzleAdministratorRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-administrator.repository.ts",
+   "line": 38,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "repo:DrizzleMembershipRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-membership.repository.ts",
+   "line": 75,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "repo:DrizzleOrganizationRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-organization.repository.ts",
+   "line": 68,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:DELETE /administrators/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/administrators.route.ts",
+   "line": 141,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:DELETE /organizations/members/:userId",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 164,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:DELETE /team/members/:userId",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 293,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:GET /administrators",
+   "kind": "route",
+   "path": "apps/api/src/routes/administrators.route.ts",
+   "line": 90,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:GET /organization",
+   "kind": "route",
+   "path": "apps/api/src/routes/organization-settings.route.ts",
+   "line": 76,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:GET /organizations",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 131,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:GET /organizations/:id/members",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 385,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:GET /organizations/members",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 141,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:GET /team/members",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 188,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PATCH /administrators/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/administrators.route.ts",
+   "line": 117,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PATCH /organization",
+   "kind": "route",
+   "path": "apps/api/src/routes/organization-settings.route.ts",
+   "line": 96,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PATCH /organization/branding",
+   "kind": "route",
+   "path": "apps/api/src/routes/organization-settings.route.ts",
+   "line": 227,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PATCH /organizations/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 263,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PATCH /team/members/:userId",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 375,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /administrators",
+   "kind": "route",
+   "path": "apps/api/src/routes/administrators.route.ts",
+   "line": 99,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /organization/icon",
+   "kind": "route",
+   "path": "apps/api/src/routes/organization-settings.route.ts",
+   "line": 149,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /organizations",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 220,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /organizations/:id/:action",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 306,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /organizations/:id/icon",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 331,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /organizations/members",
+   "kind": "route",
+   "path": "apps/api/src/routes/organizations.route.ts",
+   "line": 186,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /team/members",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 245,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:POST /team/members/:userId/reactivate",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 334,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PUT /team/members/:userId/role",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 538,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PUT /team/members/:userId/sectors",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 494,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PUT /team/members/:userId/supervisor",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 600,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "route:PUT /team/members/:userId/tier",
+   "kind": "route",
+   "path": "apps/api/src/routes/team.route.ts",
+   "line": 431,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "table:administrators",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/administrators.ts",
+   "line": 15,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "table:organization_memberships",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/memberships.ts",
+   "line": 28,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "table:organizations",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/organizations.ts",
+   "line": 15,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:CreatePlatformUserUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/organizations/create-platform-user.use-case.ts",
+   "line": 32,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:CreateRepresentationUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/organizations/create-representation.use-case.ts",
+   "line": 49,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:DeletePlatformUserUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/organizations/delete-platform-user.use-case.ts",
+   "line": 30,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:InviteTeamMemberUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/invite-team-member.use-case.ts",
+   "line": 29,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:ReactivateTeamMemberUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/reactivate-team-member.use-case.ts",
+   "line": 19,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:RemoveTeamMemberUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/remove-team-member.use-case.ts",
+   "line": 28,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:SetRepresentationMasterUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/organizations/set-representation-master.use-case.ts",
+   "line": 19,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:UpdateTeamMemberRoleUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/update-team-member-role.use-case.ts",
+   "line": 27,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:UpdateTeamMemberSalesGoalUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/update-team-member-sales-goal.use-case.ts",
+   "line": 24,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:UpdateTeamMemberSectorsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/update-team-member-sectors.use-case.ts",
+   "line": 18,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:UpdateTeamMemberSupervisorUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/update-team-member-supervisor.use-case.ts",
+   "line": 24,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "uc:UpdateTeamMemberTierUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/team/update-team-member-tier.use-case.ts",
+   "line": 30,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:AdminOrganizationDetailPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/admin/AdminOrganizationDetailPage.tsx",
+   "line": 198,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:AdminPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/admin/AdminPage.tsx",
+   "line": 221,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:AdministradorasSection",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/AdministradorasSection.tsx",
+   "line": 114,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:ConfigPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/config/ConfigPage.tsx",
+   "line": 3203,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:CreatePlatformUserModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/admin/CreatePlatformUserModal.tsx",
+   "line": 7,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:CreateRepresentationModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/admin/CreateRepresentationModal.tsx",
+   "line": 9,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:DeletePlatformUserModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/admin/DeletePlatformUserModal.tsx",
+   "line": 6,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:EquipeView",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/ConfigPage.tsx",
+   "line": 709,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:InviteModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/ConfigPage.tsx",
+   "line": 2632,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:MemberDetailModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/ConfigPage.tsx",
+   "line": 2852,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:OrganizacaoView",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/ConfigPage.tsx",
+   "line": 1916,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:administrators-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/administrators-api.ts",
+   "line": 20,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:organization-settings-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/organization-settings-api.ts",
+   "line": 25,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:organizations-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/organizations-api.ts",
+   "line": 82,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:team-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/team-api.ts",
+   "line": 38,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:useAdministrators",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useAdministrators.ts",
+   "line": 12,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:useOrganizationSettings",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useOrganizationSettings.ts",
+   "line": 14,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:useOrganizations",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useOrganizations.ts",
+   "line": 19,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "web:useTeamMembersQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTeam.ts",
+   "line": 22,
+   "domain": "equipe-organizacao-permissoes"
+  },
+  {
+   "id": "domain:DEFAULT_FUNNEL_NAME",
+   "kind": "domain-rule",
+   "path": "packages/application/src/funnels/default-funnel.ts",
+   "line": 9,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "domain:FUNNEL_CHECKLISTS",
+   "kind": "domain-rule",
+   "path": "packages/application/src/funnels/funnel-checklists.ts",
+   "line": 19,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "domain:assertCanChangeLeadsInFunnel",
+   "kind": "domain-rule",
+   "path": "packages/application/src/funnels/system-funnels.ts",
+   "line": 91,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "domain:ensureSystemFunnel",
+   "kind": "domain-rule",
+   "path": "packages/application/src/funnels/system-funnels.ts",
+   "line": 62,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "domain:hasFixedStages",
+   "kind": "domain-rule",
+   "path": "packages/application/src/funnels/system-funnels.ts",
+   "line": 86,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "domain:nextFunnelKindOnWin",
+   "kind": "domain-rule",
+   "path": "packages/application/src/funnels/system-funnels.ts",
+   "line": 79,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "domain:system-funnels",
+   "kind": "domain-rule",
+   "path": "packages/application/src/funnels/system-funnels.ts",
+   "line": 33,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "perm:ORGANIZATION_UPDATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 35,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "port:IFunnelRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/funnel.repository.ts",
+   "line": 79,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "port:ILeadChecklistRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/lead-checklist.repository.ts",
+   "line": 11,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "repo:DrizzleFunnelRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-funnel.repository.ts",
+   "line": 39,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "repo:DrizzleLeadChecklistRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-lead-checklist.repository.ts",
+   "line": 15,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "route:DELETE /funnels/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/funnels.route.ts",
+   "line": 163,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "route:GET /funnels",
+   "kind": "route",
+   "path": "apps/api/src/routes/funnels.route.ts",
+   "line": 95,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "route:GET /leads/:id/checklist",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 714,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "route:PATCH /funnels/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/funnels.route.ts",
+   "line": 132,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "route:POST /funnels",
+   "kind": "route",
+   "path": "apps/api/src/routes/funnels.route.ts",
+   "line": 104,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "route:PUT /leads/:id/checklist/:itemKey",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 736,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "table:funnel_stages",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/funnel-stages.ts",
+   "line": 16,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "table:funnels",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/funnels.ts",
+   "line": 29,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "table:lead_checklist_items",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-checklist.ts",
+   "line": 13,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "uc:CreateFunnelUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/funnels/create-funnel.use-case.ts",
+   "line": 19,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "uc:DeleteFunnelUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/funnels/delete-funnel.use-case.ts",
+   "line": 17,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "uc:GetLeadChecklistUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-checklist.use-cases.ts",
+   "line": 71,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "uc:ListFunnelsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/funnels/list-funnels.use-case.ts",
+   "line": 10,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "uc:ToggleLeadChecklistItemUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-checklist.use-cases.ts",
+   "line": 107,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "uc:UpdateFunnelUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/funnels/update-funnel.use-case.ts",
+   "line": 24,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:FunnelChecklistTab",
+   "kind": "component",
+   "path": "apps/web/src/pages/kanban/FunnelChecklistTab.tsx",
+   "line": 15,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:FunnelsSection",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/FunnelsSection.tsx",
+   "line": 349,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:funnels-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/funnels-api.ts",
+   "line": 69,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:stage-colors",
+   "kind": "lib",
+   "path": "apps/web/src/lib/stage-colors.ts",
+   "line": null,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:useCreateFunnel",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useFunnels.ts",
+   "line": 26,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:useDeleteFunnel",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useFunnels.ts",
+   "line": 47,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:useFunnelsQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useFunnels.ts",
+   "line": 18,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:useLeadChecklistQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 248,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:useSetLeadChecklistItem",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 260,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "web:useUpdateFunnel",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useFunnels.ts",
+   "line": 36,
+   "domain": "funis-kanban"
+  },
+  {
+   "id": "adapter:GoogleGmailGateway",
+   "kind": "adapter",
+   "path": "packages/infrastructure/src/google/google-gmail.gateway.ts",
+   "line": 96,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "adapter:HmacOAuthStateSigner",
+   "kind": "adapter",
+   "path": "packages/infrastructure/src/google/oauth-state.signer.ts",
+   "line": 14,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "adapter:TokenCipher",
+   "kind": "adapter",
+   "path": "packages/infrastructure/src/google/token-cipher.ts",
+   "line": 9,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "lib:api-keys",
+   "kind": "lib",
+   "path": "apps/api/src/lib/api-keys.ts",
+   "line": 22,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "perm:INTEGRATION_MANAGE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 49,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "port:IApiKeyRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/api-key.repository.ts",
+   "line": 29,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "port:IGmailGateway",
+   "kind": "port",
+   "path": "packages/application/src/ports/gmail.ports.ts",
+   "line": 49,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "port:IGoogleAccountRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/gmail.ports.ts",
+   "line": 13,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "port:IOAuthStateSigner",
+   "kind": "port",
+   "path": "packages/application/src/ports/gmail.ports.ts",
+   "line": 70,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "repo:DrizzleApiKeyRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-api-key.repository.ts",
+   "line": 50,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "repo:DrizzleGoogleAccountRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-google-account.repository.ts",
+   "line": 11,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:DELETE /integrations/google",
+   "kind": "route",
+   "path": "apps/api/src/routes/google-mail.route.ts",
+   "line": 151,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:DELETE /organization/api-keys/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/api-keys.route.ts",
+   "line": 108,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:GET /integrations/google",
+   "kind": "route",
+   "path": "apps/api/src/routes/google-mail.route.ts",
+   "line": 93,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:GET /integrations/google/callback",
+   "kind": "route",
+   "path": "apps/api/src/routes/google-mail.route.ts",
+   "line": 118,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:GET /organization/api-keys",
+   "kind": "route",
+   "path": "apps/api/src/routes/api-keys.route.ts",
+   "line": 63,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:POST /integrations/google/connect",
+   "kind": "route",
+   "path": "apps/api/src/routes/google-mail.route.ts",
+   "line": 103,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:POST /leads/:id/adhesion/email",
+   "kind": "route",
+   "path": "apps/api/src/routes/google-mail.route.ts",
+   "line": 161,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:POST /organization/api-keys",
+   "kind": "route",
+   "path": "apps/api/src/routes/api-keys.route.ts",
+   "line": 72,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "route:POST /webhooks/leads",
+   "kind": "route",
+   "path": "apps/api/src/routes/webhooks.route.ts",
+   "line": 139,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "table:organization_api_keys",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/organization-api-keys.ts",
+   "line": 15,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "table:user_google_accounts",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/user-google-accounts.ts",
+   "line": 13,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "uc:CreateWebhookLeadUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/create-webhook-lead.use-case.ts",
+   "line": 51,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "uc:GmailUseCases",
+   "kind": "use-case",
+   "path": "packages/application/src/google/gmail.use-cases.ts",
+   "line": 51,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "web:GmailSection",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/GmailSection.tsx",
+   "line": 16,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "web:IntegracoesSection",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/IntegracoesSection.tsx",
+   "line": 580,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "web:adhesion-email",
+   "kind": "lib",
+   "path": "apps/web/src/lib/adhesion-email.ts",
+   "line": 19,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "web:api-keys-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/api-keys-api.ts",
+   "line": 22,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "web:google-mail-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/google-mail-api.ts",
+   "line": 28,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "web:useApiKeys",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useApiKeys.ts",
+   "line": 11,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "web:useGoogleMail",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useGoogleMail.ts",
+   "line": 16,
+   "domain": "integracoes-webhooks-gmail"
+  },
+  {
+   "id": "domain:applyLeadVisibility",
+   "kind": "domain-rule",
+   "path": "packages/application/src/leads/lead-visibility.ts",
+   "line": 11,
+   "domain": "leads"
+  },
+  {
+   "id": "domain:duplicateLeadRecord",
+   "kind": "domain-rule",
+   "path": "packages/application/src/leads/duplicate-lead-record.ts",
+   "line": 24,
+   "domain": "leads"
+  },
+  {
+   "id": "domain:notifyLeadDistributors",
+   "kind": "domain-rule",
+   "path": "packages/application/src/leads/notify-lead-distributors.ts",
+   "line": 16,
+   "domain": "leads"
+  },
+  {
+   "id": "domain:resolveLeadScope",
+   "kind": "domain-rule",
+   "path": "packages/application/src/leads/lead-scope.ts",
+   "line": 26,
+   "domain": "leads"
+  },
+  {
+   "id": "perm:LEAD_ASSIGN",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 15,
+   "domain": "leads"
+  },
+  {
+   "id": "perm:LEAD_CREATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 13,
+   "domain": "leads"
+  },
+  {
+   "id": "perm:LEAD_DELETE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 16,
+   "domain": "leads"
+  },
+  {
+   "id": "perm:LEAD_MANAGE_LOST",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 20,
+   "domain": "leads"
+  },
+  {
+   "id": "perm:LEAD_QUEUE_MANAGE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 52,
+   "domain": "leads"
+  },
+  {
+   "id": "perm:LEAD_READ",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 12,
+   "domain": "leads"
+  },
+  {
+   "id": "perm:LEAD_UPDATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 14,
+   "domain": "leads"
+  },
+  {
+   "id": "port:ILeadProposalRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/lead-proposal.repository.ts",
+   "line": 61,
+   "domain": "leads"
+  },
+  {
+   "id": "port:ILeadQueueRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/lead-queue.repository.ts",
+   "line": 53,
+   "domain": "leads"
+  },
+  {
+   "id": "port:ILeadRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/lead.repository.ts",
+   "line": 168,
+   "domain": "leads"
+  },
+  {
+   "id": "repo:DrizzleLeadProposalRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-lead-proposal.repository.ts",
+   "line": 35,
+   "domain": "leads"
+  },
+  {
+   "id": "repo:DrizzleLeadQueueRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-lead-queue.repository.ts",
+   "line": 43,
+   "domain": "leads"
+  },
+  {
+   "id": "repo:DrizzleLeadRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-lead.repository.ts",
+   "line": 116,
+   "domain": "leads"
+  },
+  {
+   "id": "route:DELETE /leads/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 1037,
+   "domain": "leads"
+  },
+  {
+   "id": "route:GET /lead-offers/mine",
+   "kind": "route",
+   "path": "apps/api/src/routes/lead-queue.route.ts",
+   "line": 169,
+   "domain": "leads"
+  },
+  {
+   "id": "route:GET /lead-queue",
+   "kind": "route",
+   "path": "apps/api/src/routes/lead-queue.route.ts",
+   "line": 109,
+   "domain": "leads"
+  },
+  {
+   "id": "route:GET /leads",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 384,
+   "domain": "leads"
+  },
+  {
+   "id": "route:GET /leads/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 484,
+   "domain": "leads"
+  },
+  {
+   "id": "route:GET /leads/:id/history",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 508,
+   "domain": "leads"
+  },
+  {
+   "id": "route:GET /leads/:id/proposals",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 904,
+   "domain": "leads"
+  },
+  {
+   "id": "route:GET /public/proposals/:token",
+   "kind": "route",
+   "path": "apps/api/src/routes/public-proposals.route.ts",
+   "line": 55,
+   "domain": "leads"
+  },
+  {
+   "id": "route:PATCH /leads/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 971,
+   "domain": "leads"
+  },
+  {
+   "id": "route:POST /lead-offers/:id/:action",
+   "kind": "route",
+   "path": "apps/api/src/routes/lead-queue.route.ts",
+   "line": 220,
+   "domain": "leads"
+  },
+  {
+   "id": "route:POST /lead-offers/push-response",
+   "kind": "route",
+   "path": "apps/api/src/routes/lead-queue.route.ts",
+   "line": 184,
+   "domain": "leads"
+  },
+  {
+   "id": "route:POST /leads",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 443,
+   "domain": "leads"
+  },
+  {
+   "id": "route:POST /leads/:id/comments",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 532,
+   "domain": "leads"
+  },
+  {
+   "id": "route:POST /leads/:id/duplicate",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 562,
+   "domain": "leads"
+  },
+  {
+   "id": "route:POST /leads/:id/proposals",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 928,
+   "domain": "leads"
+  },
+  {
+   "id": "route:POST /leads/:id/proposals/:proposalId/share",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 876,
+   "domain": "leads"
+  },
+  {
+   "id": "route:PUT /lead-queue",
+   "kind": "route",
+   "path": "apps/api/src/routes/lead-queue.route.ts",
+   "line": 128,
+   "domain": "leads"
+  },
+  {
+   "id": "table:lead_assignment_history",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-assignment-history.ts",
+   "line": 11,
+   "domain": "leads"
+  },
+  {
+   "id": "table:lead_comments",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-comments.ts",
+   "line": 11,
+   "domain": "leads"
+  },
+  {
+   "id": "table:lead_offers",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-queue.ts",
+   "line": 50,
+   "domain": "leads"
+  },
+  {
+   "id": "table:lead_proposals",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-proposals.ts",
+   "line": 21,
+   "domain": "leads"
+  },
+  {
+   "id": "table:lead_queue_members",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-queue.ts",
+   "line": 35,
+   "domain": "leads"
+  },
+  {
+   "id": "table:lead_queue_settings",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/lead-queue.ts",
+   "line": 26,
+   "domain": "leads"
+  },
+  {
+   "id": "table:leads",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/leads.ts",
+   "line": 18,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:CreateLeadCommentUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/create-lead-comment.use-case.ts",
+   "line": 20,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:CreateLeadProposalUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/create-lead-proposal.use-case.ts",
+   "line": 51,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:CreateLeadUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/create-lead.use-case.ts",
+   "line": 39,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:DeleteLeadUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/delete-lead.use-case.ts",
+   "line": 15,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:DuplicateLeadUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/duplicate-lead.use-case.ts",
+   "line": 23,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:GetLeadHistoryUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/get-lead-history.use-case.ts",
+   "line": 73,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:GetLeadQueueUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-queue-settings.use-case.ts",
+   "line": 26,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:GetLeadUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/get-lead.use-case.ts",
+   "line": 14,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:ListLeadProposalsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/list-lead-proposals.use-case.ts",
+   "line": 17,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:ListLeadsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/list-leads.use-case.ts",
+   "line": 33,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:ListMyLeadOffersUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/list-my-lead-offers.use-case.ts",
+   "line": 29,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:OfferLeadToQueueUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/offer-lead-to-queue.use-case.ts",
+   "line": 38,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:ProcessExpiredLeadOffersUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/process-expired-lead-offers.use-case.ts",
+   "line": 25,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:RespondLeadOfferUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/respond-lead-offer.use-case.ts",
+   "line": 28,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:ShareLeadProposalUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/share-lead-proposal.use-case.ts",
+   "line": 23,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:UpdateLeadQueueSettingsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/lead-queue-settings.use-case.ts",
+   "line": 70,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:UpdateLeadUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/update-lead.use-case.ts",
+   "line": 87,
+   "domain": "leads"
+  },
+  {
+   "id": "uc:ViewSharedProposalUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/view-shared-proposal.use-case.ts",
+   "line": 45,
+   "domain": "leads"
+  },
+  {
+   "id": "web:CreateLeadModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/kanban/CreateLeadModal.tsx",
+   "line": 36,
+   "domain": "leads"
+  },
+  {
+   "id": "web:FilaSection",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/FilaSection.tsx",
+   "line": 38,
+   "domain": "leads"
+  },
+  {
+   "id": "web:KanbanPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/kanban/KanbanPage.tsx",
+   "line": 620,
+   "domain": "leads"
+  },
+  {
+   "id": "web:LeadModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/kanban/LeadModal.tsx",
+   "line": 943,
+   "domain": "leads"
+  },
+  {
+   "id": "web:LeadOfferPrompt",
+   "kind": "component",
+   "path": "apps/web/src/components/lead-offers/LeadOfferPrompt.tsx",
+   "line": 48,
+   "domain": "leads"
+  },
+  {
+   "id": "web:MobileLeadEditSheet",
+   "kind": "component",
+   "path": "apps/web/src/pages/mobile/MobileLeadEditSheet.tsx",
+   "line": 38,
+   "domain": "leads"
+  },
+  {
+   "id": "web:MobileLeadPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileLeadPage.tsx",
+   "line": 82,
+   "domain": "leads"
+  },
+  {
+   "id": "web:MobileLeadsPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileLeadsPage.tsx",
+   "line": 40,
+   "domain": "leads"
+  },
+  {
+   "id": "web:MobileNewLeadPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileNewLeadPage.tsx",
+   "line": 20,
+   "domain": "leads"
+  },
+  {
+   "id": "web:MobileOfferPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileOfferPage.tsx",
+   "line": 17,
+   "domain": "leads"
+  },
+  {
+   "id": "web:PublicProposalPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/proposta/PublicProposalPage.tsx",
+   "line": 161,
+   "domain": "leads"
+  },
+  {
+   "id": "web:lead-queue-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/lead-queue-api.ts",
+   "line": 44,
+   "domain": "leads"
+  },
+  {
+   "id": "web:leads-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/leads-api.ts",
+   "line": 118,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useCreateLead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 71,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useCreateLeadComment",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 134,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useCreateLeadProposal",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 233,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useDeleteLead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 99,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useDuplicateLead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 110,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useLeadHistoryQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 126,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useLeadProposalsQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 148,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useLeadQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 63,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useLeadQueueQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeadQueue.ts",
+   "line": 57,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useLeadsQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 40,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useMobileLead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useMobileLead.ts",
+   "line": 29,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useMyLeadOffersQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeadQueue.ts",
+   "line": 29,
+   "domain": "leads"
+  },
+  {
+   "id": "web:usePublicProposalQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/usePublicProposal.ts",
+   "line": 9,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useRespondLeadOffer",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeadQueue.ts",
+   "line": 40,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useShareLeadProposal",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 222,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useUpdateLead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 82,
+   "domain": "leads"
+  },
+  {
+   "id": "web:useUpdateLeadQueue",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeadQueue.ts",
+   "line": 66,
+   "domain": "leads"
+  },
+  {
+   "id": "adapter:HmacPushActionTokens",
+   "kind": "adapter",
+   "path": "apps/api/src/lib/push-action-tokens.ts",
+   "line": 19,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "adapter:WebPushSender",
+   "kind": "adapter",
+   "path": "packages/infrastructure/src/push/web-push.sender.ts",
+   "line": 24,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "domain:buildPushMessage",
+   "kind": "domain-rule",
+   "path": "packages/application/src/notifications/push-message.ts",
+   "line": 134,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "domain:notification-preferences",
+   "kind": "domain-rule",
+   "path": "packages/application/src/notifications/notification-preferences.ts",
+   "line": 49,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "port:INotificationRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/notification.repository.ts",
+   "line": 123,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "port:IPushActionTokens",
+   "kind": "port",
+   "path": "packages/application/src/ports/push.ports.ts",
+   "line": 92,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "port:IPushOutboxRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/push.ports.ts",
+   "line": 50,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "port:IPushSender",
+   "kind": "port",
+   "path": "packages/application/src/ports/push.ports.ts",
+   "line": 100,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "port:IPushSubscriptionRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/push.ports.ts",
+   "line": 20,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "repo:DrizzleNotificationRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-notification.repository.ts",
+   "line": 47,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "repo:DrizzlePushOutboxRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-push.repository.ts",
+   "line": 90,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "repo:DrizzlePushSubscriptionRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-push.repository.ts",
+   "line": 22,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "route:DELETE /push/subscriptions",
+   "kind": "route",
+   "path": "apps/api/src/routes/push.route.ts",
+   "line": 62,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "route:GET /notifications",
+   "kind": "route",
+   "path": "apps/api/src/routes/notifications.route.ts",
+   "line": 55,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "route:GET /push/public-key",
+   "kind": "route",
+   "path": "apps/api/src/routes/push.route.ts",
+   "line": 37,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "route:POST /notifications/:id/read",
+   "kind": "route",
+   "path": "apps/api/src/routes/notifications.route.ts",
+   "line": 112,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "route:POST /notifications/read-all",
+   "kind": "route",
+   "path": "apps/api/src/routes/notifications.route.ts",
+   "line": 98,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "route:POST /push/subscriptions",
+   "kind": "route",
+   "path": "apps/api/src/routes/push.route.ts",
+   "line": 41,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "table:notifications",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/notifications.ts",
+   "line": 25,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "table:push_subscriptions",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/push-subscriptions.ts",
+   "line": 13,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "table:users",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/users.ts",
+   "line": 10,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "uc:DispatchPushNotificationsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/notifications/dispatch-push-notifications.use-case.ts",
+   "line": 71,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "uc:ListNotificationsUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/notifications/list-notifications.use-case.ts",
+   "line": 18,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:MobileNotificationsPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileNotificationsPage.tsx",
+   "line": 43,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:NotificacoesView",
+   "kind": "component",
+   "path": "apps/web/src/pages/config/ConfigPage.tsx",
+   "line": 1771,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:NotificationAlerts",
+   "kind": "component",
+   "path": "apps/web/src/components/notifications/NotificationAlerts.tsx",
+   "line": 26,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:NotificationBell",
+   "kind": "component",
+   "path": "apps/web/src/components/notifications/NotificationBell.tsx",
+   "line": 157,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:PushCard",
+   "kind": "component",
+   "path": "apps/web/src/pages/mobile/PushCard.tsx",
+   "line": 7,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:browser-notifications",
+   "kind": "lib",
+   "path": "apps/web/src/lib/browser-notifications.ts",
+   "line": 33,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:notification-alerts",
+   "kind": "lib",
+   "path": "apps/web/src/lib/notification-alerts.ts",
+   "line": 8,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:notification-format",
+   "kind": "lib",
+   "path": "apps/web/src/lib/notification-format.ts",
+   "line": 32,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:notification-sound",
+   "kind": "lib",
+   "path": "apps/web/src/lib/notification-sound.ts",
+   "line": 38,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:notifications-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/notifications-api.ts",
+   "line": 44,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:sw.js",
+   "kind": "adapter",
+   "path": "apps/web/public/sw.js",
+   "line": 23,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:useMarkAllNotificationsRead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useNotifications.ts",
+   "line": 75,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:useMarkNotificationRead",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useNotifications.ts",
+   "line": 59,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:useNotificationsQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useNotifications.ts",
+   "line": 21,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:usePushNotifications",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/usePushNotifications.ts",
+   "line": 19,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "web:web-push",
+   "kind": "lib",
+   "path": "apps/web/src/lib/web-push.ts",
+   "line": 35,
+   "domain": "notificacoes-push"
+  },
+  {
+   "id": "port:IPostSalePaymentRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/post-sale-payment.repository.ts",
+   "line": 33,
+   "domain": "pos-venda"
+  },
+  {
+   "id": "repo:DrizzlePostSalePaymentRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-post-sale-payment.repository.ts",
+   "line": 14,
+   "domain": "pos-venda"
+  },
+  {
+   "id": "route:POST /leads/:id/installment-payment",
+   "kind": "route",
+   "path": "apps/api/src/routes/leads.route.ts",
+   "line": 677,
+   "domain": "pos-venda"
+  },
+  {
+   "id": "uc:AnswerInstallmentPaymentUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/post-sale-payments.use-cases.ts",
+   "line": 119,
+   "domain": "pos-venda"
+  },
+  {
+   "id": "uc:GeneratePostSalePaymentTasksUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/leads/post-sale-payments.use-cases.ts",
+   "line": 76,
+   "domain": "pos-venda"
+  },
+  {
+   "id": "web:useAnswerInstallmentPayment",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useLeads.ts",
+   "line": 275,
+   "domain": "pos-venda"
+  },
+  {
+   "id": "worker:post-sale-payments",
+   "kind": "worker",
+   "path": "apps/api/src/workers/post-sale-payments.ts",
+   "line": 14,
+   "domain": "pos-venda"
+  },
+  {
+   "id": "lib:pwa-manifest",
+   "kind": "lib",
+   "path": "apps/api/src/lib/pwa-manifest.ts",
+   "line": 42,
+   "domain": "pwa"
+  },
+  {
+   "id": "route:GET /pwa/icon/:org/:size",
+   "kind": "route",
+   "path": "apps/api/src/routes/pwa.route.ts",
+   "line": 97,
+   "domain": "pwa"
+  },
+  {
+   "id": "route:GET /pwa/manifest",
+   "kind": "route",
+   "path": "apps/api/src/routes/pwa.route.ts",
+   "line": 73,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:MobileLayout",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileLayout.tsx",
+   "line": 98,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:MobileProfilePage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileProfilePage.tsx",
+   "line": 56,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:TabBar",
+   "kind": "component",
+   "path": "apps/web/src/pages/mobile/MobileLayout.tsx",
+   "line": 48,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:brand-theme",
+   "kind": "lib",
+   "path": "apps/web/src/lib/brand-theme.ts",
+   "line": 139,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:document-branding",
+   "kind": "lib",
+   "path": "apps/web/src/lib/document-branding.ts",
+   "line": 13,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:manifest.webmanifest",
+   "kind": "lib",
+   "path": "apps/web/public/manifest.webmanifest",
+   "line": null,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:mobile",
+   "kind": "lib",
+   "path": "apps/web/src/lib/mobile.ts",
+   "line": 104,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:mobile-profile",
+   "kind": "lib",
+   "path": "apps/web/src/lib/mobile-profile.ts",
+   "line": 16,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:pwa-branding",
+   "kind": "lib",
+   "path": "apps/web/src/lib/pwa-branding.ts",
+   "line": 32,
+   "domain": "pwa"
+  },
+  {
+   "id": "web:useMobileProfile",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useMobileProfile.ts",
+   "line": 7,
+   "domain": "pwa"
+  },
+  {
+   "id": "domain:MemberSector",
+   "kind": "domain-rule",
+   "path": "packages/domain/src/team/member-sector.ts",
+   "line": 17,
+   "domain": "tarefas"
+  },
+  {
+   "id": "domain:resolveTaskScope",
+   "kind": "domain-rule",
+   "path": "packages/application/src/tasks/task-scope.ts",
+   "line": 15,
+   "domain": "tarefas"
+  },
+  {
+   "id": "perm:TASK_ASSIGN",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 45,
+   "domain": "tarefas"
+  },
+  {
+   "id": "perm:TASK_CREATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 39,
+   "domain": "tarefas"
+  },
+  {
+   "id": "perm:TASK_DELETE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 41,
+   "domain": "tarefas"
+  },
+  {
+   "id": "perm:TASK_READ",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 38,
+   "domain": "tarefas"
+  },
+  {
+   "id": "perm:TASK_UPDATE",
+   "kind": "permission",
+   "path": "packages/domain/src/auth/permission.ts",
+   "line": 40,
+   "domain": "tarefas"
+  },
+  {
+   "id": "port:ITaskRepository",
+   "kind": "port",
+   "path": "packages/application/src/ports/task.repository.ts",
+   "line": 121,
+   "domain": "tarefas"
+  },
+  {
+   "id": "repo:DrizzleTaskRepository",
+   "kind": "repository",
+   "path": "packages/infrastructure/src/database/repositories/drizzle-task.repository.ts",
+   "line": 75,
+   "domain": "tarefas"
+  },
+  {
+   "id": "route:DELETE /tasks/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/tasks.route.ts",
+   "line": 292,
+   "domain": "tarefas"
+  },
+  {
+   "id": "route:GET /tasks",
+   "kind": "route",
+   "path": "apps/api/src/routes/tasks.route.ts",
+   "line": 150,
+   "domain": "tarefas"
+  },
+  {
+   "id": "route:PATCH /tasks/:id",
+   "kind": "route",
+   "path": "apps/api/src/routes/tasks.route.ts",
+   "line": 218,
+   "domain": "tarefas"
+  },
+  {
+   "id": "route:POST /tasks",
+   "kind": "route",
+   "path": "apps/api/src/routes/tasks.route.ts",
+   "line": 176,
+   "domain": "tarefas"
+  },
+  {
+   "id": "route:POST /tasks/:id/claim",
+   "kind": "route",
+   "path": "apps/api/src/routes/tasks.route.ts",
+   "line": 262,
+   "domain": "tarefas"
+  },
+  {
+   "id": "table:tasks",
+   "kind": "table",
+   "path": "packages/infrastructure/src/database/schema/tasks.ts",
+   "line": 34,
+   "domain": "tarefas"
+  },
+  {
+   "id": "uc:ClaimTaskUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/tasks/claim-task.use-case.ts",
+   "line": 24,
+   "domain": "tarefas"
+  },
+  {
+   "id": "uc:CreateTaskUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/tasks/create-task.use-case.ts",
+   "line": 43,
+   "domain": "tarefas"
+  },
+  {
+   "id": "uc:DeleteTaskUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/tasks/delete-task.use-case.ts",
+   "line": 16,
+   "domain": "tarefas"
+  },
+  {
+   "id": "uc:ListTasksUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/tasks/list-tasks.use-case.ts",
+   "line": 30,
+   "domain": "tarefas"
+  },
+  {
+   "id": "uc:UpdateTaskUseCase",
+   "kind": "use-case",
+   "path": "packages/application/src/tasks/update-task.use-case.ts",
+   "line": 22,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:MobileTaskSheet",
+   "kind": "component",
+   "path": "apps/web/src/pages/mobile/MobileTaskSheet.tsx",
+   "line": 33,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:MobileTasksPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/mobile/MobileTasksPage.tsx",
+   "line": 26,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:TarefasPage",
+   "kind": "page",
+   "path": "apps/web/src/pages/tarefas/TarefasPage.tsx",
+   "line": 743,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:TaskFormModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/tarefas/TaskFormModal.tsx",
+   "line": 65,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:TaskModal",
+   "kind": "component",
+   "path": "apps/web/src/pages/tarefas/TaskModal.tsx",
+   "line": 213,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:TaskRow",
+   "kind": "component",
+   "path": "apps/web/src/pages/mobile/TaskRow.tsx",
+   "line": 21,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:mobile-task",
+   "kind": "lib",
+   "path": "apps/web/src/lib/mobile-task.ts",
+   "line": 82,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:sectors",
+   "kind": "lib",
+   "path": "apps/web/src/lib/sectors.ts",
+   "line": 6,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:tasks-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/tasks-api.ts",
+   "line": 91,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:useClaimTask",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTasks.ts",
+   "line": 90,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:useCreateTask",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTasks.ts",
+   "line": 28,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:useDeleteTask",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTasks.ts",
+   "line": 76,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:useTasksQuery",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTasks.ts",
+   "line": 20,
+   "domain": "tarefas"
+  },
+  {
+   "id": "web:useUpdateTask",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useTasks.ts",
+   "line": 45,
+   "domain": "tarefas"
+  },
+  {
+   "id": "lib:main.ts",
+   "kind": "lib",
+   "path": "apps/api/src/main.ts",
+   "line": 185,
+   "domain": "workers"
+  },
+  {
+   "id": "worker:lead-offer-expiry",
+   "kind": "worker",
+   "path": "apps/api/src/workers/lead-offer-expiry.ts",
+   "line": 13,
+   "domain": "workers"
+  },
+  {
+   "id": "worker:push-notifications",
+   "kind": "worker",
+   "path": "apps/api/src/workers/push-notifications.ts",
+   "line": 15,
+   "domain": "workers"
+  }
+ ],
+ "edges": [
+  {
+   "from": "web:LeadModal",
+   "to": "web:AdhesionTab",
+   "kind": "renders"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:LeadAttachments",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AdhesionTab",
+   "to": "web:AdhesionDocuments",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AdhesionTab",
+   "to": "web:useLeadAdhesionQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionTab",
+   "to": "web:useSaveLeadAdhesion",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionTab",
+   "to": "web:useUpdateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionTab",
+   "to": "web:adhesion-checklist",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionDocuments",
+   "to": "web:useAdhesionDocumentsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionDocuments",
+   "to": "web:useUploadAdhesionDocument",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionDocuments",
+   "to": "web:useDeleteAdhesionDocument",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadAttachments",
+   "to": "web:useAdhesionDocumentsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileAdhesionPage",
+   "to": "web:useMobileAdhesion",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileNewLeadPage",
+   "to": "web:MobileQuotaCredits",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileLeadEditSheet",
+   "to": "web:MobileQuotaCredits",
+   "kind": "renders"
+  },
+  {
+   "from": "web:useMobileAdhesion",
+   "to": "web:useLeadAdhesionQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileAdhesion",
+   "to": "web:useAdhesionDocumentsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileAdhesion",
+   "to": "web:useUploadAdhesionDocument",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileAdhesion",
+   "to": "web:useDeleteAdhesionDocument",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileAdhesion",
+   "to": "web:adhesion-checklist",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useLeadAdhesionQuery",
+   "to": "route:GET /leads/:id/adhesion",
+   "kind": "http"
+  },
+  {
+   "from": "web:useSaveLeadAdhesion",
+   "to": "route:PUT /leads/:id/adhesion",
+   "kind": "http"
+  },
+  {
+   "from": "web:useAdhesionDocumentsQuery",
+   "to": "route:GET /leads/:id/adhesion/documents",
+   "kind": "http"
+  },
+  {
+   "from": "web:useUploadAdhesionDocument",
+   "to": "route:POST /leads/:id/adhesion/documents",
+   "kind": "http"
+  },
+  {
+   "from": "web:useDeleteAdhesionDocument",
+   "to": "route:DELETE /leads/:id/adhesion/documents/:documentId",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /leads/:id/adhesion",
+   "to": "uc:GetLeadAdhesionUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /leads/:id/adhesion",
+   "to": "uc:SaveLeadAdhesionUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /leads/:id/adhesion/documents",
+   "to": "uc:ListAdhesionDocumentsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads/:id/adhesion/documents",
+   "to": "uc:UploadAdhesionDocumentUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:DELETE /leads/:id/adhesion/documents/:documentId",
+   "to": "uc:DeleteAdhesionDocumentUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /leads/:id/adhesion",
+   "to": "perm:LEAD_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PUT /leads/:id/adhesion",
+   "to": "perm:LEAD_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:GetLeadAdhesionUseCase",
+   "to": "port:ILeadAdhesionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SaveLeadAdhesionUseCase",
+   "to": "port:ILeadAdhesionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UploadAdhesionDocumentUseCase",
+   "to": "port:ILeadAdhesionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UploadAdhesionDocumentUseCase",
+   "to": "port:IStorageProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ListAdhesionDocumentsUseCase",
+   "to": "port:IStorageProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DeleteAdhesionDocumentUseCase",
+   "to": "port:IStorageProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "domain:copyLeadAdhesion",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "port:ILeadAdhesionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "repo:DrizzleLeadAdhesionRepository",
+   "to": "port:ILeadAdhesionRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "adapter:SupabaseStorageAdapter",
+   "to": "port:IStorageProvider",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleLeadAdhesionRepository",
+   "to": "table:lead_adhesions",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadAdhesionRepository",
+   "to": "table:lead_adhesion_quotas",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadAdhesionRepository",
+   "to": "table:lead_adhesion_documents",
+   "kind": "writes"
+  },
+  {
+   "from": "web:AjudaPage",
+   "to": "web:useHelpManual",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AjudaPage",
+   "to": "web:HelpIcon",
+   "kind": "renders"
+  },
+  {
+   "from": "web:useHelpManual",
+   "to": "web:useActiveOrganization",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useHelpManual",
+   "to": "web:useCurrentUser",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useHelpManual",
+   "to": "web:help-filter",
+   "kind": "uses"
+  },
+  {
+   "from": "web:help-filter",
+   "to": "web:help-content",
+   "kind": "reads"
+  },
+  {
+   "from": "web:help-content",
+   "to": "web:help-types",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LoginPage",
+   "to": "web:useAuth",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLoginPage",
+   "to": "web:useAuth",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ProtectedRoute",
+   "to": "web:useAuth",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ProtectedRoute",
+   "to": "web:NotificationAlerts",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ProtectedRoute",
+   "to": "web:LeadOfferPrompt",
+   "kind": "renders"
+  },
+  {
+   "from": "web:useAuth",
+   "to": "web:supabase",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useChangePassword",
+   "to": "web:supabase",
+   "kind": "uses"
+  },
+  {
+   "from": "web:api-client",
+   "to": "web:supabase",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useCurrentUser",
+   "to": "web:api-client",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useCurrentUser",
+   "to": "route:GET /auth/me",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCurrentUser",
+   "to": "route:PATCH /auth/me",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCurrentUser",
+   "to": "route:POST /auth/me/avatar",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCurrentUser",
+   "to": "route:DELETE /auth/me/avatar",
+   "kind": "http"
+  },
+  {
+   "from": "web:useActiveOrganization",
+   "to": "route:GET /auth/memberships",
+   "kind": "http"
+  },
+  {
+   "from": "web:NotificacoesView",
+   "to": "web:useCurrentUser",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:AvatarCropDialog",
+   "kind": "renders"
+  },
+  {
+   "from": "route:GET /auth/me",
+   "to": "mw:auth",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /auth/me",
+   "to": "port:IUserRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:PATCH /auth/me",
+   "to": "port:IUserRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /auth/me/avatar",
+   "to": "port:IStorageProvider",
+   "kind": "calls"
+  },
+  {
+   "from": "route:DELETE /auth/me/avatar",
+   "to": "port:IStorageProvider",
+   "kind": "calls"
+  },
+  {
+   "from": "route:GET /auth/memberships",
+   "to": "port:IMembershipRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:GET /auth/memberships",
+   "to": "lib:membership-context.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "route:POST /auth/logout",
+   "to": "port:IAuthProvider",
+   "kind": "calls"
+  },
+  {
+   "from": "mw:auth",
+   "to": "port:IAuthProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "adapter:SupabaseAuthAdapter",
+   "to": "port:IAuthProvider",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleUserRepository",
+   "to": "port:IUserRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleUserRepository",
+   "to": "table:users",
+   "kind": "writes"
+  },
+  {
+   "from": "web:ChatPage",
+   "to": "web:ChatThread",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ChatPage",
+   "to": "web:useConversations",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ChatPage",
+   "to": "web:useOpenDirectConversation",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileChatPage",
+   "to": "web:useConversations",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileConversationPage",
+   "to": "web:ChatThread",
+   "kind": "renders"
+  },
+  {
+   "from": "web:LeadChatPanel",
+   "to": "web:ChatThread",
+   "kind": "renders"
+  },
+  {
+   "from": "web:LeadChatPanel",
+   "to": "web:useClientConversation",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:LeadChatPanel",
+   "kind": "renders"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:SendAboutClientModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileLeadPage",
+   "to": "web:SendAboutClientModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileLeadPage",
+   "to": "web:useOpenClientConversation",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ChatThread",
+   "to": "web:ChatTaskModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ChatThread",
+   "to": "web:useChatMessages",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ChatThread",
+   "to": "web:useSendMessage",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ChatThread",
+   "to": "web:useMarkConversationRead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ChatThread",
+   "to": "web:useChatTaskActions",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ChatTaskModal",
+   "to": "web:useCreateChatTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:SendAboutClientModal",
+   "to": "web:useSendDirectAboutLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useChatTaskActions",
+   "to": "web:useClaimTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useChatTaskActions",
+   "to": "web:useUpdateTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useConversations",
+   "to": "web:chat-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useConversations",
+   "to": "route:GET /chat/conversations",
+   "kind": "http"
+  },
+  {
+   "from": "web:useChatUnread",
+   "to": "route:GET /chat/unread",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOpenClientConversation",
+   "to": "route:POST /chat/conversations/client",
+   "kind": "http"
+  },
+  {
+   "from": "web:useClientConversation",
+   "to": "route:POST /chat/conversations/client",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOpenDirectConversation",
+   "to": "route:POST /chat/conversations/direct",
+   "kind": "http"
+  },
+  {
+   "from": "web:useChatMessages",
+   "to": "route:GET /chat/conversations/:id/messages",
+   "kind": "http"
+  },
+  {
+   "from": "web:useSendMessage",
+   "to": "route:POST /chat/conversations/:id/messages",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMarkConversationRead",
+   "to": "route:POST /chat/conversations/:id/read",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCreateChatTask",
+   "to": "route:POST /chat/conversations/:id/tasks",
+   "kind": "http"
+  },
+  {
+   "from": "web:useSendDirectAboutLead",
+   "to": "route:POST /chat/direct-messages",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /chat/conversations",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /chat/unread",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /chat/conversations/client",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /chat/conversations/direct",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /chat/conversations/:id",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /chat/conversations/:id/messages",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /chat/conversations/:id/messages",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /chat/conversations/:id/read",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /chat/conversations/:id/tasks",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /chat/direct-messages",
+   "to": "uc:ChatUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "uc:ChatUseCases",
+   "to": "port:IChatRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ChatUseCases",
+   "to": "uc:CreateTaskUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:ChatUseCases",
+   "to": "domain:resolveLeadScope",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ChatUseCases",
+   "to": "domain:SECTOR_BY_FUNNEL_KIND",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ChatUseCases",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ChatUseCases",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "repo:DrizzleChatRepository",
+   "to": "port:IChatRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleChatRepository",
+   "to": "table:chat_conversations",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleChatRepository",
+   "to": "table:chat_participants",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleChatRepository",
+   "to": "table:chat_messages",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleChatRepository",
+   "to": "table:leads",
+   "kind": "reads"
+  },
+  {
+   "from": "web:ComissoesPage",
+   "to": "web:useCommissions",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ComissoesPage",
+   "to": "web:CommissionEditModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ComissoesPage",
+   "to": "web:commissions-view",
+   "kind": "uses"
+  },
+  {
+   "from": "web:CommissionEditModal",
+   "to": "web:adhesion-checklist",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileCommissionsPage",
+   "to": "web:useMobileCommissions",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileCommissionsPage",
+   "to": "web:mobile-commissions",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileCommissions",
+   "to": "web:useCommissions",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileAdhesion",
+   "to": "web:mobile-commissions",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:CelebrationHost",
+   "kind": "emits"
+  },
+  {
+   "from": "web:MobileLeadPage",
+   "to": "web:CelebrationHost",
+   "kind": "emits"
+  },
+  {
+   "from": "web:MobileLeadPage",
+   "to": "web:useMobileLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useCommissions",
+   "to": "web:commissions-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useCommissions",
+   "to": "route:GET /commissions/mine",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCommissions",
+   "to": "route:GET /commissions",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCommissions",
+   "to": "route:PATCH /commissions/:id",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /commissions/mine",
+   "to": "uc:ListCommissionsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /commissions",
+   "to": "uc:ListCommissionsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PATCH /commissions/:id",
+   "to": "uc:UpdateCommissionUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /commissions",
+   "to": "perm:COMMISSION_MANAGE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /commissions/network",
+   "to": "uc:ListCommissionsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /commissions/network",
+   "to": "perm:NETWORK_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:UpdateCommissionUseCase",
+   "to": "domain:canReadNetworkCommissions",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ListCommissionsUseCase",
+   "to": "domain:canReadNetworkCommissions",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ListCommissionsUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ListCommissionsUseCase",
+   "to": "port:IOrganizationRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateCommissionUseCase",
+   "to": "port:IOrganizationRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ListCommissionsUseCase",
+   "to": "port:ICommissionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ListCommissionsUseCase",
+   "to": "domain:commission-dates",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateCommissionUseCase",
+   "to": "port:ICommissionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateCommissionUseCase",
+   "to": "domain:canManageCommissions",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "domain:syncLeadCommissions",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "port:ICommissionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SaveLeadAdhesionUseCase",
+   "to": "domain:syncLeadCommissions",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:SaveLeadAdhesionUseCase",
+   "to": "domain:applyCommissionPercentRule",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:GetLeadAdhesionUseCase",
+   "to": "port:ICommissionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "domain:syncLeadCommissions",
+   "to": "port:ICommissionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "domain:syncLeadCommissions",
+   "to": "domain:commission-dates",
+   "kind": "uses"
+  },
+  {
+   "from": "domain:applyCommissionPercentRule",
+   "to": "domain:canManageCommissions",
+   "kind": "uses"
+  },
+  {
+   "from": "worker:commission-notices",
+   "to": "uc:NotifyCommissionsDueUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "lib:main.ts",
+   "to": "worker:commission-notices",
+   "kind": "triggers"
+  },
+  {
+   "from": "uc:NotifyCommissionsDueUseCase",
+   "to": "port:ICommissionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:NotifyCommissionsDueUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:NotifyCommissionsDueUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "repo:DrizzleCommissionRepository",
+   "to": "port:ICommissionRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleCommissionRepository",
+   "to": "table:commissions",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleCommissionRepository",
+   "to": "table:lead_adhesion_quotas",
+   "kind": "writes"
+  },
+  {
+   "from": "web:HomePage",
+   "to": "web:MasterHome",
+   "kind": "renders"
+  },
+  {
+   "from": "web:HomePage",
+   "to": "web:ManagementHome",
+   "kind": "renders"
+  },
+  {
+   "from": "web:HomePage",
+   "to": "web:SellerHome",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ManagementHome",
+   "to": "web:FunnelChart",
+   "kind": "renders"
+  },
+  {
+   "from": "web:RankingPage",
+   "to": "web:RaceTrack",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileHomePage",
+   "to": "web:SellerHomePwa",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileHomePage",
+   "to": "web:ManagerHomePwa",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileHomePage",
+   "to": "web:MasterHomePwa",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileHomePage",
+   "to": "web:BackofficeHomePwa",
+   "kind": "renders"
+  },
+  {
+   "from": "web:SellerHomePwa",
+   "to": "web:HomeParts",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ManagerHomePwa",
+   "to": "web:HomeParts",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MasterHomePwa",
+   "to": "web:HomeParts",
+   "kind": "renders"
+  },
+  {
+   "from": "web:BackofficeHomePwa",
+   "to": "web:HomeParts",
+   "kind": "renders"
+  },
+  {
+   "from": "web:HomeParts",
+   "to": "web:useMyLeadOffersQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:SellerHome",
+   "to": "web:useSalesGoalsSummaryQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:SellerHome",
+   "to": "web:useMyMonthlyStatsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:SellerHome",
+   "to": "web:sales-goals",
+   "kind": "uses"
+  },
+  {
+   "from": "web:SellerHome",
+   "to": "web:tier-art",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ManagementHome",
+   "to": "web:useManagementDashboardQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:ManagerHomePwa",
+   "to": "web:useManagementDashboardQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MasterHome",
+   "to": "web:useMasterDashboardQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MasterHomePwa",
+   "to": "web:useMasterDashboardQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:RankingPage",
+   "to": "web:useSalesRankingQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:RankingPage",
+   "to": "web:useActivityRankingQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:useMyStreakQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:useMyEngagementQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:useMyAchievementsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:useMyXpQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:useSalesGoalsSummaryQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:useUpdateMyPersonalGoal",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:achievement-badges",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PerfilPage",
+   "to": "web:engagement-cards",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MetasPage",
+   "to": "web:tier-art",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AtividadeView",
+   "to": "web:useActivityQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useActivityQuery",
+   "to": "web:activity-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useManagementDashboardQuery",
+   "to": "web:dashboard-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useMasterDashboardQuery",
+   "to": "route:GET /dashboard/master",
+   "kind": "http"
+  },
+  {
+   "from": "web:useManagementDashboardQuery",
+   "to": "route:GET /dashboard/management",
+   "kind": "http"
+  },
+  {
+   "from": "web:useSalesRankingQuery",
+   "to": "route:GET /dashboard/ranking",
+   "kind": "http"
+  },
+  {
+   "from": "web:useActivityRankingQuery",
+   "to": "route:GET /dashboard/ranking/activities",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMyXpQuery",
+   "to": "route:GET /dashboard/me/xp",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMyAchievementsQuery",
+   "to": "route:GET /dashboard/me/achievements",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMyEngagementQuery",
+   "to": "route:GET /dashboard/me/engagement",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMyStreakQuery",
+   "to": "route:GET /dashboard/me/streak",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMyMonthlyStatsQuery",
+   "to": "route:GET /dashboard/me/monthly",
+   "kind": "http"
+  },
+  {
+   "from": "web:useSalesGoalsSummaryQuery",
+   "to": "route:GET /team/goals/summary",
+   "kind": "http"
+  },
+  {
+   "from": "web:useUpdateMyPersonalGoal",
+   "to": "route:PUT /team/me/personal-goal",
+   "kind": "http"
+  },
+  {
+   "from": "web:useActivityQuery",
+   "to": "route:GET /activity",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /dashboard/master",
+   "to": "uc:GetMasterDashboardUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/master/representations/:id",
+   "to": "uc:GetMasterRepresentationDashboardUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/management",
+   "to": "uc:GetManagementDashboardUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/ranking",
+   "to": "uc:GetSalesRankingUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/ranking/activities",
+   "to": "uc:GetActivityRankingUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/me/xp",
+   "to": "uc:GetMyXpUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/me/achievements",
+   "to": "uc:GetMyAchievementsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/me/engagement",
+   "to": "uc:GetMyEngagementUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/me/streak",
+   "to": "uc:GetMyStreakUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /dashboard/me/monthly",
+   "to": "uc:GetMyMonthlyStatsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /team/goals/summary",
+   "to": "uc:GetSalesGoalsSummaryUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /team/me/personal-goal",
+   "to": "uc:UpdateMyPersonalGoalUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /activity",
+   "to": "port:IActivityLogRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:GET /dashboard/master",
+   "to": "perm:NETWORK_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /dashboard/master/representations/:id",
+   "to": "perm:NETWORK_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /dashboard/management",
+   "to": "perm:REPORTS_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /activity",
+   "to": "perm:ACTIVITY_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:GetMasterDashboardUseCase",
+   "to": "uc:GetManagementDashboardUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:GetMasterRepresentationDashboardUseCase",
+   "to": "uc:GetManagementDashboardUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:GetManagementDashboardUseCase",
+   "to": "port:IManagementDashboardRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetManagementDashboardUseCase",
+   "to": "port:IFunnelRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetManagementDashboardUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyXpUseCase",
+   "to": "uc:GetMyAchievementsUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:GetMyXpUseCase",
+   "to": "port:IEngagementRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyXpUseCase",
+   "to": "port:IStreakRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyXpUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyEngagementUseCase",
+   "to": "port:IEngagementRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyAchievementsUseCase",
+   "to": "port:IAchievementsRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyStreakUseCase",
+   "to": "port:IStreakRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetSalesRankingUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetSalesRankingUseCase",
+   "to": "port:IStreakRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetActivityRankingUseCase",
+   "to": "port:ITaskRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetActivityRankingUseCase",
+   "to": "port:IStreakRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyMonthlyStatsUseCase",
+   "to": "port:ITaskRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetMyMonthlyStatsUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetSalesGoalsSummaryUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetSalesGoalsSummaryUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateMyPersonalGoalUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "repo:DrizzleManagementDashboardRepository",
+   "to": "port:IManagementDashboardRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleEngagementRepository",
+   "to": "port:IEngagementRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleAchievementsRepository",
+   "to": "port:IAchievementsRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleStreakRepository",
+   "to": "port:IStreakRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleActivityLogRepository",
+   "to": "port:IActivityLogRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleManagementDashboardRepository",
+   "to": "table:leads",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzleManagementDashboardRepository",
+   "to": "table:lead_offers",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzleEngagementRepository",
+   "to": "table:activity_log",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzleAchievementsRepository",
+   "to": "table:activity_log",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzleStreakRepository",
+   "to": "table:activity_log",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzleActivityLogRepository",
+   "to": "table:activity_log",
+   "kind": "writes"
+  },
+  {
+   "from": "uc:CreateLeadUseCase",
+   "to": "port:IActivityLogRepository",
+   "kind": "writes"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "port:IActivityLogRepository",
+   "kind": "writes"
+  },
+  {
+   "from": "uc:CreateTaskUseCase",
+   "to": "port:IActivityLogRepository",
+   "kind": "writes"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:EquipeView",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:OrganizacaoView",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:AdministradorasSection",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:FunnelsSection",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:FilaSection",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:AtividadeView",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:NotificacoesView",
+   "kind": "renders"
+  },
+  {
+   "from": "web:EquipeView",
+   "to": "web:InviteModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:EquipeView",
+   "to": "web:MemberDetailModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:EquipeView",
+   "to": "web:useTeamMembersQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MemberDetailModal",
+   "to": "web:useTeamMembersQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useTeamMembersQuery",
+   "to": "web:team-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useTeamMembersQuery",
+   "to": "route:GET /team/members",
+   "kind": "http"
+  },
+  {
+   "from": "web:InviteModal",
+   "to": "route:POST /team/members",
+   "kind": "http"
+  },
+  {
+   "from": "web:EquipeView",
+   "to": "route:DELETE /team/members/:userId",
+   "kind": "http"
+  },
+  {
+   "from": "web:EquipeView",
+   "to": "route:POST /team/members/:userId/reactivate",
+   "kind": "http"
+  },
+  {
+   "from": "web:MemberDetailModal",
+   "to": "route:PATCH /team/members/:userId",
+   "kind": "http"
+  },
+  {
+   "from": "web:MemberDetailModal",
+   "to": "route:PUT /team/members/:userId/tier",
+   "kind": "http"
+  },
+  {
+   "from": "web:MemberDetailModal",
+   "to": "route:PUT /team/members/:userId/sectors",
+   "kind": "http"
+  },
+  {
+   "from": "web:MemberDetailModal",
+   "to": "route:PUT /team/members/:userId/role",
+   "kind": "http"
+  },
+  {
+   "from": "web:MemberDetailModal",
+   "to": "route:PUT /team/members/:userId/supervisor",
+   "kind": "http"
+  },
+  {
+   "from": "web:OrganizacaoView",
+   "to": "web:useOrganizationSettings",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useOrganizationSettings",
+   "to": "web:organization-settings-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useOrganizationSettings",
+   "to": "route:GET /organization",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizationSettings",
+   "to": "route:PATCH /organization",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizationSettings",
+   "to": "route:POST /organization/icon",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizationSettings",
+   "to": "route:PATCH /organization/branding",
+   "kind": "http"
+  },
+  {
+   "from": "web:AdministradorasSection",
+   "to": "web:useAdministrators",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useAdministrators",
+   "to": "web:administrators-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useAdministrators",
+   "to": "route:GET /administrators",
+   "kind": "http"
+  },
+  {
+   "from": "web:useAdministrators",
+   "to": "route:POST /administrators",
+   "kind": "http"
+  },
+  {
+   "from": "web:useAdministrators",
+   "to": "route:PATCH /administrators/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useAdministrators",
+   "to": "route:DELETE /administrators/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:AdminPage",
+   "to": "web:CreateRepresentationModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AdminPage",
+   "to": "web:CreatePlatformUserModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AdminPage",
+   "to": "web:DeletePlatformUserModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:AdminPage",
+   "to": "web:useOrganizations",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdminOrganizationDetailPage",
+   "to": "web:useOrganizations",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "web:organizations-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:GET /organizations",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:POST /organizations",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:PATCH /organizations/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:POST /organizations/:id/:action",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:POST /organizations/:id/icon",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:GET /organizations/:id/members",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:GET /organizations/members",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:POST /organizations/members",
+   "kind": "http"
+  },
+  {
+   "from": "web:useOrganizations",
+   "to": "route:DELETE /organizations/members/:userId",
+   "kind": "http"
+  },
+  {
+   "from": "route:POST /team/members",
+   "to": "uc:InviteTeamMemberUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:DELETE /team/members/:userId",
+   "to": "uc:RemoveTeamMemberUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /team/members/:userId/reactivate",
+   "to": "uc:ReactivateTeamMemberUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PATCH /team/members/:userId",
+   "to": "uc:UpdateTeamMemberSalesGoalUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/tier",
+   "to": "uc:UpdateTeamMemberTierUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/sectors",
+   "to": "uc:UpdateTeamMemberSectorsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/role",
+   "to": "uc:UpdateTeamMemberRoleUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/supervisor",
+   "to": "uc:UpdateTeamMemberSupervisorUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /team/members",
+   "to": "port:IMembershipRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /team/members",
+   "to": "perm:USER_INVITE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:DELETE /team/members/:userId",
+   "to": "perm:USER_REMOVE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /team/members/:userId/reactivate",
+   "to": "perm:USER_REMOVE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /team/members/:userId",
+   "to": "perm:TEAM_GOAL_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/tier",
+   "to": "perm:TEAM_TIER_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/sectors",
+   "to": "perm:TEAM_ROLE_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/role",
+   "to": "perm:TEAM_ROLE_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PUT /team/members/:userId/supervisor",
+   "to": "perm:TEAM_ROLE_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /organization",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /organization/icon",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /organization/branding",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /administrators",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /administrators/:id",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:DELETE /administrators/:id",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /organization",
+   "to": "port:IOrganizationRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:PATCH /organization/branding",
+   "to": "port:IOrganizationRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /organization/icon",
+   "to": "port:IStorageProvider",
+   "kind": "calls"
+  },
+  {
+   "from": "route:GET /administrators",
+   "to": "port:IAdministratorRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /administrators",
+   "to": "port:IAdministratorRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:PATCH /administrators/:id",
+   "to": "port:IAdministratorRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:DELETE /administrators/:id",
+   "to": "port:IAdministratorRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:GET /organizations",
+   "to": "mw:platform-admin",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /organizations",
+   "to": "uc:CreateRepresentationUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PATCH /organizations/:id",
+   "to": "uc:SetRepresentationMasterUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /organizations/members",
+   "to": "uc:CreatePlatformUserUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:DELETE /organizations/members/:userId",
+   "to": "uc:DeletePlatformUserUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /organizations/:id/:action",
+   "to": "port:IOrganizationRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /organizations/:id/icon",
+   "to": "port:IStorageProvider",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:InviteTeamMemberUseCase",
+   "to": "domain:canGrantRole",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:InviteTeamMemberUseCase",
+   "to": "port:IAuthProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:InviteTeamMemberUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:InviteTeamMemberUseCase",
+   "to": "port:IActivityLogRepository",
+   "kind": "writes"
+  },
+  {
+   "from": "uc:RemoveTeamMemberUseCase",
+   "to": "domain:canGrantRole",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:RemoveTeamMemberUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ReactivateTeamMemberUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateTeamMemberSalesGoalUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateTeamMemberTierUseCase",
+   "to": "domain:MemberTier",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateTeamMemberTierUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateTeamMemberSectorsUseCase",
+   "to": "domain:MemberSector",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateTeamMemberSectorsUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateTeamMemberRoleUseCase",
+   "to": "domain:Role",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateTeamMemberRoleUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateTeamMemberSupervisorUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateRepresentationUseCase",
+   "to": "port:IOrganizationRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateRepresentationUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateRepresentationUseCase",
+   "to": "port:IFunnelRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateRepresentationUseCase",
+   "to": "port:IAuthProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SetRepresentationMasterUseCase",
+   "to": "port:IOrganizationRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreatePlatformUserUseCase",
+   "to": "port:IAuthProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreatePlatformUserUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DeletePlatformUserUseCase",
+   "to": "port:IAuthProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DeletePlatformUserUseCase",
+   "to": "port:IStorageProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "mw:tenant",
+   "to": "lib:membership-context.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "mw:tenant",
+   "to": "lib:synthetic-membership.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "lib:membership-context.ts",
+   "to": "lib:permissions.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "lib:membership-context.ts",
+   "to": "lib:data-scope.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "lib:permissions.ts",
+   "to": "domain:Permission",
+   "kind": "uses"
+  },
+  {
+   "from": "lib:permissions.ts",
+   "to": "domain:Role",
+   "kind": "uses"
+  },
+  {
+   "from": "lib:permissions.ts",
+   "to": "domain:OrganizationType",
+   "kind": "uses"
+  },
+  {
+   "from": "lib:data-scope.ts",
+   "to": "domain:DataScope",
+   "kind": "uses"
+  },
+  {
+   "from": "mw:permission",
+   "to": "domain:Permission",
+   "kind": "uses"
+  },
+  {
+   "from": "repo:DrizzleMembershipRepository",
+   "to": "port:IMembershipRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleOrganizationRepository",
+   "to": "port:IOrganizationRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleAdministratorRepository",
+   "to": "port:IAdministratorRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleMembershipRepository",
+   "to": "table:organization_memberships",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleOrganizationRepository",
+   "to": "table:organizations",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleAdministratorRepository",
+   "to": "table:administrators",
+   "kind": "writes"
+  },
+  {
+   "from": "web:KanbanPage",
+   "to": "web:useFunnelsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:FunnelsSection",
+   "to": "web:useFunnelsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:FunnelsSection",
+   "to": "web:useCreateFunnel",
+   "kind": "uses"
+  },
+  {
+   "from": "web:FunnelsSection",
+   "to": "web:useUpdateFunnel",
+   "kind": "uses"
+  },
+  {
+   "from": "web:FunnelsSection",
+   "to": "web:useDeleteFunnel",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:FunnelChecklistTab",
+   "kind": "renders"
+  },
+  {
+   "from": "web:FunnelChecklistTab",
+   "to": "web:useLeadChecklistQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:FunnelChecklistTab",
+   "to": "web:useSetLeadChecklistItem",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLeadsPage",
+   "to": "web:useFunnelsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useFunnelsQuery",
+   "to": "web:funnels-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useFunnelsQuery",
+   "to": "route:GET /funnels",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCreateFunnel",
+   "to": "route:POST /funnels",
+   "kind": "http"
+  },
+  {
+   "from": "web:useUpdateFunnel",
+   "to": "route:PATCH /funnels/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useDeleteFunnel",
+   "to": "route:DELETE /funnels/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useLeadChecklistQuery",
+   "to": "route:GET /leads/:id/checklist",
+   "kind": "http"
+  },
+  {
+   "from": "web:useSetLeadChecklistItem",
+   "to": "route:PUT /leads/:id/checklist/:itemKey",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /funnels",
+   "to": "uc:ListFunnelsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /funnels",
+   "to": "uc:CreateFunnelUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PATCH /funnels/:id",
+   "to": "uc:UpdateFunnelUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:DELETE /funnels/:id",
+   "to": "uc:DeleteFunnelUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /funnels",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /funnels/:id",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:DELETE /funnels/:id",
+   "to": "perm:ORGANIZATION_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /leads/:id/checklist",
+   "to": "uc:GetLeadChecklistUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /leads/:id/checklist/:itemKey",
+   "to": "uc:ToggleLeadChecklistItemUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /leads/:id/checklist",
+   "to": "perm:LEAD_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PUT /leads/:id/checklist/:itemKey",
+   "to": "perm:LEAD_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:ListFunnelsUseCase",
+   "to": "port:IFunnelRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateFunnelUseCase",
+   "to": "port:IFunnelRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateFunnelUseCase",
+   "to": "port:IFunnelRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DeleteFunnelUseCase",
+   "to": "port:IFunnelRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateFunnelUseCase",
+   "to": "domain:hasFixedStages",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:GetLeadChecklistUseCase",
+   "to": "port:ILeadChecklistRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetLeadChecklistUseCase",
+   "to": "domain:FUNNEL_CHECKLISTS",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ToggleLeadChecklistItemUseCase",
+   "to": "port:ILeadChecklistRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ToggleLeadChecklistItemUseCase",
+   "to": "uc:UpdateLeadUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:ToggleLeadChecklistItemUseCase",
+   "to": "domain:assertCanChangeLeadsInFunnel",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "domain:FUNNEL_CHECKLISTS",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "domain:nextFunnelKindOnWin",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "domain:ensureSystemFunnel",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "domain:assertCanChangeLeadsInFunnel",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:CreateLeadUseCase",
+   "to": "domain:assertCanChangeLeadsInFunnel",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:DuplicateLeadUseCase",
+   "to": "domain:assertCanChangeLeadsInFunnel",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "port:IFunnelRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "domain:ensureSystemFunnel",
+   "to": "domain:system-funnels",
+   "kind": "uses"
+  },
+  {
+   "from": "repo:DrizzleFunnelRepository",
+   "to": "port:IFunnelRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleFunnelRepository",
+   "to": "table:funnels",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleFunnelRepository",
+   "to": "table:funnel_stages",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadChecklistRepository",
+   "to": "port:ILeadChecklistRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleLeadChecklistRepository",
+   "to": "table:lead_checklist_items",
+   "kind": "writes"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:IntegracoesSection",
+   "kind": "renders"
+  },
+  {
+   "from": "web:ConfigPage",
+   "to": "web:GmailSection",
+   "kind": "renders"
+  },
+  {
+   "from": "web:IntegracoesSection",
+   "to": "web:useApiKeys",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useApiKeys",
+   "to": "web:api-keys-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useApiKeys",
+   "to": "route:GET /organization/api-keys",
+   "kind": "http"
+  },
+  {
+   "from": "web:useApiKeys",
+   "to": "route:POST /organization/api-keys",
+   "kind": "http"
+  },
+  {
+   "from": "web:useApiKeys",
+   "to": "route:DELETE /organization/api-keys/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:GmailSection",
+   "to": "web:useGoogleMail",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionTab",
+   "to": "web:useGoogleMail",
+   "kind": "uses"
+  },
+  {
+   "from": "web:AdhesionTab",
+   "to": "web:adhesion-email",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useGoogleMail",
+   "to": "web:google-mail-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useGoogleMail",
+   "to": "route:GET /integrations/google",
+   "kind": "http"
+  },
+  {
+   "from": "web:useGoogleMail",
+   "to": "route:POST /integrations/google/connect",
+   "kind": "http"
+  },
+  {
+   "from": "web:useGoogleMail",
+   "to": "route:DELETE /integrations/google",
+   "kind": "http"
+  },
+  {
+   "from": "web:useGoogleMail",
+   "to": "route:POST /leads/:id/adhesion/email",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /organization/api-keys",
+   "to": "perm:INTEGRATION_MANAGE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /organization/api-keys",
+   "to": "perm:INTEGRATION_MANAGE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:DELETE /organization/api-keys/:id",
+   "to": "perm:INTEGRATION_MANAGE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /organization/api-keys",
+   "to": "lib:api-keys",
+   "kind": "uses"
+  },
+  {
+   "from": "route:GET /organization/api-keys",
+   "to": "port:IApiKeyRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /organization/api-keys",
+   "to": "port:IApiKeyRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:DELETE /organization/api-keys/:id",
+   "to": "port:IApiKeyRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /webhooks/leads",
+   "to": "lib:api-keys",
+   "kind": "uses"
+  },
+  {
+   "from": "route:POST /webhooks/leads",
+   "to": "port:IApiKeyRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /webhooks/leads",
+   "to": "uc:CreateWebhookLeadUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "uc:CreateWebhookLeadUseCase",
+   "to": "uc:CreateLeadUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:CreateWebhookLeadUseCase",
+   "to": "uc:OfferLeadToQueueUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:CreateWebhookLeadUseCase",
+   "to": "domain:notifyLeadDistributors",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:CreateWebhookLeadUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "route:GET /integrations/google",
+   "to": "uc:GmailUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /integrations/google/connect",
+   "to": "uc:GmailUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /integrations/google/callback",
+   "to": "uc:GmailUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:DELETE /integrations/google",
+   "to": "uc:GmailUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads/:id/adhesion/email",
+   "to": "uc:GmailUseCases",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads/:id/adhesion/email",
+   "to": "perm:LEAD_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "port:IGoogleAccountRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "port:IGmailGateway",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "port:IOAuthStateSigner",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "port:IAdministratorRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "port:ILeadAdhesionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "port:IStorageProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "domain:resolveLeadScope",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:GmailUseCases",
+   "to": "port:IActivityLogRepository",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleApiKeyRepository",
+   "to": "port:IApiKeyRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleGoogleAccountRepository",
+   "to": "port:IGoogleAccountRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "adapter:GoogleGmailGateway",
+   "to": "port:IGmailGateway",
+   "kind": "implements"
+  },
+  {
+   "from": "adapter:HmacOAuthStateSigner",
+   "to": "port:IOAuthStateSigner",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleGoogleAccountRepository",
+   "to": "adapter:TokenCipher",
+   "kind": "uses"
+  },
+  {
+   "from": "repo:DrizzleApiKeyRepository",
+   "to": "table:organization_api_keys",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleGoogleAccountRepository",
+   "to": "table:user_google_accounts",
+   "kind": "writes"
+  },
+  {
+   "from": "web:KanbanPage",
+   "to": "web:LeadModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:KanbanPage",
+   "to": "web:CreateLeadModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:KanbanPage",
+   "to": "web:useLeadsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:KanbanPage",
+   "to": "web:useUpdateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useUpdateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useDeleteLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useDuplicateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useLeadHistoryQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useCreateLeadComment",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useLeadProposalsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useCreateLeadProposal",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadModal",
+   "to": "web:useShareLeadProposal",
+   "kind": "uses"
+  },
+  {
+   "from": "web:CreateLeadModal",
+   "to": "web:useCreateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLeadsPage",
+   "to": "web:useLeadsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileNewLeadPage",
+   "to": "web:useCreateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLeadPage",
+   "to": "web:MobileLeadEditSheet",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileLeadEditSheet",
+   "to": "web:useUpdateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileLead",
+   "to": "web:useLeadQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileLead",
+   "to": "web:useLeadHistoryQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileLead",
+   "to": "web:useLeadProposalsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileLead",
+   "to": "web:useUpdateLead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileLead",
+   "to": "web:useCreateLeadComment",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileLead",
+   "to": "web:useShareLeadProposal",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileOfferPage",
+   "to": "web:useMyLeadOffersQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileOfferPage",
+   "to": "web:useRespondLeadOffer",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadOfferPrompt",
+   "to": "web:useMyLeadOffersQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:LeadOfferPrompt",
+   "to": "web:useRespondLeadOffer",
+   "kind": "uses"
+  },
+  {
+   "from": "web:FilaSection",
+   "to": "web:useLeadQueueQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:FilaSection",
+   "to": "web:useUpdateLeadQueue",
+   "kind": "uses"
+  },
+  {
+   "from": "web:PublicProposalPage",
+   "to": "web:usePublicProposalQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useLeadsQuery",
+   "to": "route:GET /leads",
+   "kind": "http"
+  },
+  {
+   "from": "web:useLeadQuery",
+   "to": "route:GET /leads/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCreateLead",
+   "to": "route:POST /leads",
+   "kind": "http"
+  },
+  {
+   "from": "web:useUpdateLead",
+   "to": "route:PATCH /leads/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useDeleteLead",
+   "to": "route:DELETE /leads/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useDuplicateLead",
+   "to": "route:POST /leads/:id/duplicate",
+   "kind": "http"
+  },
+  {
+   "from": "web:useLeadHistoryQuery",
+   "to": "route:GET /leads/:id/history",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCreateLeadComment",
+   "to": "route:POST /leads/:id/comments",
+   "kind": "http"
+  },
+  {
+   "from": "web:useLeadProposalsQuery",
+   "to": "route:GET /leads/:id/proposals",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCreateLeadProposal",
+   "to": "route:POST /leads/:id/proposals",
+   "kind": "http"
+  },
+  {
+   "from": "web:useShareLeadProposal",
+   "to": "route:POST /leads/:id/proposals/:proposalId/share",
+   "kind": "http"
+  },
+  {
+   "from": "web:usePublicProposalQuery",
+   "to": "route:GET /public/proposals/:token",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMyLeadOffersQuery",
+   "to": "route:GET /lead-offers/mine",
+   "kind": "http"
+  },
+  {
+   "from": "web:useRespondLeadOffer",
+   "to": "route:POST /lead-offers/:id/:action",
+   "kind": "http"
+  },
+  {
+   "from": "web:useLeadQueueQuery",
+   "to": "route:GET /lead-queue",
+   "kind": "http"
+  },
+  {
+   "from": "web:useUpdateLeadQueue",
+   "to": "route:PUT /lead-queue",
+   "kind": "http"
+  },
+  {
+   "from": "web:useLeadsQuery",
+   "to": "web:leads-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useLeadQueueQuery",
+   "to": "web:lead-queue-api",
+   "kind": "calls"
+  },
+  {
+   "from": "route:GET /leads",
+   "to": "uc:ListLeadsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads",
+   "to": "uc:CreateLeadUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /leads/:id",
+   "to": "uc:GetLeadUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /leads/:id/history",
+   "to": "uc:GetLeadHistoryUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads/:id/comments",
+   "to": "uc:CreateLeadCommentUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads/:id/duplicate",
+   "to": "uc:DuplicateLeadUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads/:id/proposals/:proposalId/share",
+   "to": "uc:ShareLeadProposalUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /leads/:id/proposals",
+   "to": "uc:ListLeadProposalsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /leads/:id/proposals",
+   "to": "uc:CreateLeadProposalUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PATCH /leads/:id",
+   "to": "uc:UpdateLeadUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:DELETE /leads/:id",
+   "to": "uc:DeleteLeadUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /public/proposals/:token",
+   "to": "uc:ViewSharedProposalUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /lead-queue",
+   "to": "uc:GetLeadQueueUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PUT /lead-queue",
+   "to": "uc:UpdateLeadQueueSettingsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /lead-offers/mine",
+   "to": "uc:ListMyLeadOffersUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /lead-offers/:id/:action",
+   "to": "uc:RespondLeadOfferUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /lead-offers/push-response",
+   "to": "uc:RespondLeadOfferUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /leads",
+   "to": "perm:LEAD_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /leads",
+   "to": "perm:LEAD_MANAGE_LOST",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /leads",
+   "to": "perm:LEAD_CREATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /leads/:id/duplicate",
+   "to": "perm:LEAD_CREATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /leads/:id",
+   "to": "perm:LEAD_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /leads/:id",
+   "to": "perm:LEAD_ASSIGN",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /leads/:id",
+   "to": "perm:LEAD_MANAGE_LOST",
+   "kind": "requires"
+  },
+  {
+   "from": "route:DELETE /leads/:id",
+   "to": "perm:LEAD_DELETE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:GET /lead-queue",
+   "to": "perm:LEAD_QUEUE_MANAGE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PUT /lead-queue",
+   "to": "perm:LEAD_QUEUE_MANAGE",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:ListLeadsUseCase",
+   "to": "domain:resolveLeadScope",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ListLeadsUseCase",
+   "to": "domain:applyLeadVisibility",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ListLeadsUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateLeadUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetLeadUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DeleteLeadUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DuplicateLeadUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DuplicateLeadUseCase",
+   "to": "domain:duplicateLeadRecord",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:UpdateLeadUseCase",
+   "to": "domain:duplicateLeadRecord",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:CreateLeadCommentUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateLeadProposalUseCase",
+   "to": "port:ILeadProposalRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ListLeadProposalsUseCase",
+   "to": "port:ILeadProposalRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ShareLeadProposalUseCase",
+   "to": "port:ILeadProposalRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ViewSharedProposalUseCase",
+   "to": "port:ILeadProposalRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:GetLeadQueueUseCase",
+   "to": "port:ILeadQueueRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateLeadQueueSettingsUseCase",
+   "to": "port:ILeadQueueRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ListMyLeadOffersUseCase",
+   "to": "port:ILeadQueueRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:RespondLeadOfferUseCase",
+   "to": "port:ILeadQueueRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:RespondLeadOfferUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:RespondLeadOfferUseCase",
+   "to": "uc:OfferLeadToQueueUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:OfferLeadToQueueUseCase",
+   "to": "port:ILeadQueueRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ProcessExpiredLeadOffersUseCase",
+   "to": "uc:OfferLeadToQueueUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:ProcessExpiredLeadOffersUseCase",
+   "to": "domain:notifyLeadDistributors",
+   "kind": "calls"
+  },
+  {
+   "from": "repo:DrizzleLeadRepository",
+   "to": "port:ILeadRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleLeadProposalRepository",
+   "to": "port:ILeadProposalRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleLeadQueueRepository",
+   "to": "port:ILeadQueueRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleLeadRepository",
+   "to": "table:leads",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadRepository",
+   "to": "table:lead_comments",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadRepository",
+   "to": "table:lead_assignment_history",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadProposalRepository",
+   "to": "table:lead_proposals",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadQueueRepository",
+   "to": "table:lead_queue_settings",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadQueueRepository",
+   "to": "table:lead_queue_members",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleLeadQueueRepository",
+   "to": "table:lead_offers",
+   "kind": "writes"
+  },
+  {
+   "from": "web:NotificationBell",
+   "to": "web:useNotificationsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:NotificationBell",
+   "to": "web:useMarkNotificationRead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:NotificationBell",
+   "to": "web:useMarkAllNotificationsRead",
+   "kind": "uses"
+  },
+  {
+   "from": "web:NotificationBell",
+   "to": "web:notification-format",
+   "kind": "uses"
+  },
+  {
+   "from": "web:NotificationAlerts",
+   "to": "web:useNotificationsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:NotificationAlerts",
+   "to": "web:notification-alerts",
+   "kind": "uses"
+  },
+  {
+   "from": "web:NotificationAlerts",
+   "to": "web:notification-sound",
+   "kind": "uses"
+  },
+  {
+   "from": "web:NotificationAlerts",
+   "to": "web:browser-notifications",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileNotificationsPage",
+   "to": "web:useNotificationsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileNotificationsPage",
+   "to": "web:PushCard",
+   "kind": "renders"
+  },
+  {
+   "from": "web:SellerHomePwa",
+   "to": "web:PushCard",
+   "kind": "renders"
+  },
+  {
+   "from": "web:PushCard",
+   "to": "web:usePushNotifications",
+   "kind": "uses"
+  },
+  {
+   "from": "web:usePushNotifications",
+   "to": "web:web-push",
+   "kind": "calls"
+  },
+  {
+   "from": "web:web-push",
+   "to": "route:GET /push/public-key",
+   "kind": "http"
+  },
+  {
+   "from": "web:web-push",
+   "to": "route:POST /push/subscriptions",
+   "kind": "http"
+  },
+  {
+   "from": "web:web-push",
+   "to": "route:DELETE /push/subscriptions",
+   "kind": "http"
+  },
+  {
+   "from": "web:web-push",
+   "to": "web:sw.js",
+   "kind": "registers"
+  },
+  {
+   "from": "web:sw.js",
+   "to": "route:POST /lead-offers/push-response",
+   "kind": "http"
+  },
+  {
+   "from": "web:useNotificationsQuery",
+   "to": "web:notifications-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useNotificationsQuery",
+   "to": "route:GET /notifications",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMarkNotificationRead",
+   "to": "route:POST /notifications/:id/read",
+   "kind": "http"
+  },
+  {
+   "from": "web:useMarkAllNotificationsRead",
+   "to": "route:POST /notifications/read-all",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /notifications",
+   "to": "uc:ListNotificationsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /notifications/read-all",
+   "to": "port:INotificationRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /notifications/:id/read",
+   "to": "port:INotificationRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /push/subscriptions",
+   "to": "port:IPushSubscriptionRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:DELETE /push/subscriptions",
+   "to": "port:IPushSubscriptionRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:POST /lead-offers/push-response",
+   "to": "port:IPushActionTokens",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:ListNotificationsUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DispatchPushNotificationsUseCase",
+   "to": "port:IPushOutboxRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DispatchPushNotificationsUseCase",
+   "to": "port:IPushSubscriptionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DispatchPushNotificationsUseCase",
+   "to": "port:IPushSender",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DispatchPushNotificationsUseCase",
+   "to": "port:IPushActionTokens",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:DispatchPushNotificationsUseCase",
+   "to": "domain:buildPushMessage",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:DispatchPushNotificationsUseCase",
+   "to": "domain:notification-preferences",
+   "kind": "uses"
+  },
+  {
+   "from": "repo:DrizzleNotificationRepository",
+   "to": "port:INotificationRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzlePushSubscriptionRepository",
+   "to": "port:IPushSubscriptionRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzlePushOutboxRepository",
+   "to": "port:IPushOutboxRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "adapter:WebPushSender",
+   "to": "port:IPushSender",
+   "kind": "implements"
+  },
+  {
+   "from": "adapter:HmacPushActionTokens",
+   "to": "port:IPushActionTokens",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleNotificationRepository",
+   "to": "table:notifications",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzleNotificationRepository",
+   "to": "table:tasks",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzlePushOutboxRepository",
+   "to": "table:notifications",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzlePushOutboxRepository",
+   "to": "table:users",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzlePushSubscriptionRepository",
+   "to": "table:push_subscriptions",
+   "kind": "writes"
+  },
+  {
+   "from": "uc:OfferLeadToQueueUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "uc:ViewSharedProposalUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "domain:notifyLeadDistributors",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "web:FunnelChecklistTab",
+   "to": "web:useAnswerInstallmentPayment",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileLead",
+   "to": "web:useAnswerInstallmentPayment",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useAnswerInstallmentPayment",
+   "to": "web:leads-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useAnswerInstallmentPayment",
+   "to": "route:POST /leads/:id/installment-payment",
+   "kind": "http"
+  },
+  {
+   "from": "route:POST /leads/:id/installment-payment",
+   "to": "perm:LEAD_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /leads/:id/installment-payment",
+   "to": "uc:AnswerInstallmentPaymentUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "uc:AnswerInstallmentPaymentUseCase",
+   "to": "port:IPostSalePaymentRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:AnswerInstallmentPaymentUseCase",
+   "to": "uc:ToggleLeadChecklistItemUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:AnswerInstallmentPaymentUseCase",
+   "to": "uc:UpdateLeadUseCase",
+   "kind": "calls"
+  },
+  {
+   "from": "uc:AnswerInstallmentPaymentUseCase",
+   "to": "domain:resolveLeadScope",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:GetLeadChecklistUseCase",
+   "to": "port:IPostSalePaymentRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "worker:post-sale-payments",
+   "to": "uc:GeneratePostSalePaymentTasksUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "uc:GeneratePostSalePaymentTasksUseCase",
+   "to": "port:IPostSalePaymentRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "repo:DrizzlePostSalePaymentRepository",
+   "to": "port:IPostSalePaymentRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzlePostSalePaymentRepository",
+   "to": "table:tasks",
+   "kind": "writes"
+  },
+  {
+   "from": "repo:DrizzlePostSalePaymentRepository",
+   "to": "table:lead_adhesion_quotas",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzlePostSalePaymentRepository",
+   "to": "table:leads",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzlePostSalePaymentRepository",
+   "to": "table:funnels",
+   "kind": "reads"
+  },
+  {
+   "from": "repo:DrizzlePostSalePaymentRepository",
+   "to": "table:organizations",
+   "kind": "reads"
+  },
+  {
+   "from": "web:MobileLayout",
+   "to": "web:MobileLoginPage",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileLayout",
+   "to": "web:TabBar",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileLayout",
+   "to": "web:useAuth",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLayout",
+   "to": "web:web-push",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLayout",
+   "to": "web:pwa-branding",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLayout",
+   "to": "web:document-branding",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileLayout",
+   "to": "web:brand-theme",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TabBar",
+   "to": "web:useMobileProfile",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TabBar",
+   "to": "web:useNotificationsQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TabBar",
+   "to": "web:useChatUnread",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileProfile",
+   "to": "web:mobile-profile",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useMobileProfile",
+   "to": "web:useActiveOrganization",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileHomePage",
+   "to": "web:mobile-profile",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileProfilePage",
+   "to": "web:useSalesGoalsSummaryQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileProfilePage",
+   "to": "web:useUpdateMyPersonalGoal",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileProfilePage",
+   "to": "web:AvatarCropDialog",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileProfilePage",
+   "to": "web:PushCard",
+   "kind": "renders"
+  },
+  {
+   "from": "web:pwa-branding",
+   "to": "route:GET /pwa/manifest",
+   "kind": "http"
+  },
+  {
+   "from": "web:pwa-branding",
+   "to": "route:GET /pwa/icon/:org/:size",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /pwa/manifest",
+   "to": "lib:pwa-manifest",
+   "kind": "uses"
+  },
+  {
+   "from": "route:GET /pwa/manifest",
+   "to": "port:IOrganizationRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "route:GET /pwa/icon/:org/:size",
+   "to": "port:IOrganizationRepository",
+   "kind": "calls"
+  },
+  {
+   "from": "web:TarefasPage",
+   "to": "web:TaskModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:TarefasPage",
+   "to": "web:TaskFormModal",
+   "kind": "renders"
+  },
+  {
+   "from": "web:TarefasPage",
+   "to": "web:useTasksQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TarefasPage",
+   "to": "web:useClaimTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TaskFormModal",
+   "to": "web:useCreateTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TaskFormModal",
+   "to": "web:useUpdateTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileTasksPage",
+   "to": "web:TaskRow",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileTasksPage",
+   "to": "web:MobileTaskSheet",
+   "kind": "renders"
+  },
+  {
+   "from": "web:MobileTasksPage",
+   "to": "web:useTasksQuery",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TaskRow",
+   "to": "web:MobileTaskSheet",
+   "kind": "renders"
+  },
+  {
+   "from": "web:TaskRow",
+   "to": "web:useClaimTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:TaskRow",
+   "to": "web:useUpdateTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileTaskSheet",
+   "to": "web:mobile-task",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileTaskSheet",
+   "to": "web:useCreateTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:MobileTaskSheet",
+   "to": "web:useDeleteTask",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useTasksQuery",
+   "to": "web:tasks-api",
+   "kind": "calls"
+  },
+  {
+   "from": "web:useTasksQuery",
+   "to": "route:GET /tasks",
+   "kind": "http"
+  },
+  {
+   "from": "web:useCreateTask",
+   "to": "route:POST /tasks",
+   "kind": "http"
+  },
+  {
+   "from": "web:useUpdateTask",
+   "to": "route:PATCH /tasks/:id",
+   "kind": "http"
+  },
+  {
+   "from": "web:useClaimTask",
+   "to": "route:POST /tasks/:id/claim",
+   "kind": "http"
+  },
+  {
+   "from": "web:useDeleteTask",
+   "to": "route:DELETE /tasks/:id",
+   "kind": "http"
+  },
+  {
+   "from": "route:GET /tasks",
+   "to": "uc:ListTasksUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /tasks",
+   "to": "uc:CreateTaskUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:PATCH /tasks/:id",
+   "to": "uc:UpdateTaskUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:POST /tasks/:id/claim",
+   "to": "uc:ClaimTaskUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:DELETE /tasks/:id",
+   "to": "uc:DeleteTaskUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /tasks",
+   "to": "perm:TASK_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /tasks",
+   "to": "perm:TASK_CREATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /tasks",
+   "to": "perm:TASK_ASSIGN",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /tasks/:id",
+   "to": "perm:TASK_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:PATCH /tasks/:id",
+   "to": "perm:TASK_ASSIGN",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /tasks/:id/claim",
+   "to": "perm:TASK_UPDATE",
+   "kind": "requires"
+  },
+  {
+   "from": "route:DELETE /tasks/:id",
+   "to": "perm:TASK_DELETE",
+   "kind": "requires"
+  },
+  {
+   "from": "uc:ListTasksUseCase",
+   "to": "domain:resolveTaskScope",
+   "kind": "uses"
+  },
+  {
+   "from": "domain:resolveTaskScope",
+   "to": "domain:resolveLeadScope",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:ListTasksUseCase",
+   "to": "port:ITaskRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateTaskUseCase",
+   "to": "port:ITaskRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateTaskUseCase",
+   "to": "port:IMembershipRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:CreateTaskUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "uc:UpdateTaskUseCase",
+   "to": "port:ITaskRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:UpdateTaskUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "uc:ClaimTaskUseCase",
+   "to": "port:ITaskRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ClaimTaskUseCase",
+   "to": "domain:MemberSector",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:DeleteTaskUseCase",
+   "to": "port:ITaskRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "repo:DrizzleTaskRepository",
+   "to": "port:ITaskRepository",
+   "kind": "implements"
+  },
+  {
+   "from": "repo:DrizzleTaskRepository",
+   "to": "table:tasks",
+   "kind": "writes"
+  },
+  {
+   "from": "lib:main.ts",
+   "to": "worker:lead-offer-expiry",
+   "kind": "triggers"
+  },
+  {
+   "from": "lib:main.ts",
+   "to": "worker:post-sale-payments",
+   "kind": "triggers"
+  },
+  {
+   "from": "lib:main.ts",
+   "to": "worker:push-notifications",
+   "kind": "triggers"
+  },
+  {
+   "from": "worker:lead-offer-expiry",
+   "to": "uc:ProcessExpiredLeadOffersUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "worker:push-notifications",
+   "to": "uc:DispatchPushNotificationsUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "uc:ProcessExpiredLeadOffersUseCase",
+   "to": "port:ILeadQueueRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:ProcessExpiredLeadOffersUseCase",
+   "to": "port:INotificationRepository",
+   "kind": "emits"
+  },
+  {
+   "from": "worker:post-sale-payments",
+   "to": "table:tasks",
+   "kind": "writes"
+  }
+ ]
+}
