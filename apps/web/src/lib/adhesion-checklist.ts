@@ -33,7 +33,7 @@ export interface QuotaForm {
   installmentDueDay: string
   /** Comissão do vendedor nesta cota, como digitada ("1,5"). Vazio = não informada. */
   commissionPercent: string
-  /** Só leitura (vem da API): quando o Dono/Supervisor confirmou a comissão.
+  /** Só leitura (vem da API): quando o Dono ou o Supervisor confirmou a comissão.
    * Vazio = ainda não confirmada. Viaja com a cota se outra for removida. */
   commissionConfirmedAt: string
 }
@@ -270,8 +270,8 @@ export function percentToInput(value: number | null | undefined): string {
   return String(Math.round(value * 100) / 100).replace('.', ',')
 }
 
-/** O vendedor não altera o % de comissão já confirmada; Dono/Supervisor
- * (`commission.manage`) altera sempre. A API também barra (403). */
+/** O vendedor não altera o % de comissão já confirmada; o Dono e o Supervisor
+ * (`commission.manage`) alteram sempre. A API também barra (403). */
 export function isCommissionLocked(quota: QuotaForm, canManageCommissions: boolean): boolean {
   return !canManageCommissions && quota.commissionConfirmedAt !== ''
 }

@@ -564,7 +564,7 @@ export function AdhesionTab({
     )
   }
 
-  /** Comissão (%) da cota: o vendedor preenche, Dono/Supervisor confirmam.
+  /** Comissão (%) da cota: o vendedor preenche, o Dono ou o Supervisor confirma.
    * Confirmada, só eles alteram (a API também barra). */
   function renderCommissionInput(id: string, value: string) {
     const locked = isCommissionLocked(quota, canManageCommission)
@@ -577,12 +577,12 @@ export function AdhesionTab({
     const hint = invalid
       ? 'Informe um % maior que 0 e até 100.'
       : locked
-        ? 'Confirmada pelo Dono/Supervisor — só eles alteram.'
+        ? 'Já confirmada — só o Dono ou o Supervisor pode alterar.'
         : confirmed
           ? 'Já confirmada — alterar aqui atualiza a comissão.'
           : estimate !== null
             ? `Previsão: R$ ${formatBRL(estimate)}, sujeita à confirmação.`
-            : 'Você informa, o Dono/Supervisor confirma.'
+            : 'Você informa; o Dono ou o Supervisor confirma.'
     return (
       <>
         <div className={styles.percentWrap}>
