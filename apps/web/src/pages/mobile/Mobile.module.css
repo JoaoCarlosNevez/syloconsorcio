@@ -346,17 +346,20 @@
   color: #fff;
 }
 
-/* Ações positivas (Ganho, Pagou): verde. */
+/* Ações positivas (Ganho, Pagou): verde. Emerald-700 sólido: o branco em
+ * 14px precisa de 4,5:1 (WCAG AA) — o gradiente 500→600 dava 2,5–3,8:1. */
 .btnSuccess {
-  background: linear-gradient(135deg, var(--color-success), var(--color-success-text));
+  background: var(--color-success-dark);
   color: #fff;
-  box-shadow: 0 6px 16px -6px var(--color-success-text);
+  box-shadow: 0 6px 16px -6px var(--color-success-dark);
 }
 
+/* Destrutiva com contorno: texto red-800 (8:1) e borda red-500 (3,8:1, o
+ * mínimo de 3:1 pra borda de componente). */
 .btnDangerLine {
   background: var(--color-bg-card);
-  border: 1px solid var(--color-error-border);
-  color: var(--color-error);
+  border: 1px solid var(--color-error);
+  color: var(--color-error-text);
 }
 
 .btnIcon {
