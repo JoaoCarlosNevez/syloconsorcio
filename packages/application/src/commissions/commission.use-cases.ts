@@ -22,6 +22,7 @@ import type { MembershipContext } from '../auth/auth-context'
 import type {
   CommissionChanges,
   CommissionRecord,
+  CommissionSeller,
   CommissionStatus,
   ICommissionRepository,
   NewCommission,
@@ -70,6 +71,10 @@ export interface CommissionTotals {
 export interface CommissionList {
   items: CommissionView[]
   totals: CommissionTotals
+  /** Só na visão da equipe: os vendedores que o usuário pode filtrar — Dono
+   * (ou Supervisor sem time): membros ativos + quem já tem comissão na org;
+   * Supervisor com time: o time e ele mesmo. Não depende dos filtros. */
+  sellers?: CommissionSeller[]
 }
 
 /** Sem mês, a lista mostra as pagas destes últimos dias. */
@@ -264,7 +269,32 @@ function teamSellerIds(membership: MembershipContext, userId: string): string[] 
 }
 
 export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, CommissionList> {
-  constructor(private readonly repository: ICommissionRepository) {}
+  constructor(
+    private readonly repository: ICommissionRepository,
+    /** Pra lista de vendedores da visão da equipe. */
+    private readonly membershipRepository: IMembershipRepository | null = null,
+  ) {}
+
+  /** Vendedores que o gestor pode filtrar, por nome. */
+  private async visibleSellers(
+    membership: MembershipContext,
+    userId: string,
+  ): Promise<CommissionSeller[]> {
+    const [members, withCommission] = await Promise.all([
+      this.membershipRepository?.findActiveByOrganizationId(membership.organizationId) ?? [],
+      this.repository.listSellers(membership.organizationId),
+    ])
+    const byId = new Map<string, string>()
+    for (const seller of withCommission) byId.set(seller.id, seller.name)
+    for (const member of members) {
+      if (member.status === 'ACTIVE') byId.set(member.userId, member.name ?? member.email)
+    }
+    const visible = teamSellerIds(membership, userId)
+    return [...byId]
+      .filter(([id]) => !visible || visible.includes(id))
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  }
 
   async execute(input: ListCommissionsInput): Promise<CommissionList> {
     const now = input.now ?? new Date()
@@ -282,7 +312,11 @@ export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, Com
       const visible = teamSellerIds(input.membership, input.userId)
       if (input.sellerUserId) {
         if (visible && !visible.includes(input.sellerUserId)) {
-          return { items: [], totals: summarizeCommissions([], now) }
+          return {
+            items: [],
+            totals: summarizeCommissions([], now),
+            sellers: await this.visibleSellers(input.membership, input.userId),
+          }
         }
         sellerUserIds = [input.sellerUserId]
       } else {
@@ -302,7 +336,11 @@ export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, Com
         : new Date(now.getTime() - RECENT_PAID_DAYS * 24 * 60 * 60 * 1000),
     })
     const items = records.map(toCommissionView)
-    return { items, totals: summarizeCommissions(items, now) }
+    const list: CommissionList = { items, totals: summarizeCommissions(items, now) }
+    if (input.scope === 'team') {
+      list.sellers = await this.visibleSellers(input.membership, input.userId)
+    }
+    return list
   }
 }
 

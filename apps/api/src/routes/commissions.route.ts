@@ -6,7 +6,9 @@
 //                           sem mês: as não pagas + as pagas dos últimos 60 dias.
 // GET   /commissions      — da organização (commission.manage: Dono e
 //                           Supervisor; Supervisor com time vê o time).
-//                           ?month, ?sellerUserId, ?status.
+//                           ?month, ?sellerUserId, ?status. Traz também
+//                           `sellers` ({ id, name }[]): quem o gestor pode
+//                           filtrar, independente dos filtros.
 // PATCH /commissions/:id  — { percent?, expectedPayDate?, status? }
 //                           (commission.manage). PAID grava paidAt; sair de
 //                           PAID limpa. Mudar o % também grava na ficha.
@@ -81,7 +83,12 @@ function serializeItem(item: CommissionView) {
 }
 
 function serializeList(list: CommissionList) {
-  return { items: list.items.map(serializeItem), totals: list.totals }
+  return {
+    items: list.items.map(serializeItem),
+    totals: list.totals,
+    // Só na visão da equipe (GET /commissions).
+    ...(list.sellers ? { sellers: list.sellers } : {}),
+  }
 }
 
 function handleDomainError(reply: FastifyReply, error: unknown) {
@@ -108,7 +115,10 @@ export const commissionsRoute: FastifyPluginAsync<CommissionsRouteOptions> = asy
     options.userRepository,
     options.organizationRepository,
   )
-  const listCommissions = new ListCommissionsUseCase(options.commissionRepository)
+  const listCommissions = new ListCommissionsUseCase(
+    options.commissionRepository,
+    options.membershipRepository,
+  )
   const updateCommission = new UpdateCommissionUseCase(options.commissionRepository)
 
   // ── GET /commissions/mine ─────────────────────────────────────────────────

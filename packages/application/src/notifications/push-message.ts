@@ -115,7 +115,12 @@ function target(push: PendingPush): string {
     return conversationId ? `/m/chat/${encodeURIComponent(conversationId)}${org}` : `/m/chat${org}`
   }
   if (push.type.startsWith('task.')) return `/m/tarefas${org}`
-  if (push.type === 'commission.due') return `/m/comissoes${org}`
+  if (push.type === 'commission.due') {
+    // Dono/Supervisor abrem direto na visão da equipe.
+    return push.metadata.audience === 'team'
+      ? `/m/comissoes${org}&visao=equipe`
+      : `/m/comissoes${org}`
+  }
   return `/m/avisos${org}`
 }
 

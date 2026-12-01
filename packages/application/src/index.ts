@@ -511,6 +511,7 @@ export type {
   CommissionChanges,
   CommissionFilter,
   CommissionRecord,
+  CommissionSeller,
   CommissionStatus,
   ICommissionRepository,
   NewCommission,

@@ -447,6 +447,7 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
       deleteUnpaid: async () => 0,
       list: async () => [],
       listUnpaidDueBy: async () => [],
+      listSellers: async () => [],
       setQuotaPercent: async () => {},
     },
     leadChecklistRepository: deps?.leadChecklistRepository ?? {

@@ -110,6 +110,7 @@ function buildCommissionRepository(): ICommissionRepository {
     deleteUnpaid: vi.fn().mockResolvedValue(0),
     list: vi.fn().mockResolvedValue([RECORD]),
     listUnpaidDueBy: vi.fn().mockResolvedValue([]),
+    listSellers: vi.fn().mockResolvedValue([{ id: IDENTITY.id, name: 'Vendedora' }]),
     setQuotaPercent: vi.fn(),
   }
 }
@@ -156,6 +157,7 @@ describe('commissionsRoute', () => {
       confirmedAt: null,
       paidAt: null,
     })
+    expect(body.sellers).toBeUndefined()
     expect(Object.keys(body.totals).sort()).toEqual([
       'confirmedCents',
       'estimatedCents',
@@ -197,6 +199,7 @@ describe('commissionsRoute', () => {
     expect(commissionRepository.list).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'CONFIRMED' }),
     )
+    expect(response.json().sellers).toEqual([{ id: IDENTITY.id, name: 'Vendedora' }])
   })
 
   it('PATCH /commissions/:id marks as paid', async () => {

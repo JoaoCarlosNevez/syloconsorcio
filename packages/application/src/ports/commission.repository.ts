@@ -31,6 +31,11 @@ export interface CommissionRecord {
   paidAt: Date | null
 }
 
+export interface CommissionSeller {
+  id: string
+  name: string
+}
+
 export interface NewCommission {
   organizationId: string
   leadId: string
@@ -93,6 +98,9 @@ export interface ICommissionRepository {
   /** Não pagas com previsão até a data (inclusive), de todas as organizações
    * — base do aviso de sexta. */
   listUnpaidDueBy(payDate: string): Promise<CommissionRecord[]>
+
+  /** Quem já tem comissão na organização (inclusive quem saiu dela). */
+  listSellers(organizationId: string): Promise<CommissionSeller[]>
 
   /** Grava o % na cota da ficha do lead (se a cota existir). */
   setQuotaPercent(leadId: string, quotaPosition: number, percent: number | null): Promise<void>

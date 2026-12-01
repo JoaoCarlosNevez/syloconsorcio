@@ -8,6 +8,7 @@ import type {
   CommissionChanges,
   CommissionFilter,
   CommissionRecord,
+  CommissionSeller,
   CommissionStatus,
   ICommissionRepository,
   NewCommission,
@@ -168,6 +169,15 @@ export class DrizzleCommissionRepository implements ICommissionRepository {
     return this.select(
       and(ne(commissions.status, 'PAID'), lte(commissions.expectedPayDate, payDate)),
     )
+  }
+
+  async listSellers(organizationId: string): Promise<CommissionSeller[]> {
+    const rows = await this.db
+      .selectDistinct({ id: users.id, name: users.name, email: users.email })
+      .from(commissions)
+      .innerJoin(users, eq(users.id, commissions.sellerUserId))
+      .where(eq(commissions.organizationId, organizationId))
+    return rows.map((row) => ({ id: row.id, name: row.name ?? row.email }))
   }
 
   async setQuotaPercent(

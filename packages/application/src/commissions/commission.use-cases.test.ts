@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MembershipContext } from '../auth/auth-context'
 import { SaveLeadAdhesionUseCase } from '../leads/lead-adhesion.use-cases'
 import { UpdateLeadUseCase } from '../leads/update-lead.use-case'
+import { buildPushMessage } from '../notifications/push-message'
 import type {
   CommissionChanges,
   CommissionFilter,
@@ -170,6 +171,13 @@ function fakeRepository(initial: CommissionRecord[] = []) {
           (!filter.status || row.status === filter.status),
       ),
     ),
+    listSellers: async (organizationId) => [
+      ...new Map(
+        rows
+          .filter((row) => row.organizationId === organizationId)
+          .map((row) => [row.sellerUserId, { id: row.sellerUserId, name: row.sellerName }]),
+      ).values(),
+    ],
     listUnpaidDueBy: async (payDate) =>
       rows.filter((row) => row.status !== 'PAID' && row.expectedPayDate <= payDate),
     setQuotaPercent: async (leadId, position, percent) => {
@@ -457,6 +465,49 @@ describe('ListCommissionsUseCase', () => {
       sellerUserId: 'other-seller',
     })
     expect(outside.items).toEqual([])
+  })
+
+  it('the team view lists the sellers the user can filter, regardless of filters', async () => {
+    const repository = fakeRepository([
+      commission({ id: 'a', sellerUserId: SELLER_ID, sellerName: 'Bruna' }),
+      // Já saiu da organização, mas tem comissão.
+      commission({ id: 'b', sellerUserId: 'gone', sellerName: 'Ana' }),
+    ])
+    const membershipRepository = {
+      findActiveByOrganizationId: vi.fn().mockResolvedValue([
+        { userId: SELLER_ID, name: 'Bruna', email: 'b@x.com', status: 'ACTIVE' },
+        { userId: 'new-seller', name: null, email: 'carla@x.com', status: 'ACTIVE' },
+        { userId: MANAGER_ID, name: 'Davi', email: 'd@x.com', status: 'ACTIVE' },
+      ]),
+    } as unknown as IMembershipRepository
+    const useCase = new ListCommissionsUseCase(repository, membershipRepository)
+
+    const owner = await useCase.execute({
+      userId: MANAGER_ID,
+      membership: MANAGER,
+      scope: 'team',
+      status: 'PAID',
+    })
+    expect(owner.items).toEqual([])
+    expect(owner.sellers).toEqual([
+      { id: 'gone', name: 'Ana' },
+      { id: SELLER_ID, name: 'Bruna' },
+      { id: 'new-seller', name: 'carla@x.com' },
+      { id: MANAGER_ID, name: 'Davi' },
+    ])
+
+    const supervisor = await useCase.execute({
+      userId: MANAGER_ID,
+      membership: { ...MANAGER, teamUserIds: [SELLER_ID] },
+      scope: 'team',
+    })
+    expect(supervisor.sellers).toEqual([
+      { id: SELLER_ID, name: 'Bruna' },
+      { id: MANAGER_ID, name: 'Davi' },
+    ])
+
+    const mine = await useCase.execute({ userId: SELLER_ID, membership: SELLER, scope: 'mine' })
+    expect(mine.sellers).toBeUndefined()
   })
 
   it('rejects an invalid month', async () => {
@@ -804,5 +855,27 @@ describe('SaveLeadAdhesionUseCase → comissões', () => {
     })
     expect(repository.rows[0]?.percent).toBe(2)
     expect(saved?.quotas[0]).toMatchObject({ commissionPercent: 2, commissionConfirmedAt: null })
+  })
+})
+
+describe('push of the Friday notice', () => {
+  function pending(audience: 'seller' | 'team') {
+    return {
+      id: 'n-1',
+      userId: SELLER_ID,
+      organizationId: ORG_ID,
+      type: 'commission.due' as const,
+      title: 'Comissões a pagar hoje: R$ 10,00 de 1 vendedor',
+      metadata: { audience, totalCents: 1000, count: 1, payDate: '2026-11-27' },
+      taskId: null,
+      actorName: null,
+      createdAt: new Date('2026-11-27T11:00:00Z'),
+      preferences: null,
+    }
+  }
+
+  it('opens the team view for owner/supervisor and the own view for the seller', () => {
+    expect(buildPushMessage(pending('team')).url).toBe(`/m/comissoes?org=${ORG_ID}&visao=equipe`)
+    expect(buildPushMessage(pending('seller')).url).toBe(`/m/comissoes?org=${ORG_ID}`)
   })
 })
