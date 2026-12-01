@@ -1,14 +1,14 @@
 // Comissões no celular (/m/comissoes): quanto deve cair na próxima sexta, os
 // totais e cada comissão por cota, com o status (prevista, confirmada, paga).
-// Dono/Supervisor alternam pra equipe toda: filtram por vendedor e status,
+// O Dono e o Supervisor alternam pra equipe: filtram por vendedor e status,
 // acertam o %, a data, confirmam e marcam como paga. É tudo previsão — o
-// pagamento costuma sair na sexta seguinte ao Ganho, mas quem confirma é a
-// gestão.
+// pagamento costuma sair na sexta seguinte ao Ganho, mas quem confirma é o
+// Dono ou o Supervisor.
 
 import { Skeleton } from '@sylocrm/ui'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { type CommissionView, useMobileCommissions } from '../../hooks/useMobileCommissions'
+import { useMobileCommissions } from '../../hooks/useMobileCommissions'
 import { formatPercentInput, parsePercent, percentToInput } from '../../lib/adhesion-checklist'
 import {
   COMMISSION_STATUS_LABELS,
@@ -19,6 +19,7 @@ import {
 import { formatMoney } from '../../lib/mobile'
 import {
   type CommissionPeriod,
+  type CommissionView,
   commissionAmount,
   commissionDetail,
   groupCommissions,
@@ -249,8 +250,8 @@ export function MobileCommissionsPage() {
             </p>
             <strong className={styles.forecastValue}>{formatMoney(totals.nextPayDateCents)}</strong>
             <p className={styles.note}>
-              Valor estimado, sujeito à confirmação do Dono/Supervisor. O pagamento costuma sair na
-              sexta seguinte ao Ganho.
+              Valor estimado, sujeito à confirmação do Dono ou do Supervisor. O pagamento costuma
+              sair na sexta seguinte ao Ganho.
             </p>
           </section>
 
@@ -391,7 +392,7 @@ export function MobileCommissionsPage() {
       {!c.canManage && (
         <p className={styles.note}>
           O % de cada cota é preenchido na ficha de adesão. Depois que o Dono ou o Supervisor
-          confirmar, só a gestão muda.
+          confirmar, só eles mudam.
         </p>
       )}
 

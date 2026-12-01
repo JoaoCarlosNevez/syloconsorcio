@@ -1,15 +1,22 @@
 // useMobileCommissions — aba Comissões do celular (/m/comissoes). Todo mundo
-// vê as próprias; Dono/Supervisor (commission.manage) também a equipe, com
+// vê as próprias; o Dono e o Supervisor (commission.manage) também a equipe, com
 // filtro por vendedor e status, e confirmam o % / marcam como paga.
 // Os valores são previsão: o pagamento costuma sair na sexta seguinte ao Ganho.
 
 import { useCallback, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   type CommissionStatus,
   type UpdateCommissionPayload,
   canManageCommissions,
 } from '../lib/commissions-api'
-import { type CommissionPeriod, monthKey, periodMonth } from '../lib/mobile-commissions'
+import {
+  type CommissionPeriod,
+  type CommissionView,
+  monthKey,
+  periodMonth,
+  resolveCommissionView,
+} from '../lib/mobile-commissions'
 import {
   useMyCommissionsQuery,
   useTeamCommissionsQuery,
@@ -18,12 +25,14 @@ import {
 import { useActiveOrganization } from './useOrganization'
 import { useTeamMembersQuery } from './useTeam'
 
-export type CommissionView = 'minhas' | 'equipe'
-
 export function useMobileCommissions() {
   const { organizationId, membership } = useActiveOrganization()
   const canManage = canManageCommissions(membership)
-  const [view, setView] = useState<CommissionView>('minhas')
+  const [params] = useSearchParams()
+  const [chosenView, setView] = useState<CommissionView | null>(null)
+  // Sem escolha ainda, segue o link (?visao=equipe do push de sexta) — e
+  // espera a membership carregar pra saber se pode ver a equipe.
+  const view = resolveCommissionView(chosenView, params.get('visao'), canManage)
   const [period, setPeriod] = useState<CommissionPeriod>('aberto')
   const [sellerUserId, setSellerUserId] = useState('')
   const [status, setStatus] = useState<CommissionStatus | ''>('')
@@ -31,7 +40,7 @@ export function useMobileCommissions() {
   const now = new Date()
   const month = periodMonth(period, now)
   const currentMonth = monthKey(now)
-  const showTeam = canManage && view === 'equipe'
+  const showTeam = view === 'equipe'
 
   const mine = useMyCommissionsQuery(organizationId, month)
   const mineThisMonth = useMyCommissionsQuery(organizationId, currentMonth)

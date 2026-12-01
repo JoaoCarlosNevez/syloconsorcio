@@ -257,7 +257,7 @@ export function MobileAdhesionPage() {
     }
   }
 
-  /** "1,5% · ≈ R$ 3.000 (previsão)" — a comissão é estimada até a gestão
+  /** "1,5% · ≈ R$ 3.000 (previsão)" — a comissão é estimada até o Dono ou o Supervisor
    * confirmar. */
   function commissionSummary(percentText: string, index: number, locked: boolean): string {
     if (!percentText) return 'Opcional — o % que você recebe por esta cota'

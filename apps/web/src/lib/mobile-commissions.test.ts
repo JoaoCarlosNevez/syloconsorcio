@@ -11,6 +11,7 @@ import {
   periodMonth,
   previousMonthKey,
   quotaCreditCents,
+  resolveCommissionView,
 } from './mobile-commissions'
 
 function item(overrides: Partial<CommissionItem>): CommissionItem {
@@ -55,6 +56,19 @@ describe('months', () => {
     expect(periodMonth('aberto', now)).toBeUndefined()
     expect(periodMonth('mes', now)).toBe('2026-11')
     expect(periodMonth('mesPassado', now)).toBe('2026-10')
+  })
+})
+
+describe('resolveCommissionView', () => {
+  it('opens the team view from the Friday push link only for managers', () => {
+    expect(resolveCommissionView(null, 'equipe', true)).toBe('equipe')
+    expect(resolveCommissionView(null, null, true)).toBe('minhas')
+    expect(resolveCommissionView(null, 'equipe', false)).toBe('minhas')
+  })
+
+  it('keeps what the user picked over the link', () => {
+    expect(resolveCommissionView('minhas', 'equipe', true)).toBe('minhas')
+    expect(resolveCommissionView('equipe', null, false)).toBe('minhas')
   })
 })
 

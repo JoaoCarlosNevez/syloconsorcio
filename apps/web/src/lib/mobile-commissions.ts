@@ -1,11 +1,25 @@
 // Comissões no celular (/m/comissoes): o período escolhido nas fichas,
 // o agrupamento por sexta prevista e os textos de cada linha. Tudo aqui é
-// previsão — quem confirma é o Dono/Supervisor (ver lib/commissions-api.ts).
+// previsão — quem confirma é o Dono ou o Supervisor (ver lib/commissions-api.ts).
 
 import type { CommissionItem, CommissionStatus } from './commissions-api'
 import { formatMoney } from './mobile'
 
 const TIME_ZONE = 'America/Sao_Paulo'
+
+export type CommissionView = 'minhas' | 'equipe'
+
+/** Visão da aba: a escolhida na tela; sem escolha, a do link (o push de sexta
+ * do Dono e do Supervisor abre com ?visao=equipe). Equipe só pra quem tem
+ * commission.manage. */
+export function resolveCommissionView(
+  chosen: CommissionView | null,
+  linkParam: string | null,
+  canManage: boolean,
+): CommissionView {
+  if (!canManage) return 'minhas'
+  return chosen ?? (linkParam === 'equipe' ? 'equipe' : 'minhas')
+}
 
 /** Período da lista: "em aberto" (não pagas + pagas recentes) ou um mês. */
 export type CommissionPeriod = 'aberto' | 'mes' | 'mesPassado'
@@ -100,7 +114,7 @@ export function commissionAmount(item: Pick<CommissionItem, 'amountCents'>): str
   return item.amountCents === null ? 'Falta o %' : formatMoney(item.amountCents)
 }
 
-/** Próximo passo do Dono/Supervisor pra cada status. */
+/** Próximo passo do Dono ou do Supervisor pra cada status. */
 export function nextStatusActions(
   status: CommissionStatus,
 ): { status: CommissionStatus; label: string; done: string; primary: boolean }[] {
