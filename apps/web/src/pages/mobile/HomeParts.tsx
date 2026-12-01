@@ -1,14 +1,18 @@
 // Peças do início do celular, usadas por todos os perfis: o cabeçalho com
-// saudação e foto, os leads da fila esperando aceite e os cartões de número.
+// saudação e foto, os leads da fila esperando aceite, as tarefas do dia e os
+// cartões de número.
 
+import { Skeleton } from '@sylocrm/ui'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useMyLeadOffersQuery } from '../../hooks/useLeadQueue'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { formatCountdown } from '../../lib/lead-queue-api'
-import { formatMoney } from '../../lib/mobile'
+import { formatMoney, groupTasks } from '../../lib/mobile'
+import type { Task } from '../../lib/tasks-api'
 import styles from './Mobile.module.css'
+import { TaskRow } from './TaskRow'
 import { BoltIcon } from './icons'
 
 function greeting(date: Date): string {
@@ -126,5 +130,69 @@ export function GoalBar({ percent }: { percent: number | null }) {
     <div className={styles.goalTrack}>
       <div className={styles.goalFill} style={{ width: `${width}%` }} />
     </div>
+  )
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`
+}
+
+/** Tarefas do dia no início: as atrasadas numa seção própria (só quando
+ * houver) e as de hoje embaixo — pra "Hoje" não mostrar data de semanas atrás. */
+export function TodayTasks({
+  tasks,
+  isLoading,
+  now,
+  emptyText,
+}: {
+  tasks: Task[]
+  isLoading: boolean
+  now: Date
+  emptyText: string
+}) {
+  const groups = groupTasks(tasks, now)
+  if (isLoading) {
+    return (
+      <section>
+        <h2 className={styles.sectionTitle}>Hoje</h2>
+        <div className={`${styles.card} ${styles.list}`}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={styles.row}>
+              <Skeleton width="100%" height={36} />
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+  return (
+    <>
+      {groups.atrasadas.length > 0 && (
+        <section>
+          <h2 className={styles.sectionTitle}>
+            Atrasadas <small>{plural(groups.atrasadas.length, 'tarefa', 'tarefas')}</small>
+          </h2>
+          <div className={`${styles.card} ${styles.list}`}>
+            {groups.atrasadas.map((task) => (
+              <TaskRow key={task.id} task={task} now={now} />
+            ))}
+          </div>
+        </section>
+      )}
+      <section>
+        <h2 className={styles.sectionTitle}>
+          Hoje <small>{plural(groups.hoje.length, 'pendente', 'pendentes')}</small>
+        </h2>
+        <div className={`${styles.card} ${styles.list}`}>
+          {groups.hoje.length === 0 ? (
+            <p className={styles.empty}>
+              {groups.atrasadas.length > 0 ? 'Nada marcado pra hoje.' : emptyText}
+            </p>
+          ) : (
+            groups.hoje.map((task) => <TaskRow key={task.id} task={task} now={now} />)
+          )}
+        </div>
+      </section>
+    </>
   )
 }

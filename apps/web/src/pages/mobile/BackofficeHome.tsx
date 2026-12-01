@@ -10,13 +10,11 @@ import { useActiveOrganization } from '../../hooks/useOrganization'
 import { useTasksQuery } from '../../hooks/useTasks'
 import { useTeamMembersQuery } from '../../hooks/useTeam'
 import type { Funnel } from '../../lib/funnels-api'
-import { groupTasks } from '../../lib/mobile'
 import { daysSince } from '../../lib/mobile-profile'
-import { HomeHeader } from './HomeParts'
+import { HomeHeader, TodayTasks } from './HomeParts'
 import styles from './Mobile.module.css'
 import { useNow } from './MobileUi'
 import { PushCard } from './PushCard'
-import { TaskRow } from './TaskRow'
 
 /** Card parado há mais que isto no ADM pede atenção (mesma régua do painel). */
 const ADM_STALE_DAYS = 2
@@ -65,8 +63,6 @@ export function BackofficeHome() {
     .filter((lead) => daysSince(lead.stageChangedAt, today) > ADM_STALE_DAYS)
     .sort((a, b) => a.stageChangedAt.localeCompare(b.stageChangedAt))
     .slice(0, 8)
-  const groups = groupTasks(tasks.data?.items ?? [], today)
-  const todayTasks = [...groups.atrasadas, ...groups.hoje]
 
   return (
     <main className={styles.content}>
@@ -115,22 +111,12 @@ export function BackofficeHome() {
         </>
       )}
 
-      <section>
-        <h2 className={styles.sectionTitle}>
-          Tarefas de hoje <small>{todayTasks.length}</small>
-        </h2>
-        <div className={`${styles.card} ${styles.list}`}>
-          {tasks.isLoading ? (
-            <div className={styles.row}>
-              <Skeleton width="100%" height={36} />
-            </div>
-          ) : todayTasks.length === 0 ? (
-            <p className={styles.empty}>Nenhuma tarefa pra hoje.</p>
-          ) : (
-            todayTasks.map((task) => <TaskRow key={task.id} task={task} now={today} />)
-          )}
-        </div>
-      </section>
+      <TodayTasks
+        tasks={tasks.data?.items ?? []}
+        isLoading={tasks.isLoading}
+        now={today}
+        emptyText="Nenhuma tarefa pra hoje."
+      />
     </main>
   )
 }
