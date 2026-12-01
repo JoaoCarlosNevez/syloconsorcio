@@ -11,9 +11,13 @@ import {
   adhesionProgress,
   buildAdhesionForm,
   leadChanges,
+  parsePercent,
 } from '../lib/adhesion-checklist'
+import { canManageCommissions } from '../lib/commissions-api'
 import { toCardData } from '../lib/lead-adapters'
 import type { AdhesionDocumentKind } from '../lib/leads-api'
+import { parseMoneyToCents } from '../lib/mobile'
+import { estimateCommissionCents, quotaCreditCents } from '../lib/mobile-commissions'
 import { useFunnelsQuery } from './useFunnels'
 import {
   useAdhesionDocumentsQuery,
@@ -81,6 +85,21 @@ export function useMobileAdhesion(leadId: string) {
     [card, updateLead, saveAdhesion],
   )
 
+  /** Comissão estimada da cota com o % digitado (previsão, não certeza). */
+  const commissionEstimate = useCallback(
+    (index: number, percentText: string): number | null => {
+      const quota = form?.quotas[index]
+      if (!form || !quota) return null
+      const credit = quotaCreditCents(
+        parseMoneyToCents(quota.assetValue),
+        lead.data?.valueCents ?? null,
+        form.quotas.length,
+      )
+      return estimateCommissionCents(parsePercent(percentText), credit)
+    },
+    [form, lead.data],
+  )
+
   const uploadDocument = useCallback(
     (kind: AdhesionDocumentKind, file: File) => upload.mutateAsync({ kind, file }),
     [upload],
@@ -98,6 +117,8 @@ export function useMobileAdhesion(leadId: string) {
     memberName,
     organizationName: membership?.organizationName ?? '',
     save,
+    canManageCommissions: canManageCommissions(membership),
+    commissionEstimate,
     isSaving: saveAdhesion.isPending || updateLead.isPending,
     uploadDocument,
     uploadingKind: upload.isPending ? (upload.variables?.kind ?? null) : null,

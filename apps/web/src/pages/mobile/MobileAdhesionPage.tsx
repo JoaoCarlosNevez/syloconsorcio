@@ -20,19 +20,23 @@ import {
   QUOTA_ITEMS,
   type QuotaForm,
   adhesionText,
+  formatPercentInput,
   formatZipCode,
+  isCommissionLocked,
   isFilled,
   isQuotaFilled,
   needsSpouse,
+  parsePercent,
   withQuotaAdded,
   withQuotaRemoved,
 } from '../../lib/adhesion-checklist'
 import { formatMoneyInput, formatPhoneBR } from '../../lib/lead-adapters'
 import type { AdhesionDocumentKind } from '../../lib/leads-api'
+import { formatMoney } from '../../lib/mobile'
 import { lookupZipCode } from '../../lib/zip-code'
 import styles from './Mobile.module.css'
 import { BackBar, Sheet, useToast } from './MobileUi'
-import { CameraIcon, ClipboardIcon, FileIcon, PlusIcon, TickIcon } from './icons'
+import { CameraIcon, ClipboardIcon, FileIcon, LockIcon, PlusIcon, TickIcon } from './icons'
 
 const FILE_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif'
 const MAX_BYTES = 10 * 1024 * 1024
@@ -71,6 +75,7 @@ const PLACEHOLDER: Partial<Record<string, string>> = {
   quotaNumber: 'Ex: 0123',
   prepaidInstallments: 'Quantidade',
   installmentDueDay: 'Ex: 10 (todo dia 10)',
+  commissionPercent: 'Ex: 1,5',
 }
 
 type Target =
@@ -84,6 +89,7 @@ function formatValue(key: string, raw: string): string {
   if (MONEY_KEYS.has(key)) return formatMoneyInput(raw)
   if (PHONE_KEYS.has(key)) return formatPhoneBR(raw)
   if (key === 'zipCode') return formatZipCode(raw)
+  if (key === 'commissionPercent') return formatPercentInput(raw)
   if (key === 'prepaidInstallments') return raw.replace(/\D/g, '').slice(0, 3)
   if (key === 'installmentDueDay') {
     const digits = raw.replace(/\D/g, '').slice(0, 2)
@@ -93,7 +99,7 @@ function formatValue(key: string, raw: string): string {
 }
 
 function inputModeFor(key: string): 'decimal' | 'tel' | 'numeric' | 'email' | 'text' {
-  if (MONEY_KEYS.has(key)) return 'decimal'
+  if (MONEY_KEYS.has(key) || key === 'commissionPercent') return 'decimal'
   if (PHONE_KEYS.has(key)) return 'tel'
   if (NUMBER_KEYS.has(key)) return 'numeric'
   if (key === 'email') return 'email'
@@ -190,6 +196,10 @@ export function MobileAdhesionPage() {
       }
     } else {
       const { index, key } = target
+      if (key === 'commissionPercent' && value && parsePercent(value) === null) {
+        toast.show('Comissão: informe um % maior que 0 e até 100.')
+        return
+      }
       next = {
         ...form,
         quotas: form.quotas.map((q, i) => (i === index ? { ...q, [key]: value } : q)),
@@ -247,6 +257,15 @@ export function MobileAdhesionPage() {
     }
   }
 
+  /** "1,5% · ≈ R$ 3.000 (previsão)" — a comissão é estimada até a gestão
+   * confirmar. */
+  function commissionSummary(percentText: string, index: number, locked: boolean): string {
+    if (!percentText) return 'Opcional — o % que você recebe por esta cota'
+    const cents = a.commissionEstimate(index, percentText)
+    const value = cents === null ? '' : ` · ≈ ${formatMoney(cents)} (previsão)`
+    return `${percentText}%${value}${locked ? ' · confirmada' : ''}`
+  }
+
   function fieldRow(key: AdhesionFieldKey, label: string, required: boolean) {
     if (!form) return null
     const done = isFilled(form, key)
@@ -278,6 +297,11 @@ export function MobileAdhesionPage() {
       : editingKey === 'paymentMethod'
         ? PAYMENT_METHOD_OPTIONS
         : null
+
+  const draftCommissionCents =
+    target?.kind === 'quota' && target.key === 'commissionPercent'
+      ? a.commissionEstimate(target.index, draft)
+      : null
 
   const docTarget = target?.kind === 'doc' ? target : null
   const docDefinition = docTarget
@@ -376,13 +400,17 @@ export function MobileAdhesionPage() {
           <div className={`${styles.card} ${styles.list}`}>
             {QUOTA_ITEMS.map((item) => {
               const done = isQuotaFilled(quota, item.key)
+              const isCommission = item.key === 'commissionPercent'
+              const locked = isCommission && isCommissionLocked(quota, a.canManageCommissions)
               return (
                 <button
                   key={item.key}
                   type="button"
                   className={styles.row}
                   onClick={() =>
-                    openField({ kind: 'quota', index, key: item.key, label: item.label })
+                    locked
+                      ? toast.show('Comissão confirmada — só o Dono ou o Supervisor altera o %.')
+                      : openField({ kind: 'quota', index, key: item.key, label: item.label })
                   }
                 >
                   <CheckMark done={done} required={item.required} />
@@ -391,9 +419,16 @@ export function MobileAdhesionPage() {
                     <span
                       className={`${styles.rowSub} ${!done && item.required ? styles.rowMissing : ''}`}
                     >
-                      {done ? quota[item.key] : item.required ? 'Falta preencher' : 'Opcional'}
+                      {isCommission
+                        ? commissionSummary(quota.commissionPercent, index, locked)
+                        : done
+                          ? quota[item.key]
+                          : item.required
+                            ? 'Falta preencher'
+                            : 'Opcional'}
                     </span>
                   </span>
+                  {locked && <LockIcon />}
                 </button>
               )
             })}
@@ -523,6 +558,15 @@ export function MobileAdhesionPage() {
                     <option key={item.id} value={item.name} />
                   ))}
                 </datalist>
+              )}
+              {target.kind === 'quota' && target.key === 'commissionPercent' && (
+                <p className={styles.note}>
+                  {draftCommissionCents === null
+                    ? 'Sobre o crédito desta cota.'
+                    : `Comissão estimada: ${formatMoney(draftCommissionCents)}.`}{' '}
+                  É uma previsão: o Dono ou o Supervisor confirma, e o pagamento costuma sair na
+                  sexta seguinte ao Ganho.
+                </p>
               )}
               {target.kind === 'field' && target.key === 'zipCode' && !form.address.trim() && (
                 <p className={styles.note}>O endereço é preenchido pelo CEP.</p>
