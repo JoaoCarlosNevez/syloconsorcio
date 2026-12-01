@@ -127,6 +127,25 @@ function ChatIcon() {
     </svg>
   )
 }
+function ComissoesIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 12h.01M18 12h.01" />
+    </svg>
+  )
+}
 function RankingIcon() {
   return (
     <svg
@@ -297,6 +316,8 @@ const NAV_ITEMS = [
   { label: 'Pós-venda', path: '/app/pos-venda', icon: PosVendaIcon, permission: 'lead.read' },
   { label: 'Tarefas', path: '/app/tarefas', icon: TarefasIcon, permission: 'task.read' },
   { label: 'Chat', path: '/app/chat', icon: ChatIcon, permission: 'task.read' },
+  // Comissões de cada um (Dono/Supervisor também veem a equipe na própria tela).
+  { label: 'Minhas comissões', path: '/app/comissoes', icon: ComissoesIcon },
   // Ranking/corrida aberto a qualquer papel (a API não restringe por papel).
   { label: 'Ranking', path: '/app/ranking', icon: RankingIcon },
   { label: 'Configurações', path: '/app/config', icon: ConfigIcon },
