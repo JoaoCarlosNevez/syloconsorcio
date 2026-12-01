@@ -10,6 +10,7 @@ import type { CardData } from '../data/kanban-mock'
 import { centsToMoneyInput, formatBRL, parseValueToCents } from './lead-adapters'
 import type {
   AdhesionDocumentKind,
+  AdhesionQuota,
   AdhesionQuotaFields,
   LeadAdhesion,
   LeadAdhesionFields,
@@ -30,6 +31,11 @@ export interface QuotaForm {
   prepaidInstallments: string
   paymentMethod: string
   installmentDueDay: string
+  /** Comissão do vendedor nesta cota, como digitada ("1,5"). Vazio = não informada. */
+  commissionPercent: string
+  /** Só leitura (vem da API): quando o Dono/Supervisor confirmou a comissão.
+   * Vazio = ainda não confirmada. Viaja com a cota se outra for removida. */
+  commissionConfirmedAt: string
 }
 
 /** Valores do formulário, como o usuário digita. */
@@ -123,6 +129,8 @@ export const QUOTA_ITEMS: QuotaItem[] = [
   { key: 'prepaidInstallments', label: 'Parcelas antecipadas', required: false },
   { key: 'paymentMethod', label: 'Forma de pagamento', required: true },
   { key: 'installmentDueDay', label: 'Dia do vencimento do boleto', required: false },
+  // Interno da equipe — fica fora do texto da ficha (adhesionText).
+  { key: 'commissionPercent', label: 'Comissão (%)', required: false },
 ]
 
 export const MAX_QUOTAS = 10
@@ -232,7 +240,40 @@ export function emptyQuota(): QuotaForm {
     prepaidInstallments: '',
     paymentMethod: '',
     installmentDueDay: '',
+    commissionPercent: '',
+    commissionConfirmedAt: '',
   }
+}
+
+/** "1.5" / "1,5%" → 1.5. Vazio, inválido ou fora de (0, 100] → null.
+ * Arredonda em 2 casas, como a API guarda. */
+export function parsePercent(raw: string): number | null {
+  const clean = raw.replace('%', '').replace(',', '.').trim()
+  if (!/^\d+(\.\d*)?$/.test(clean)) return null
+  const value = Math.round(Number(clean) * 100) / 100
+  return value > 0 && value <= 100 ? value : null
+}
+
+/** Máscara do campo de %: só dígitos e uma vírgula, no máximo 2 casas e 3
+ * dígitos inteiros ("1.5" vira "1,5"). */
+export function formatPercentInput(raw: string): string {
+  const clean = raw.replace(/\./g, ',').replace(/[^\d,]/g, '')
+  const [whole = '', ...rest] = clean.split(',')
+  const integer = whole.slice(0, 3)
+  if (rest.length === 0) return integer
+  return `${integer || '0'},${rest.join('').slice(0, 2)}`
+}
+
+/** 1.5 → "1,5" (sem zeros à direita). */
+export function percentToInput(value: number | null | undefined): string {
+  if (value === null || value === undefined) return ''
+  return String(Math.round(value * 100) / 100).replace('.', ',')
+}
+
+/** O vendedor não altera o % de comissão já confirmada; Dono/Supervisor
+ * (`commission.manage`) altera sempre. A API também barra (403). */
+export function isCommissionLocked(quota: QuotaForm, canManageCommissions: boolean): boolean {
+  return !canManageCommissions && quota.commissionConfirmedAt !== ''
 }
 
 /** Mais uma cota na venda, já com o que costuma se repetir (administradora,
@@ -243,6 +284,7 @@ export function withQuotaAdded(form: AdhesionForm): AdhesionForm {
   const next: QuotaForm = {
     ...emptyQuota(),
     administrator: base.administrator,
+    commissionPercent: base.commissionPercent,
     assetType: base.assetType,
     paymentMethod: base.paymentMethod,
     installmentDueDay: base.installmentDueDay,
@@ -256,7 +298,7 @@ export function withQuotaRemoved(form: AdhesionForm, index: number): AdhesionFor
   return { ...form, quotas: form.quotas.filter((_, i) => i !== index) }
 }
 
-function quotaToForm(quota: AdhesionQuotaFields): QuotaForm {
+function quotaToForm(quota: AdhesionQuota): QuotaForm {
   return {
     administrator: quota.administrator ?? '',
     assetValue: moneyOrEmpty(quota.assetValueCents),
@@ -269,6 +311,8 @@ function quotaToForm(quota: AdhesionQuotaFields): QuotaForm {
     prepaidInstallments: numberOrEmpty(quota.prepaidInstallments),
     paymentMethod: quota.paymentMethod ?? '',
     installmentDueDay: numberOrEmpty(quota.installmentDueDay),
+    commissionPercent: percentToInput(quota.commissionPercent),
+    commissionConfirmedAt: quota.commissionConfirmedAt ?? '',
   }
 }
 
@@ -330,6 +374,7 @@ function quotaFields(quota: QuotaForm): AdhesionQuotaFields {
     prepaidInstallments: Number.isNaN(prepaid) ? null : prepaid,
     paymentMethod: textOrNull(quota.paymentMethod),
     installmentDueDay: dueDayOrNull(quota.installmentDueDay),
+    commissionPercent: parsePercent(quota.commissionPercent),
   }
 }
 
@@ -382,6 +427,9 @@ export function formatZipCode(raw: string): string {
   return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits
 }
 
+/** Campos da cota que não saem na ficha mandada pra administradora. */
+const INTERNAL_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set(['commissionPercent'])
+
 const MONEY_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set(['assetValue', 'downPayment'])
 
 /** Ficha em texto, pra colar no portal da administradora ou mandar no chat. */
@@ -410,6 +458,7 @@ export function adhesionText(
       form.quotas.length > 1 ? `COTA ${index + 1} DE ${form.quotas.length}` : 'DADOS DO PLANO',
     )
     for (const item of QUOTA_ITEMS) {
+      if (INTERNAL_QUOTA_KEYS.has(item.key)) continue
       const value = MONEY_QUOTA_KEYS.has(item.key) ? money(quota[item.key]) : quota[item.key].trim()
       lines.push(`${item.label}: ${value || '—'}`)
     }

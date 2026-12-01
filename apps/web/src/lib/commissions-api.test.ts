@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest'
+import { canManageCommissions, currentMonth, formatPayDate } from './commissions-api'
+
+describe('commissions helpers', () => {
+  it('formats the expected pay date with the weekday', () => {
+    expect(formatPayDate('2026-12-04')).toBe('sex, 04/12')
+    expect(formatPayDate('2027-01-01')).toBe('sex, 01/01')
+    expect(formatPayDate('bad')).toBe('bad')
+  })
+
+  it('reads the current month', () => {
+    expect(currentMonth(new Date(2026, 10, 30))).toBe('2026-11')
+  })
+
+  it('lets only commission.manage see the team', () => {
+    expect(canManageCommissions({ permissions: ['commission.manage'] })).toBe(true)
+    expect(canManageCommissions({ permissions: ['lead.read'] })).toBe(false)
+    expect(canManageCommissions(null)).toBe(false)
+  })
+})

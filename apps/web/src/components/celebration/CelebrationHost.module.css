@@ -1,0 +1,63 @@
+.canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: calc(var(--z-toast) + 1);
+}
+
+.live {
+  position: fixed;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: calc(var(--z-toast) + 2);
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-3-5) var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-success-border);
+  box-shadow: var(--shadow-modal);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  animation: pop var(--duration-slow) var(--easing-out) both;
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--color-success);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .message {
+    white-space: normal;
+    text-align: center;
+    max-width: calc(100vw - var(--space-8));
+  }
+}

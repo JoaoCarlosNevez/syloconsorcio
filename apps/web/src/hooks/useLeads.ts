@@ -90,6 +90,8 @@ export function useUpdateLead(organizationId: string | null) {
       // Contagem de leads por etapa — e o Ganho pode criar o funil ADM na
       // hora (organização que ainda não tinha), que precisa aparecer no seletor.
       queryClient.invalidateQueries({ queryKey: ['funnels', organizationId] })
+      // Ganho cria as comissões das cotas; reabrir apaga as não pagas.
+      queryClient.invalidateQueries({ queryKey: ['commissions'] })
     },
   })
 }
@@ -211,6 +213,8 @@ export function useSaveLeadAdhesion(organizationId: string | null, leadId: strin
       saveLeadAdhesion(organizationId as string, leadId, fields),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: leadAdhesionQueryKey(organizationId, leadId) })
+      // O % de comissão da cota atualiza a comissão (depois do Ganho).
+      queryClient.invalidateQueries({ queryKey: ['commissions'] })
     },
   })
 }

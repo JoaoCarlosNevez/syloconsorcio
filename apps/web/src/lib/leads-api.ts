@@ -216,6 +216,14 @@ export interface AdhesionQuotaFields {
   paymentMethod: string | null
   /** Dia do mês do vencimento do boleto (1–31). */
   installmentDueDay: number | null
+  /** Comissão do vendedor nesta cota, em % (1.5 = 1,5%). null = não informada. */
+  commissionPercent: number | null
+}
+
+/** Cota como vem da API — inclui quando a comissão foi confirmada (só leitura). */
+export interface AdhesionQuota extends AdhesionQuotaFields {
+  /** Confirmada pelo Dono/Supervisor: o vendedor não altera mais o %. */
+  commissionConfirmedAt?: string | null
 }
 
 /** Ficha de adesão: dados da venda e pessoais (uma vez) + as cotas. */
@@ -232,7 +240,8 @@ export interface LeadAdhesionFields {
   quotas: AdhesionQuotaFields[]
 }
 
-export interface LeadAdhesion extends LeadAdhesionFields {
+export interface LeadAdhesion extends Omit<LeadAdhesionFields, 'quotas'> {
+  quotas: AdhesionQuota[]
   leadId: string
   organizationId: string
   updatedByUserId: string | null

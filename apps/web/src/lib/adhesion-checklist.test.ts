@@ -9,9 +9,12 @@ import {
   adhesionText,
   buildAdhesionForm,
   emptyQuota,
+  formatPercentInput,
   formatZipCode,
+  isCommissionLocked,
   leadChanges,
   needsSpouse,
+  parsePercent,
   withQuotaAdded,
   withQuotaRemoved,
 } from './adhesion-checklist'
@@ -257,5 +260,66 @@ describe('withQuotaAdded / withQuotaRemoved', () => {
     const single = filledForm()
     expect(withQuotaRemoved(single, 0)).toBe(single)
     expect(withQuotaRemoved(form, 5)).toBe(form)
+  })
+})
+
+describe('commission percent', () => {
+  it('parses what the seller types and rejects out of range values', () => {
+    expect(parsePercent('1,5')).toBe(1.5)
+    expect(parsePercent('2.25%')).toBe(2.25)
+    expect(parsePercent('1,234')).toBe(1.23)
+    expect(parsePercent('')).toBeNull()
+    expect(parsePercent('0')).toBeNull()
+    expect(parsePercent('101')).toBeNull()
+    expect(parsePercent('abc')).toBeNull()
+  })
+
+  it('masks the input to digits and one comma with two decimals', () => {
+    expect(formatPercentInput('1.5')).toBe('1,5')
+    expect(formatPercentInput('1,567')).toBe('1,56')
+    expect(formatPercentInput(',5')).toBe('0,5')
+    expect(formatPercentInput('12a3,4,5')).toBe('123,45')
+  })
+
+  it('goes to the API as a number and comes back as text', () => {
+    const fields = adhesionFields(
+      filledForm({ quotas: [filledQuota({ commissionPercent: '1,5' })] }),
+    )
+    expect(fields.quotas[0]?.commissionPercent).toBe(1.5)
+    const form = buildAdhesionForm(
+      CARD,
+      {
+        ...fields,
+        quotas: [
+          {
+            ...(fields.quotas[0] as (typeof fields.quotas)[0]),
+            commissionConfirmedAt: '2026-11-28T10:00:00Z',
+          },
+        ],
+        leadId: 'lead-01',
+        organizationId: 'org',
+        updatedByUserId: null,
+        createdAt: '',
+        updatedAt: '',
+      },
+      null,
+    )
+    expect(form.quotas[0]?.commissionPercent).toBe('1,5')
+    expect(form.quotas[0]?.commissionConfirmedAt).toBe('2026-11-28T10:00:00Z')
+  })
+
+  it('locks a confirmed commission only for who cannot manage commissions', () => {
+    const confirmed = filledQuota({ commissionConfirmedAt: '2026-11-28T10:00:00Z' })
+    expect(isCommissionLocked(confirmed, false)).toBe(true)
+    expect(isCommissionLocked(confirmed, true)).toBe(false)
+    expect(isCommissionLocked(filledQuota(), false)).toBe(false)
+  })
+
+  it('is optional and stays out of the adhesion text', () => {
+    const form = filledForm({ quotas: [filledQuota({ commissionPercent: '2' })] })
+    expect(adhesionProgress(form, ALL_DOCS).missing).toEqual([])
+    expect(adhesionText(form, { organizationName: 'Sylo', sellerName: 'Ana' })).not.toContain(
+      'Comissão',
+    )
   })
 })

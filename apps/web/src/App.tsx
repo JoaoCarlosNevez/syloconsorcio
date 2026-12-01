@@ -5,6 +5,7 @@
 
 import { ToastProvider } from '@sylocrm/ui'
 import { BrowserRouter } from 'react-router-dom'
+import { CelebrationHost } from './components/celebration'
 import { AppRouter } from './router'
 import { Showcase } from './showcase/Showcase'
 
@@ -19,6 +20,8 @@ function App() {
       <BrowserRouter>
         <AppRouter />
       </BrowserRouter>
+      {/* Confete de parabéns (lead Ganho) — web e /m */}
+      <CelebrationHost />
     </ToastProvider>
   )
 }
