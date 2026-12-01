@@ -1,12 +1,34 @@
 // Peças compartilhadas das telas do celular: folha que sobe de baixo,
 // aviso rápido (toast) e a barra "voltar".
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styles from './Mobile.module.css'
 import { BackIcon } from './icons'
 
+/** Altura do teclado virtual do iPhone: o Safari encolhe só a área visível
+ * (visualViewport), não a página — sem isso a folha presa embaixo fica atrás
+ * do teclado. No Android o Chrome já encolhe a página e o valor fica 0. */
+function useKeyboardOffset(): number {
+  const [offset, setOffset] = useState(0)
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const update = () =>
+      setOffset(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop))
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    }
+  }, [])
+  return offset
+}
+
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const keyboardOffset = useKeyboardOffset()
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
@@ -17,7 +39,13 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
   return (
     <>
       <button type="button" className={styles.scrim} aria-label="Fechar" onClick={onClose} />
-      <dialog open className={styles.sheet} aria-modal="true">
+      <dialog
+        open
+        className={styles.sheet}
+        aria-modal="true"
+        // Valor dinâmico (altura do teclado) — por isso no style.
+        style={{ '--keyboard-offset': `${keyboardOffset}px` } as CSSProperties}
+      >
         <div className={styles.grab} />
         {children}
       </dialog>
