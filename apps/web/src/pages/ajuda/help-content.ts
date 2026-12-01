@@ -137,7 +137,9 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               {
                 text: 'Cria tarefas para você mesmo e pode **pedir** tarefas para colegas pelo Chat.',
               },
-              { text: 'Tem patente (Bronze a Diamante), definida pelo seu gestor.' },
+              {
+                text: 'Tem patente (Bronze a Diamante), definida pelo Dono ou pelo seu Supervisor.',
+              },
             ],
           },
           {
@@ -154,6 +156,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               },
               { text: 'Cria tarefas para qualquer pessoa ou para a fila de um setor.' },
               { text: 'Não gerencia equipe nem configurações da organização.' },
+              { text: 'Tem patente (Bronze a Diamante), definida pelo Dono.' },
             ],
           },
           {
@@ -168,6 +171,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               {
                 text: 'Se o Dono te ligou a um time, você vê só os leads e as tarefas do seu time.',
               },
+              { text: 'Tem patente (Bronze a Diamante), definida pelo Dono.' },
             ],
           },
           {
@@ -181,6 +185,9 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Edita os dados da organização, funis, administradoras, tipos de crédito, origens e tags.',
               },
               { text: 'Cria as chaves de API das integrações.' },
+              {
+                text: 'Define a patente de Supervisores, Administrativos e Vendedores. O Dono não tem patente.',
+              },
             ],
           },
           {
@@ -1263,42 +1270,67 @@ export const HELP_MANUAL: readonly HelpSection[] = [
   },
 
   // ── Patentes ───────────────────────────────────────────────────────────────
+  // Todos menos o Dono têm patente (roleHasTier); só quem está acima define
+  // (Dono → Supervisor, Administrativo e Vendedor; Supervisor → Vendedor).
   {
     id: 'patentes',
     title: 'Patentes',
-    summary: 'Bronze, Prata, Ouro, Platina e Diamante — o nível do vendedor na equipe.',
+    summary: 'Bronze, Prata, Ouro, Platina e Diamante — o nível de cada pessoa na equipe.',
     icon: 'tier',
     topics: [
       {
         id: 'sua-patente',
         title: 'A sua patente',
-        audience: SELLER,
+        audience: {
+          roles: ['SELLER', 'BACKOFFICE', 'MANAGER'],
+          organizationTypes: ['REPRESENTACAO', 'INCORPORADORA'],
+        },
         keywords: ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'nível'],
         blocks: [
           {
             kind: 'paragraph',
-            text: 'A patente é definida pelo seu gestor. Ela muda a cor do anel em volta da sua foto, a etiqueta no Início e no Perfil e o fundo do seu banner.',
+            audience: SELLER,
+            text: 'A sua patente é definida pelo Dono ou pelo seu Supervisor.',
           },
           {
             kind: 'paragraph',
-            text: 'A ordem é: **Bronze**, **Prata**, **Ouro**, **Platina** e **Diamante**. O XP não muda a patente sozinho — quem sobe é o gestor.',
+            audience: { roles: ['BACKOFFICE', 'MANAGER'] },
+            text: 'A sua patente é definida pelo Dono.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'Ela muda a cor do anel em volta da sua foto, a etiqueta no Início e no Perfil e o fundo do seu banner.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'A ordem é: **Bronze**, **Prata**, **Ouro**, **Platina** e **Diamante**. O XP não muda a patente sozinho — ninguém define a própria patente; quem sobe é quem está acima de você.',
           },
         ],
       },
       {
         id: 'definir-patente',
-        title: 'Definir a patente de um vendedor',
+        title: 'Definir a patente de alguém da equipe',
         audience: { all: ['team.tier_update'] },
         keywords: ['patente', 'promover', 'bronze', 'diamante'],
         blocks: [
           {
             kind: 'steps',
             steps: [
-              { text: 'Vá em **Configurações → Equipe** e clique no vendedor.' },
+              { text: 'Vá em **Configurações → Equipe** e clique na pessoa.' },
               { text: 'Escolha a **Patente** e clique em **Salvar**.' },
             ],
           },
-          { kind: 'paragraph', text: 'Só Vendedores têm patente.' },
+          {
+            kind: 'paragraph',
+            audience: { roles: ['ADMIN'] },
+            text: 'Você define a patente de Supervisores, Administrativos e Vendedores. O Dono não tem patente.',
+          },
+          {
+            kind: 'paragraph',
+            audience: { roles: ['MANAGER'] },
+            text: 'Você define a patente dos Vendedores. A sua e a dos Administrativos quem define é o Dono.',
+          },
+          { kind: 'paragraph', text: 'Ninguém define a própria patente.' },
         ],
       },
     ],
@@ -1821,7 +1853,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: { all: ['team.role_update'] },
               },
               {
-                text: '**Patente** (só para Vendedores).',
+                text: '**Patente** (todos menos o Dono; o Supervisor define só a dos Vendedores).',
                 audience: { all: ['team.tier_update'] },
               },
               { text: '**Meta de vendas** em R$.', audience: { all: ['team.goal_update'] } },

@@ -286,6 +286,7 @@ describe('HELP_MANUAL por papel', () => {
     const sections = sectionIds(filterManual(HELP_MANUAL, SELLER))
     expect(sections).toEqual(expect.arrayContaining(['comercial', 'tarefas', 'comissoes']))
     expect(sections).toContain('patentes')
+    expect(ids).not.toContain('patentes/definir-patente')
     expect(sections).not.toContain('rede')
     expect(ids).not.toContain('configuracoes/equipe')
     expect(ids).not.toContain('configuracoes/integracoes')
@@ -302,7 +303,9 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).toContain('comercial/distribuir')
     expect(ids).not.toContain('configuracoes/equipe')
     expect(ids).not.toContain('ganho-perdido/reabrir')
-    expect(sectionIds(filterManual(HELP_MANUAL, BACKOFFICE))).not.toContain('patentes')
+    // tem patente (definida pelo Dono), mas não define a de ninguém
+    expect(ids).toContain('patentes/sua-patente')
+    expect(ids).not.toContain('patentes/definir-patente')
   })
 
   it('Administrativo: não tem comissões em lugar nenhum do manual', () => {
@@ -326,6 +329,9 @@ describe('HELP_MANUAL por papel', () => {
     )
     expect(ids).not.toContain('configuracoes/integracoes')
     expect(ids).not.toContain('comissoes/rede')
+    expect(ids).toEqual(
+      expect.arrayContaining(['patentes/sua-patente', 'patentes/definir-patente']),
+    )
   })
 
   it('Dono: vê integrações e o restante da gestão', () => {
@@ -334,6 +340,9 @@ describe('HELP_MANUAL por papel', () => {
       expect.arrayContaining(['configuracoes/integracoes', 'configuracoes/equipe']),
     )
     expect(sectionIds(filterManual(HELP_MANUAL, OWNER))).not.toContain('rede')
+    // o Dono não tem patente, mas define a de todo mundo abaixo dele
+    expect(ids).toContain('patentes/definir-patente')
+    expect(ids).not.toContain('patentes/sua-patente')
   })
 
   it('Master: acompanha a rede e as comissões dela — não vê funil, tarefas nem chat', () => {
@@ -343,6 +352,7 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).toEqual(expect.arrayContaining(['comissoes/como-funciona', 'comissoes/rede']))
     expect(ids).not.toContain('comissoes/minhas')
     expect(ids).not.toContain('comissoes/equipe')
+    expect(sections).not.toContain('patentes')
     for (const s of ['comercial', 'tarefas', 'chat', 'adm', 'pos-venda']) {
       expect(sections).not.toContain(s)
     }
