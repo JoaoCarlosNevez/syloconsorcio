@@ -16,10 +16,12 @@ import { type CallResult, useMobileLead } from '../../hooks/useMobileLead'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import type { LeadProposal } from '../../lib/leads-api'
 import { LOST_REASONS, formatMoney, telLink, whatsappLink } from '../../lib/mobile'
+import { LEAD_LOAD_MESSAGES, leadLoadProblem } from '../../lib/mobile-lead-error'
 import { formatPercent } from '../../lib/mobile-profile'
 import { describeProposalViews } from '../../lib/proposal-share'
 import styles from './Mobile.module.css'
 import { MobileLeadEditSheet } from './MobileLeadEditSheet'
+import polish from './MobilePolish.module.css'
 import { MobileTaskSheet } from './MobileTaskSheet'
 import { BackBar, Sheet, useToast } from './MobileUi'
 import { TaskRow } from './TaskRow'
@@ -142,12 +144,25 @@ export function MobileLeadPage() {
     )
   }
   if (!lead) {
+    const problem = leadLoadProblem(id, m.lead.error)
+    const message = LEAD_LOAD_MESSAGES[problem]
     return (
       <main className={styles.content}>
         <BackBar />
-        <p className={styles.empty}>
-          Não deu pra abrir este lead. Ele pode ter passado pra outra pessoa.
-        </p>
+        <div className={polish.leadProblem} role="alert">
+          <p className={polish.leadProblemTitle}>{message.title}</p>
+          <p className={polish.leadProblemDetail}>{message.detail}</p>
+          {problem === 'falha' && (
+            <button
+              type="button"
+              className={polish.retryButton}
+              onClick={() => void m.lead.refetch()}
+              disabled={m.lead.isFetching}
+            >
+              {m.lead.isFetching ? 'Tentando…' : 'Tentar de novo'}
+            </button>
+          )}
+        </div>
       </main>
     )
   }

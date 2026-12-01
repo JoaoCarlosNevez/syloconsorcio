@@ -1,0 +1,37 @@
+/* Ajustes do /m feitos fora do Mobile.module.css (revisão de UI, itens 17–20)
+ * pra não colidir com outras edições no arquivo principal. */
+
+/* Lead que não abre: título, explicação e "tentar de novo". */
+.leadProblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.leadProblemTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.leadProblemDetail {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.retryButton {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-input);
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+}
