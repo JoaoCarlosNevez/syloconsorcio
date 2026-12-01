@@ -3,11 +3,12 @@
 // Uma comissão por cota da ficha de adesão, criada quando o lead é marcado
 // como Ganho. A data de pagamento é uma PREVISÃO (normalmente a sexta-feira
 // seguinte ao Ganho) e o valor é estimado (% × crédito da cota) — a UI deve
-// deixar isso claro. Dono/Supervisor (`commission.manage`) confirmam o %,
-// ajustam a data e marcam como paga.
+// deixar isso claro. O Dono e o Supervisor (`commission.manage`) confirmam
+// o %, ajustam a data e marcam como paga.
 
 import type { MembershipSummary } from '../hooks/useOrganization'
 import { apiClient } from './api-client'
+import { mobileProfile } from './mobile-profile'
 
 export type CommissionStatus = 'ESTIMATED' | 'CONFIRMED' | 'PAID'
 
@@ -55,11 +56,49 @@ export interface CommissionList {
   totals: CommissionTotals
 }
 
+/** Vendedor que o usuário pode ver (o Supervisor, só o time dele). */
+export interface CommissionSeller {
+  id: string
+  name: string
+}
+
+/** Resposta de GET /commissions (visão da equipe): traz também os vendedores
+ * pro filtro (independem dos filtros). */
+export interface TeamCommissionList extends CommissionList {
+  sellers: CommissionSeller[]
+}
+
+/** Representação da rede do Master. */
+export interface CommissionOrganization {
+  id: string
+  name: string
+}
+
+/** Comissão vista pelo Master: diz de qual Representação é. */
+export interface NetworkCommissionItem extends CommissionItem {
+  organizationId: string
+  organizationName: string
+}
+
+/** Resposta de GET /commissions/network (Master). `sellers` e `organizations`
+ * pros filtros, independem dos filtros. */
+export interface NetworkCommissionList {
+  items: NetworkCommissionItem[]
+  totals: CommissionTotals
+  sellers: CommissionSeller[]
+  organizations: CommissionOrganization[]
+}
+
 export interface CommissionFilters {
   /** 'YYYY-MM' — filtra pela data prevista de pagamento. */
   month?: string
   sellerUserId?: string
   status?: CommissionStatus
+}
+
+export interface NetworkCommissionFilters extends CommissionFilters {
+  /** Representação da rede (não confundir com a org MASTER ativa do header). */
+  organizationId?: string
 }
 
 export interface UpdateCommissionPayload {
@@ -74,6 +113,22 @@ export const COMMISSION_STATUS_LABELS: Record<CommissionStatus, string> = {
   ESTIMATED: 'Prevista',
   CONFIRMED: 'Confirmada',
   PAID: 'Paga',
+}
+
+type ProfileFields = Pick<MembershipSummary, 'organizationType' | 'role' | 'permissions'>
+
+/** Quem tem a aba de comissões (web e /m), pelo perfil do app do celular:
+ * Vendedor, Dono, Supervisor e Master sim; só o Administrativo não.
+ * Sem membership (carregando) mostra, pra o menu não piscar. */
+export function showsCommissionsTab(membership: ProfileFields | null | undefined): boolean {
+  return mobileProfile(membership ?? null) !== 'adm'
+}
+
+/** Master (organização MASTER / network.read): vê e gerencia as comissões das
+ * Representações da rede (GET /commissions/network + PATCH com o header da
+ * org MASTER). Não tem "minhas comissões". */
+export function canManageNetworkCommissions(membership: ProfileFields | null | undefined): boolean {
+  return membership ? mobileProfile(membership) === 'master' : false
 }
 
 /** Dono e Supervisor: veem a equipe, confirmam o %, marcam como paga. */
@@ -116,15 +171,32 @@ export function listMyCommissions(organizationId: string, month?: string): Promi
 export function listCommissions(
   organizationId: string,
   filters: CommissionFilters = {},
-): Promise<CommissionList> {
-  return apiClient.get<CommissionList>(
+): Promise<TeamCommissionList> {
+  return apiClient.get<TeamCommissionList>(
     `/commissions${query({ month: filters.month, sellerUserId: filters.sellerUserId, status: filters.status })}`,
     { organizationId },
   )
 }
 
-/** Confirma/paga/ajusta (exige `commission.manage`). Mudar o % aqui também
- * muda o da cota na ficha. */
+/** Comissões das Representações da rede (Master; `organizationId` do 1º
+ * argumento é a org MASTER ativa). Representação fora da rede → items []. */
+export function listNetworkCommissions(
+  organizationId: string,
+  filters: NetworkCommissionFilters = {},
+): Promise<NetworkCommissionList> {
+  return apiClient.get<NetworkCommissionList>(
+    `/commissions/network${query({
+      month: filters.month,
+      organizationId: filters.organizationId,
+      sellerUserId: filters.sellerUserId,
+      status: filters.status,
+    })}`,
+    { organizationId },
+  )
+}
+
+/** Confirma/paga/ajusta. Dono e Supervisor mandam a org da comissão; o Master,
+ * a org MASTER ativa. Mudar o % aqui também muda o da cota na ficha. */
 export function updateCommission(
   organizationId: string,
   id: string,

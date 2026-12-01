@@ -15,7 +15,7 @@ export interface CommissionActions {
 
 const NONE: CommissionActions = { confirm: false, pay: false, undoPay: false, edit: false }
 
-/** O que Dono/Supervisor podem fazer na comissão. Vendedor só vê. */
+/** O que o Dono e o Supervisor podem fazer na comissão. Vendedor só vê. */
 export function commissionActions(item: CommissionItem, canManage: boolean): CommissionActions {
   if (!canManage) return NONE
   return {
@@ -41,7 +41,7 @@ export function formatPercent(value: number): string {
 const STATUS_ORDER: Record<CommissionStatus, number> = { ESTIMATED: 0, CONFIRMED: 0, PAID: 1 }
 
 /** Não pagas primeiro (pela data prevista), depois as pagas (mais recentes primeiro). */
-export function sortCommissions(items: readonly CommissionItem[]): CommissionItem[] {
+export function sortCommissions<T extends CommissionItem>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => {
     const byStatus = STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
     if (byStatus !== 0) return byStatus

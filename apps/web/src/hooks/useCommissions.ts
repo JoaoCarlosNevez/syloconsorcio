@@ -1,11 +1,13 @@
 // useCommissions — server state das comissões (web e PWA).
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   type CommissionFilters,
+  type NetworkCommissionFilters,
   type UpdateCommissionPayload,
   listCommissions,
   listMyCommissions,
+  listNetworkCommissions,
   updateCommission,
 } from '../lib/commissions-api'
 
@@ -20,7 +22,9 @@ export function useMyCommissionsQuery(organizationId: string | null, month?: str
   })
 }
 
-/** Comissões da equipe — só pra quem tem `commission.manage` (passe `enabled`). */
+/** Comissões da equipe — só pra quem tem `commission.manage` (passe `enabled`).
+ * Traz `sellers` pro filtro. Mantém o resultado anterior enquanto troca de
+ * filtro, pra lista de vendedores não sumir do seletor. */
 export function useTeamCommissionsQuery(
   organizationId: string | null,
   filters: CommissionFilters,
@@ -37,6 +41,30 @@ export function useTeamCommissionsQuery(
     ],
     queryFn: () => listCommissions(organizationId as string, filters),
     enabled: Boolean(organizationId) && enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Comissões da rede (Master) — passe `enabled` só pra quem tem network.read.
+ * Traz `sellers` e `organizations` pros filtros. */
+export function useNetworkCommissionsQuery(
+  organizationId: string | null,
+  filters: NetworkCommissionFilters,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [
+      ...COMMISSIONS_QUERY_KEY,
+      'network',
+      organizationId,
+      filters.month ?? null,
+      filters.organizationId ?? null,
+      filters.sellerUserId ?? null,
+      filters.status ?? null,
+    ],
+    queryFn: () => listNetworkCommissions(organizationId as string, filters),
+    enabled: Boolean(organizationId) && enabled,
+    placeholderData: keepPreviousData,
   })
 }
 
