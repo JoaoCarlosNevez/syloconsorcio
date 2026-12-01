@@ -10,6 +10,8 @@
 // PATCH  /leads/:id          — atualiza um lead (lead.update; reatribuir exige lead.assign).
 //                              `lost: true` marca como Perdido (some do board); `lost: false`
 //                              reabre e exige lead.manage_lost (Vendedor não tem).
+//                              `won: true` no Comercial exige a ficha de adesão
+//                              completa: 400 ADHESION_INCOMPLETE com `missing`.
 // DELETE /leads/:id          — remove um lead dentro do escopo (lead.delete)
 // GET    /leads/:id/history  — histórico de atribuição, comentários e
 //                              mudanças de etapa (lead.read)
@@ -62,6 +64,8 @@ import type {
   IUserRepository,
 } from '@sylocrm/application'
 import {
+  ADHESION_INCOMPLETE_CODE,
+  AdhesionIncompleteError,
   AnswerInstallmentPaymentUseCase,
   CreateLeadCommentUseCase,
   CreateLeadProposalUseCase,
@@ -1022,6 +1026,16 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
         }
         return lead
       } catch (error) {
+        // Ganho no Comercial com a ficha de adesão incompleta: o front mostra
+        // o que falta (rótulos na ordem do checklist).
+        if (error instanceof AdhesionIncompleteError) {
+          return reply.status(400).send({
+            error: error.issues[0]?.message ?? 'Preencha a ficha de adesão antes do Ganho.',
+            code: ADHESION_INCOMPLETE_CODE,
+            status: 400,
+            missing: error.missing,
+          })
+        }
         if (error instanceof ValidationError) {
           return reply.status(400).send({ error: error.message, code: error.code, status: 400 })
         }

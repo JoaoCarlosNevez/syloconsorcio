@@ -979,6 +979,32 @@ describe('PATCH /leads/:id', () => {
     expect(response.json<{ wonAt: string | null }>().wonAt).not.toBeNull()
   })
 
+  it('refuses the Comercial win with an incomplete ficha: 400 ADHESION_INCOMPLETE + missing', async () => {
+    const findById = vi.fn().mockResolvedValue({ ...SAMPLE_LEAD, stageId: FECHADO_STAGE_ID })
+    const update = vi.fn()
+    const commercial = { ...SAMPLE_FUNNEL, kind: 'COMMERCIAL' as const }
+    const app = buildTestApp({
+      leadRepository: buildLeadRepository({ findById, update }),
+      funnelRepository: buildFunnelRepository({ findById: vi.fn().mockResolvedValue(commercial) }),
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
+      headers: AUTH_HEADERS,
+      payload: { won: true },
+    })
+
+    expect(response.statusCode).toBe(400)
+    const body = response.json<{ error: string; code: string; missing: string[] }>()
+    expect(body.code).toBe('ADHESION_INCOMPLETE')
+    expect(body.missing).toEqual(
+      expect.arrayContaining(['Vendedor', 'Comissão (%)', 'CEP atualizado']),
+    )
+    expect(body.error).toMatch(/^Preencha a ficha de adesão antes do Ganho: falta Vendedor, /)
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('copies the won lead into the ADM funnel', async () => {
     const findById = vi.fn().mockResolvedValue({ ...SAMPLE_LEAD, stageId: FECHADO_STAGE_ID })
     const update = vi

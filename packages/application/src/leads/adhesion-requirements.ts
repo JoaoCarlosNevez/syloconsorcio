@@ -1,0 +1,99 @@
+// Ficha de adesão completa — exigida pra marcar Ganho no funil Comercial.
+//
+// Fonte única no backend da lista de campos obrigatórios. Espelha os
+// obrigatórios do checklist do web (apps/web/src/lib/adhesion-checklist.ts:
+// ADHESION_ITEMS e QUOTA_ITEMS) com os MESMOS rótulos e a MESMA ordem do
+// adhesionProgress: venda → cotas → dados pessoais. Os documentos anexados
+// NÃO entram (continuam só no progresso da tela).
+//
+// Dados pessoais que o lead já tem (nome, profissão, renda, e-mail, estado
+// civil, telefone) vêm do lead; o resto, da ficha. Sem ficha (ou sem cota),
+// conta como uma cota vazia — o Ganho fica bloqueado.
+
+import { ValidationError } from '@sylocrm/domain'
+import type { AdhesionQuotaFields, LeadAdhesionRecord } from '../ports/lead-adhesion.repository'
+import type { LeadRecord } from '../ports/lead.repository'
+
+type Value = string | number | null | undefined
+
+function filled(value: Value): boolean {
+  return typeof value === 'number' ? true : (value ?? '').trim() !== ''
+}
+
+/** Cônjuge é obrigatório pra casado(a) e união estável (mesma regra do web). */
+export function needsSpouse(maritalStatus: string | null): boolean {
+  return /casad|uni[aã]o/i.test(maritalStatus ?? '')
+}
+
+/** Obrigatórios de cada cota, na ordem do checklist. */
+export const REQUIRED_QUOTA_FIELDS: readonly {
+  key: keyof AdhesionQuotaFields
+  label: string
+}[] = [
+  { key: 'administrator', label: 'Administradora / intermediação' },
+  { key: 'assetValueCents', label: 'Valor do bem' },
+  { key: 'planTable', label: 'Tabela / plano' },
+  { key: 'assetType', label: 'Tipo do bem' },
+  { key: 'paymentMethod', label: 'Forma de pagamento' },
+  { key: 'commissionPercent', label: 'Comissão (%)' },
+]
+
+/** Rótulos do que falta pro Ganho, na ordem do adhesionProgress do web. */
+export function missingAdhesionForWin(
+  lead: Pick<
+    LeadRecord,
+    'name' | 'profession' | 'incomeCents' | 'email' | 'maritalStatus' | 'phone'
+  >,
+  adhesion: Pick<
+    LeadAdhesionRecord,
+    'sellerUserId' | 'birthplace' | 'spouseName' | 'address' | 'zipCode' | 'quotas'
+  > | null,
+): string[] {
+  const missing: string[] = []
+  if (!filled(adhesion?.sellerUserId)) missing.push('Vendedor')
+
+  const quotas: (AdhesionQuotaFields | null)[] =
+    adhesion && adhesion.quotas.length > 0 ? adhesion.quotas : [null]
+  const several = quotas.length > 1
+  for (const [index, quota] of quotas.entries()) {
+    for (const field of REQUIRED_QUOTA_FIELDS) {
+      if (filled(quota?.[field.key])) continue
+      missing.push(several ? `Cota ${index + 1}: ${field.label}` : field.label)
+    }
+  }
+
+  const personal: [string, Value][] = [
+    ['Nome', lead.name],
+    ['Profissão', lead.profession],
+    ['Renda', lead.incomeCents],
+    ['E-mail', lead.email],
+    ['Naturalidade', adhesion?.birthplace],
+    ['Estado civil', lead.maritalStatus],
+    ...(needsSpouse(lead.maritalStatus)
+      ? ([['Cônjuge', adhesion?.spouseName]] as [string, Value][])
+      : []),
+    ['Telefone', lead.phone],
+    ['Endereço', adhesion?.address],
+    ['CEP atualizado', adhesion?.zipCode],
+  ]
+  for (const [label, value] of personal) if (!filled(value)) missing.push(label)
+  return missing
+}
+
+/** Código da resposta HTTP pro front reconhecer o caso. */
+export const ADHESION_INCOMPLETE_CODE = 'ADHESION_INCOMPLETE'
+
+/** Ganho no Comercial com a ficha incompleta. É um ValidationError (quem só
+ * trata esse tipo já responde 400 com a mensagem); a rota de leads responde
+ * com o code ADHESION_INCOMPLETE e `missing` (rótulos prontos pra mostrar). */
+export class AdhesionIncompleteError extends ValidationError {
+  constructor(public readonly missing: readonly string[]) {
+    super([
+      {
+        field: 'won',
+        message: `Preencha a ficha de adesão antes do Ganho: falta ${missing.join(', ')}.`,
+      },
+    ])
+    this.name = 'AdhesionIncompleteError'
+  }
+}

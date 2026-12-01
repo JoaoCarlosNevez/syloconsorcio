@@ -529,3 +529,9 @@ export type {
   ListCommissionsInput,
   UpdateCommissionInput,
 } from './commissions/commission.use-cases'
+export {
+  ADHESION_INCOMPLETE_CODE,
+  AdhesionIncompleteError,
+  REQUIRED_QUOTA_FIELDS,
+  missingAdhesionForWin,
+} from './leads/adhesion-requirements'

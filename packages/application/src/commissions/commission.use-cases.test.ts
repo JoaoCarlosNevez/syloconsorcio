@@ -697,6 +697,14 @@ describe('NotifyCommissionsDueUseCase', () => {
   })
 })
 
+const COMPLETE_QUOTA: Partial<AdhesionQuotaFields> = {
+  assetValueCents: 100_000_00,
+  planTable: 'Plano A',
+  assetType: 'Imóvel',
+  paymentMethod: 'Boleto',
+  commissionPercent: 1,
+}
+
 describe('UpdateLeadUseCase → comissões', () => {
   const SALES_FUNNEL = {
     id: 'funnel-sales',
@@ -741,8 +749,12 @@ describe('UpdateLeadUseCase → comissões', () => {
       findByLead: vi.fn().mockResolvedValue({
         leadId: LEAD.id,
         organizationId: ORG_ID,
-        sellerUserId: null,
-        quotas: [quota({ commissionPercent: 1 }), quota({ commissionPercent: 2 })],
+        sellerUserId: SELLER_ID,
+        birthplace: 'São Paulo',
+        spouseName: null,
+        address: 'Rua A, 1',
+        zipCode: '01000-000',
+        quotas: [quota(COMPLETE_QUOTA), quota({ ...COMPLETE_QUOTA, commissionPercent: 2 })],
       }),
       upsert: vi.fn(),
       listDocuments: vi.fn().mockResolvedValue([]),
@@ -761,7 +773,14 @@ describe('UpdateLeadUseCase → comissões', () => {
   }
 
   it('creates the commissions when the Comercial lead is won', async () => {
-    const { useCase, repository } = setup({ ...LEAD, wonAt: null }, LEAD)
+    const complete = {
+      ...LEAD,
+      profession: 'Médica',
+      incomeCents: 20_000_00,
+      email: 'maria@exemplo.com',
+      maritalStatus: 'Solteira',
+    }
+    const { useCase, repository } = setup({ ...complete, wonAt: null }, complete)
     await useCase.execute({
       id: LEAD.id,
       userId: SELLER_ID,

@@ -16,6 +16,11 @@
 // vendedor como responsável. Ganho no Pós-venda é o fim. O Vendedor não
 // altera leads do funil ADM (só acompanha).
 //
+// Ganho no Comercial exige a ficha de adesão completa (AdhesionIncompleteError,
+// ver adhesion-requirements.ts). Os outros caminhos que marcam Ganho passam
+// todos por aqui: o checklist do ADM (Efetivado) e a resposta do boleto no
+// Pós-venda, que não são Comercial; webhook e duplicação não marcam Ganho.
+//
 // Telefone é único por organização — editar o telefone de um lead pra um que
 // já pertence a outro lead da mesma org é rejeitado (mesma regra da criação,
 // ver create-lead.use-case.ts).
@@ -51,6 +56,7 @@ import type { ILeadRepository, LeadRecord, UpdateLeadInput } from '../ports/lead
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { IStorageProvider } from '../ports/storage.provider'
 import type { UseCase } from '../ports/use-case'
+import { AdhesionIncompleteError, missingAdhesionForWin } from './adhesion-requirements'
 import { copyLeadAdhesion } from './copy-lead-adhesion'
 import { duplicateLeadRecord } from './duplicate-lead-record'
 import { resolveLeadScope } from './lead-scope'
@@ -181,6 +187,16 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
             message: 'Só é possível marcar como Ganho a partir da última etapa do funil.',
           },
         ])
+      }
+      // Comercial: o Ganho só sai com a ficha de adesão completa (dados da
+      // venda, pessoais e de cada cota, com a comissão) — ver
+      // adhesion-requirements.ts. Vale pra todo mundo, inclusive o Super Admin.
+      if (wonFunnel?.kind === 'COMMERCIAL' && !before.wonAt) {
+        const adhesion = this.adhesionCopy
+          ? await this.adhesionCopy.leadAdhesionRepository.findByLead(before.id)
+          : null
+        const missing = missingAdhesionForWin(before, adhesion)
+        if (missing.length > 0) throw new AdhesionIncompleteError(missing)
       }
     }
 
