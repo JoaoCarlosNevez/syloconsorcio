@@ -1,0 +1,150 @@
+// Comissões no celular (/m/comissoes): o período escolhido nas fichas,
+// o agrupamento por sexta prevista e os textos de cada linha. Tudo aqui é
+// previsão — quem confirma é o Dono/Supervisor (ver lib/commissions-api.ts).
+
+import type { CommissionItem, CommissionStatus } from './commissions-api'
+import { formatMoney } from './mobile'
+
+const TIME_ZONE = 'America/Sao_Paulo'
+
+/** Período da lista: "em aberto" (não pagas + pagas recentes) ou um mês. */
+export type CommissionPeriod = 'aberto' | 'mes' | 'mesPassado'
+
+/** 'YYYY-MM' do dia `now` no fuso de Brasília. */
+export function monthKey(now: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(now)
+  const year = parts.find((p) => p.type === 'year')?.value ?? '1970'
+  const month = parts.find((p) => p.type === 'month')?.value ?? '01'
+  return `${year}-${month}`
+}
+
+/** '2026-01' → '2025-12'. */
+export function previousMonthKey(key: string): string {
+  const [year = 1970, month = 1] = key.split('-').map(Number)
+  return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`
+}
+
+/** '2026-11' → 'Novembro'. */
+export function monthName(key: string): string {
+  const [year = 1970, month = 1] = key.split('-').map(Number)
+  const name = new Date(Date.UTC(year, month - 1, 15)).toLocaleDateString('pt-BR', {
+    month: 'long',
+    timeZone: 'UTC',
+  })
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+/** O `month` da API pro período (undefined = em aberto). */
+export function periodMonth(period: CommissionPeriod, now: Date): string | undefined {
+  if (period === 'aberto') return undefined
+  const current = monthKey(now)
+  return period === 'mes' ? current : previousMonthKey(current)
+}
+
+export interface CommissionDay {
+  date: string
+  items: CommissionItem[]
+  /** Soma das que já têm valor (as sem % ficam de fora). */
+  totalCents: number
+}
+
+/** Não pagas agrupadas pela sexta prevista (mais cedo primeiro) e as pagas
+ * por último, mais recentes primeiro. */
+export function groupCommissions(items: CommissionItem[]): {
+  open: CommissionDay[]
+  paid: CommissionItem[]
+} {
+  const byDate = new Map<string, CommissionItem[]>()
+  const paid: CommissionItem[] = []
+  for (const item of items) {
+    if (item.status === 'PAID') {
+      paid.push(item)
+      continue
+    }
+    const list = byDate.get(item.expectedPayDate) ?? []
+    list.push(item)
+    byDate.set(item.expectedPayDate, list)
+  }
+  const open = [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, list]) => ({
+      date,
+      items: list,
+      totalCents: list.reduce((sum, item) => sum + (item.amountCents ?? 0), 0),
+    }))
+  paid.sort((a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? ''))
+  return { open, paid }
+}
+
+/** "1,5%" — até duas casas. */
+export function formatCommissionPercent(percent: number): string {
+  return `${percent.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
+}
+
+/** Linha de baixo de cada comissão: cota, crédito e %. */
+export function commissionDetail(item: CommissionItem): string {
+  const parts = [
+    item.quotaLabel ?? `Cota ${item.quotaPosition + 1}`,
+    `crédito ${formatMoney(item.creditCents)}`,
+  ]
+  if (item.percent !== null) parts.push(formatCommissionPercent(item.percent))
+  return parts.join(' · ')
+}
+
+/** Valor da comissão ("Falta o %" quando ainda não tem). */
+export function commissionAmount(item: Pick<CommissionItem, 'amountCents'>): string {
+  return item.amountCents === null ? 'Falta o %' : formatMoney(item.amountCents)
+}
+
+/** Próximo passo do Dono/Supervisor pra cada status. */
+export function nextStatusActions(
+  status: CommissionStatus,
+): { status: CommissionStatus; label: string; done: string; primary: boolean }[] {
+  if (status === 'ESTIMATED') {
+    return [{ status: 'CONFIRMED', label: 'Confirmar', done: 'Comissão confirmada', primary: true }]
+  }
+  if (status === 'CONFIRMED') {
+    return [
+      { status: 'PAID', label: 'Marcar como paga', done: 'Comissão paga', primary: true },
+      {
+        status: 'ESTIMATED',
+        label: 'Voltar pra prevista',
+        done: 'Comissão voltou pra prevista',
+        primary: false,
+      },
+    ]
+  }
+  return [
+    {
+      status: 'CONFIRMED',
+      label: 'Desfazer pagamento',
+      done: 'Pagamento desfeito',
+      primary: false,
+    },
+  ]
+}
+
+/** Crédito da cota pra estimar a comissão: o valor do bem da cota na ficha;
+ * vazio, o crédito do lead dividido pelas cotas (igual ao backend). */
+export function quotaCreditCents(
+  assetValueCents: number,
+  leadValueCents: number | null,
+  quotaCount: number,
+): number {
+  if (assetValueCents > 0) return assetValueCents
+  if (!leadValueCents || quotaCount < 1) return 0
+  return Math.round(leadValueCents / quotaCount)
+}
+
+/** Comissão estimada em centavos (null sem % ou sem crédito). */
+export function estimateCommissionCents(
+  percent: number | null,
+  creditCents: number,
+): number | null {
+  if (percent === null || creditCents <= 0) return null
+  return Math.round((creditCents * percent) / 100)
+}

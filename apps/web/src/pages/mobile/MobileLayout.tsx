@@ -25,6 +25,7 @@ import {
   ChartIcon,
   ChatIcon,
   CheckSquareIcon,
+  CoinIcon,
   ColumnsIcon,
   HomeIcon,
   NetworkIcon,
@@ -35,6 +36,7 @@ import {
 function tabIcon(key: MobileTabKey, profile: MobileProfile): ReactNode {
   if (key === 'leads') return profile === 'adm' ? <ColumnsIcon /> : <UsersIcon />
   if (key === 'tarefas') return <CheckSquareIcon />
+  if (key === 'comissoes') return <CoinIcon />
   if (key === 'chat') return <ChatIcon />
   if (key === 'avisos') return <BellIcon />
   if (key === 'perfil') return <UserIcon />
@@ -52,7 +54,7 @@ function TabBar() {
   const tabs = mobileTabs(profile)
   return (
     <nav
-      className={styles.tabbar}
+      className={tabs.length > 6 ? `${styles.tabbar} ${styles.tabbarDense}` : styles.tabbar}
       aria-label="Navegação"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
     >

@@ -3,9 +3,9 @@
 // role, igual ao backend):
 //
 //   master   organização MASTER (network.read): Rede + Avisos
-//   gestao   Dono/Supervisor (reports.read): Painel, Leads, Tarefas, Chat, Avisos
+//   gestao   Dono/Supervisor (reports.read): Painel, Leads, Tarefas, Comissões, Chat, Avisos
 //   adm      Administrativo (backoffice): ADM/Pós-venda, Funis, Tarefas, Chat, Avisos
-//   vendedor o resto: Hoje, Leads, Tarefas, Chat, Avisos
+//   vendedor o resto: Hoje, Leads, Tarefas, Comissões, Chat, Avisos
 //
 // Todos terminam com a aba Perfil (meta, dados, foto, senha e sair).
 
@@ -30,7 +30,14 @@ export function canAssignLeads(membership: Pick<MembershipSummary, 'permissions'
   return membership?.permissions.includes('lead.assign') ?? false
 }
 
-export type MobileTabKey = 'inicio' | 'leads' | 'tarefas' | 'chat' | 'avisos' | 'perfil'
+export type MobileTabKey =
+  | 'inicio'
+  | 'leads'
+  | 'tarefas'
+  | 'comissoes'
+  | 'chat'
+  | 'avisos'
+  | 'perfil'
 
 export interface MobileTab {
   key: MobileTabKey
@@ -43,6 +50,7 @@ const TABS: Record<MobileProfile, MobileTab[]> = {
     { key: 'inicio', to: '/m', label: 'Hoje' },
     { key: 'leads', to: '/m/leads', label: 'Leads' },
     { key: 'tarefas', to: '/m/tarefas', label: 'Tarefas' },
+    { key: 'comissoes', to: '/m/comissoes', label: 'Comissões' },
     { key: 'chat', to: '/m/chat', label: 'Chat' },
     { key: 'avisos', to: '/m/avisos', label: 'Avisos' },
   ],
@@ -50,6 +58,7 @@ const TABS: Record<MobileProfile, MobileTab[]> = {
     { key: 'inicio', to: '/m', label: 'Painel' },
     { key: 'leads', to: '/m/leads', label: 'Leads' },
     { key: 'tarefas', to: '/m/tarefas', label: 'Tarefas' },
+    { key: 'comissoes', to: '/m/comissoes', label: 'Comissões' },
     { key: 'chat', to: '/m/chat', label: 'Chat' },
     { key: 'avisos', to: '/m/avisos', label: 'Avisos' },
   ],

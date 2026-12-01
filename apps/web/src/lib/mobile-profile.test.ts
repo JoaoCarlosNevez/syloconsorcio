@@ -35,6 +35,21 @@ describe('mobileProfile', () => {
     ])
   })
 
+  it('gives Comissões to who sells or manages commissions, not to ADM or Master', () => {
+    expect(mobileTabs('vendedor').map((tab) => tab.label)).toEqual([
+      'Hoje',
+      'Leads',
+      'Tarefas',
+      'Comissões',
+      'Chat',
+      'Avisos',
+      'Perfil',
+    ])
+    expect(mobileTabs('gestao').some((tab) => tab.to === '/m/comissoes')).toBe(true)
+    expect(mobileTabs('adm').some((tab) => tab.key === 'comissoes')).toBe(false)
+    expect(mobileTabs('master').some((tab) => tab.key === 'comissoes')).toBe(false)
+  })
+
   it('ends every profile with the Perfil tab', () => {
     for (const profile of ['master', 'gestao', 'adm', 'vendedor'] as const) {
       expect(mobileTabs(profile).at(-1)).toEqual({

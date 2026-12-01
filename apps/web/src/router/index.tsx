@@ -93,6 +93,11 @@ const MobileNotificationsPage = lazy(() =>
 const MobileOfferPage = lazy(() =>
   import('../pages/mobile/MobileOfferPage').then((m) => ({ default: m.MobileOfferPage })),
 )
+const MobileCommissionsPage = lazy(() =>
+  import('../pages/mobile/MobileCommissionsPage').then((m) => ({
+    default: m.MobileCommissionsPage,
+  })),
+)
 const MobileProfilePage = lazy(() =>
   import('../pages/mobile/MobileProfilePage').then((m) => ({ default: m.MobileProfilePage })),
 )
@@ -146,6 +151,7 @@ export function AppRouter() {
           <Route path="leads/:id" element={<MobileLeadPage />} />
           <Route path="leads/:id/adesao" element={<MobileAdhesionPage />} />
           <Route path="tarefas" element={<MobileTasksPage />} />
+          <Route path="comissoes" element={<MobileCommissionsPage />} />
           <Route path="chat" element={<MobileChatPage />} />
           <Route path="chat/:conversationId" element={<MobileConversationPage />} />
           <Route path="avisos" element={<MobileNotificationsPage />} />
