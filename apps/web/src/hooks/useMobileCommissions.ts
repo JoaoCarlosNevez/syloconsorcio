@@ -85,7 +85,9 @@ export function useMobileCommissions() {
     showTeam,
     items: list.data?.items ?? [],
     totals: list.data?.totals ?? null,
-    isLoading: list.isLoading,
+    // isPending (não isLoading): sem organização ativa a query fica desligada e
+    // ainda não tem dado — mostra skeleton, não "nenhuma comissão".
+    isLoading: list.isPending,
     isError: list.isError,
     monthTotalCents,
     save,
