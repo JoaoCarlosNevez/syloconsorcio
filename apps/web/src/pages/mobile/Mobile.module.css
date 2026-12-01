@@ -8,6 +8,8 @@
   /* Um pouco mais escuro: o 4,5:1 do brand-theme é no branco puro, e o fundo
    * das telas é #f8fafc. */
   --mobile-link: color-mix(in srgb, var(--color-accent-text, #b45309) 90%, #000);
+  /* Texto vermelho (atrasado, remover): red-600, 4,8:1 no branco. */
+  --mobile-danger-text: #dc2626;
   min-height: 100dvh;
   background: var(--color-bg-main);
   color: var(--color-text-primary);
@@ -16,6 +18,14 @@
   display: flex;
   flex-direction: column;
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Modo escuro (o MobileLayout põe data-theme seguindo o sistema): o link já
+ * vem claro do token (--color-accent-text do tema escuro) e o vermelho sobe
+ * pro red-400 (5,3:1 no card escuro; o red-600 dava 3:1). */
+.shell[data-theme="dark"] {
+  --mobile-link: var(--color-accent-text);
+  --mobile-danger-text: #f87171;
 }
 
 .content {
@@ -305,7 +315,7 @@
 
 .late {
   /* red-600: 4,8:1 no branco (o red-500 do --color-error dá 3,8:1). */
-  color: #dc2626;
+  color: var(--mobile-danger-text);
 }
 
 /* ── Botões ── */
@@ -401,7 +411,7 @@
 
 .linkDanger {
   /* red-600: 4,8:1 no branco. */
-  color: #dc2626;
+  color: var(--mobile-danger-text);
   align-self: center;
 }
 

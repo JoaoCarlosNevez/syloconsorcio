@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyPwaBranding, pwaBrandingFor } from './pwa-branding'
+import { SYLO_DARK_THEME_COLOR, applyPwaBranding, pwaBrandingFor } from './pwa-branding'
 
 const ORIGIN = 'https://dev.sylocrm.com.br'
 const API = 'https://api-dev.sylocrm.com.br'
@@ -43,6 +43,29 @@ describe('pwaBrandingFor', () => {
       appTitle: 'SyloCRM',
       themeColor: '#ffffff',
     })
+  })
+
+  it('uses the dark background as the bar color in dark mode without a brand color', () => {
+    const member = {
+      organizationId: 'org-1',
+      organizationName: 'Sylo',
+      organizationIconUrl: null,
+      organizationSecondaryColor: null,
+    }
+    expect(pwaBrandingFor(member, ORIGIN, API, 'dark').themeColor).toBe(SYLO_DARK_THEME_COLOR)
+    expect(pwaBrandingFor(null, ORIGIN, API, 'dark').themeColor).toBe(SYLO_DARK_THEME_COLOR)
+    expect(
+      pwaBrandingFor(
+        {
+          ...member,
+          organizationIconUrl: 'https://cdn/icon.webp',
+          organizationSecondaryColor: '#123456',
+        },
+        ORIGIN,
+        API,
+        'dark',
+      ).themeColor,
+    ).toBe('#123456')
   })
 })
 

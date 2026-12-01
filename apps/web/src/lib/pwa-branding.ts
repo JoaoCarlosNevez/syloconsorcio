@@ -23,6 +23,12 @@ export interface PwaBranding {
   themeColor: string
 }
 
+export type ColorScheme = 'light' | 'dark'
+
+/** Cor da barra do sistema no modo escuro sem White Label: o fundo escuro
+ * das telas (--color-bg-main do [data-theme="dark"]). */
+export const SYLO_DARK_THEME_COLOR = '#0f172a'
+
 const SYLO: Omit<PwaBranding, 'manifestHref'> = {
   appleTouchIconHref: '/apple-touch-icon.png',
   appTitle: 'SyloCRM',
@@ -33,14 +39,18 @@ export function pwaBrandingFor(
   membership: PwaBrandingInput | null,
   appOrigin: string,
   apiUrl: string = API_URL,
+  scheme: ColorScheme = 'light',
 ): PwaBranding {
-  if (!membership?.organizationIconUrl) return { ...SYLO, manifestHref: '/manifest.webmanifest' }
+  const syloThemeColor = scheme === 'dark' ? SYLO_DARK_THEME_COLOR : SYLO.themeColor
+  if (!membership?.organizationIconUrl) {
+    return { ...SYLO, themeColor: syloThemeColor, manifestHref: '/manifest.webmanifest' }
+  }
   const org = encodeURIComponent(membership.organizationId)
   return {
     manifestHref: `${apiUrl}/pwa/manifest?org=${org}&origin=${encodeURIComponent(appOrigin)}`,
     appleTouchIconHref: `${apiUrl}/pwa/icon/${org}/180.png`,
     appTitle: membership.organizationName,
-    themeColor: membership.organizationSecondaryColor ?? SYLO.themeColor,
+    themeColor: membership.organizationSecondaryColor ?? syloThemeColor,
   }
 }
 

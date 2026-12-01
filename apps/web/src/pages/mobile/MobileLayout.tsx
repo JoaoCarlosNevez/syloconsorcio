@@ -10,13 +10,15 @@ import { type ReactNode, useEffect, useLayoutEffect } from 'react'
 import { NavLink, Outlet, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useChatUnread } from '../../hooks/useChat'
+import { useMobileColorScheme } from '../../hooks/useMobileColorScheme'
 import { useMobileProfile } from '../../hooks/useMobileProfile'
 import { useNotificationsQuery } from '../../hooks/useNotifications'
 import { useActiveOrganization } from '../../hooks/useOrganization'
+import { API_URL } from '../../lib/api-client'
 import { applyBrandColor } from '../../lib/brand-theme'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
 import { type MobileProfile, type MobileTabKey, mobileTabs } from '../../lib/mobile-profile'
-import { applyPwaBranding, pwaBrandingFor } from '../../lib/pwa-branding'
+import { type ColorScheme, applyPwaBranding, pwaBrandingFor } from '../../lib/pwa-branding'
 import { registerServiceWorker } from '../../lib/web-push'
 import styles from './Mobile.module.css'
 import { MobileLoginPage } from './MobileLoginPage'
@@ -98,6 +100,12 @@ function useOrganizationFromLink() {
 
 export function MobileLayout() {
   const { isSignedIn, isLoading } = useAuth()
+  const scheme = useMobileColorScheme()
+
+  // Sem login ainda não há organização: cor da barra padrão do tema.
+  useEffect(() => {
+    if (!isSignedIn) applyPwaBranding(pwaBrandingFor(null, window.location.origin, API_URL, scheme))
+  }, [isSignedIn, scheme])
 
   useEffect(() => {
     registerServiceWorker().catch((error: unknown) => {
@@ -105,37 +113,39 @@ export function MobileLayout() {
     })
   }, [])
 
-  if (isLoading) return <div className={styles.shell} />
+  if (isLoading) return <div className={styles.shell} data-theme={scheme} />
   if (!isSignedIn) {
     return (
-      <div className={styles.shell}>
+      <div className={styles.shell} data-theme={scheme}>
         <MobileLoginPage />
       </div>
     )
   }
-  return <SignedInShell />
+  return <SignedInShell scheme={scheme} />
 }
 
 /** Nome, ícone e cor da organização White Label — na aba, no app instalado
  * (manifest/ícone da tela de início) e nos botões em âmbar. */
-function useOrganizationBranding() {
+function useOrganizationBranding(scheme: ColorScheme) {
   const { membership } = useActiveOrganization()
   const brandColor = membership?.organizationSecondaryColor ?? null
   useEffect(() => {
     applyDocumentBranding(documentBrandingFor(membership))
-    applyPwaBranding(pwaBrandingFor(membership, window.location.origin))
-  }, [membership])
+    applyPwaBranding(pwaBrandingFor(membership, window.location.origin, API_URL, scheme))
+  }, [membership, scheme])
   useLayoutEffect(() => {
     applyBrandColor(brandColor)
     return () => applyBrandColor(null)
   }, [brandColor])
 }
 
-function SignedInShell() {
+function SignedInShell({ scheme }: { scheme: ColorScheme }) {
   useOrganizationFromLink()
-  useOrganizationBranding()
+  useOrganizationBranding(scheme)
   return (
-    <div className={styles.shell}>
+    // data-theme também aqui: os tokens escuros vencem as cores do White
+    // Label, que o brand-theme grava inline no <html>.
+    <div className={styles.shell} data-theme={scheme}>
       <Outlet />
       <TabBar />
     </div>

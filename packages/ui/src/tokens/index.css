@@ -194,27 +194,73 @@
   --breakpoint-xl: 1280px;
 }
 
-/* ─── Dark theme (placeholder — not designed in Figma) ──────────────────────── */
+/* ─── Dark theme ────────────────────────────────────────────────────────────── */
 /*
- * Decision: The sidebar has a Claro/Escuro toggle but no dark mode screens
- * exist in Figma. We define the [data-theme="dark"] attribute as a placeholder
- * so components can be themed without rewriting them later.
- * Dark values are technical approximations — must be replaced when Figma
- * provides dark mode designs.
+ * Not designed in Figma — technical values (Tailwind slate scale), checked for
+ * WCAG AA on the dark backgrounds. Used by the phone app (/m), which sets
+ * data-theme from prefers-color-scheme; the web app (/app) stays light.
+ *
+ * Accent tokens are mixed from --color-accent so a White Label color (set
+ * inline on <html> by apps/web/src/lib/brand-theme.ts) carries over; the /m
+ * shell repeats data-theme so these win over the inline light values. The
+ * gradient and its dark text are kept as in the light theme.
  */
 [data-theme="dark"] {
-  --color-bg-main: #0f172a;
-  --color-bg-subtle: #1e293b;
-  --color-border: #334155;
-  --color-border-input: #475569;
+  color-scheme: dark;
+
+  /* ── Slate ── */
+  --color-bg-main: #0f172a; /* slate-900 */
+  --color-bg-subtle: #273449; /* between slate-800 and 700 — chips, tracks */
+  --color-border: #334155; /* slate-700 */
+  --color-border-input: #475569; /* slate-600 */
   --color-border-default: var(--color-border);
-  --color-text-disabled: #475569;
-  --color-text-muted: #94a3b8;
-  --color-text-option: #cbd5e1;
-  --color-text-secondary: #e2e8f0;
-  --color-text-user: #f1f5f9;
-  --color-text-primary: #f8fafc;
-  --color-bg-card: #1e293b;
+  --color-text-disabled: #64748b; /* slate-500 */
+  --color-text-muted: #94a3b8; /* slate-400 — 5.7:1 on the card */
+  --color-text-option: #cbd5e1; /* slate-300 */
+  --color-text-secondary: #e2e8f0; /* slate-200 */
+  --color-text-user: #f1f5f9; /* slate-100 */
+  --color-text-primary: #f8fafc; /* slate-50 */
+  --color-bg-panel-dark: #020617; /* slate-950 */
+  --color-bg-card: #1e293b; /* slate-800 */
+
+  /* ── Accent (from the brand color) ── */
+  --color-accent-subtle: color-mix(in srgb, var(--color-accent) 16%, #1e293b);
+  --color-accent-light: color-mix(in srgb, var(--color-accent) 30%, #1e293b);
+  --color-accent-border-badge: color-mix(in srgb, var(--color-accent) 45%, #1e293b);
+  --color-accent-border-btn: color-mix(in srgb, var(--color-accent) 65%, #1e293b);
+  --color-accent-link: color-mix(in srgb, var(--color-accent) 45%, #fff); /* ≥ 4.5:1 even for a near-black brand */
+  --color-accent-badge-text: color-mix(in srgb, var(--color-accent) 45%, #fff); /* ≥ 4.5:1 even for a near-black brand */
+  --color-accent-text: color-mix(in srgb, var(--color-accent) 45%, #fff); /* ≥ 4.5:1 even for a near-black brand */
+  --color-accent-shadow: rgba(0, 0, 0, 0.4);
+
+  /* ── Emerald ── */
+  --color-success-subtle: #062e25;
+  --color-success-border: #065f46; /* emerald-800 */
+  --color-success-text: #34d399; /* emerald-400 */
+  --color-success-dark: #047857; /* emerald-700 — solid button with white text */
+
+  /* ── Blue ── */
+  --color-info-subtle: #172554; /* blue-950 */
+  --color-info-border: #1e40af; /* blue-800 */
+  --color-info-text: #93c5fd; /* blue-300 */
+  --color-beta-bg: #172554;
+  --color-beta-text: #bfdbfe;
+
+  /* ── Warning / Error ── */
+  --color-warning-subtle: #2d1f06;
+  --color-warning-border: #92400e; /* amber-800 */
+  --color-warning-text: #fcd34d; /* amber-300 */
+  --color-error-subtle: #3b1219;
+  --color-error-border: #991b1b; /* red-800 */
+  --color-error-text: #fca5a5; /* red-300 */
+
+  /* ── Shadows: darker, since a light glow does not read on dark ── */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 2px -1px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-overlay: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
 }
 
 /* ─── Reduced motion ─────────────────────────────────────────────────────────── */
