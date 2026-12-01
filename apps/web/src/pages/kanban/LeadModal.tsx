@@ -3,6 +3,7 @@
 
 import { Dropdown, Modal, Skeleton, useToast } from '@sylocrm/ui'
 import { useEffect, useRef, useState } from 'react'
+import { useCelebration } from '../../components/celebration'
 import { SendAboutClientModal } from '../../components/chat/SendAboutClientModal'
 import { Spinner } from '../../components/spinner/Spinner'
 import type { CardData } from '../../data/kanban-mock'
@@ -1035,6 +1036,7 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
   const [taskFormOpen, setTaskFormOpen] = useState(false)
   const [editingLeadTask, setEditingLeadTask] = useState<Task | null>(null)
   const { toast } = useToast()
+  const { celebrate } = useCelebration()
 
   const canAssign = membership?.permissions.includes('lead.assign') ?? false
   const canAssignTask = membership?.permissions.includes('task.assign') ?? false
@@ -1085,7 +1087,8 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
     updateLead.mutate(
       { id: card.id, payload: { won: true } },
       {
-        onSuccess: () => toast({ type: 'success', title: 'Lead marcado como ganho!' }),
+        // Confete + parabéns (CelebrationHost na raiz) no lugar do toast.
+        onSuccess: () => celebrate(`Parabéns! Venda fechada com ${card.name}.`),
         onError: (error) => {
           toast({
             type: 'error',
