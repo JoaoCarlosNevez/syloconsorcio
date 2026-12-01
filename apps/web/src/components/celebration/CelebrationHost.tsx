@@ -84,12 +84,17 @@ export function CelebrationHost() {
 
   return (
     <>
-      {animating && <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />}
+      {animating && (
+        <div aria-hidden="true">
+          <canvas ref={canvasRef} className={styles.canvas} />
+        </div>
+      )}
       <div className={styles.live} aria-live="polite">
         {event && (
-          <div key={event.id} className={styles.message} role="status">
-            <span className={styles.icon} aria-hidden="true">
+          <output key={event.id} className={styles.message}>
+            <span className={styles.icon}>
               <svg
+                aria-hidden="true"
                 width="22"
                 height="22"
                 viewBox="0 0 24 24"
@@ -107,7 +112,7 @@ export function CelebrationHost() {
               </svg>
             </span>
             {event.message}
-          </div>
+          </output>
         )}
       </div>
     </>
