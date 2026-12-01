@@ -272,7 +272,14 @@ export function MobileCommissionsPage() {
               <span className={styles.statValue}>{formatMoney(totals.confirmedCents)}</span>
               <span className={styles.statCaption}>a receber</span>
             </div>
-            <div className={`${styles.card} ${styles.stat} ${styles.statOk}`}>
+            {/* Verde só quando houve pagamento: "R$ 0" em verde parecia boa notícia. */}
+            <div
+              className={
+                totals.paidCents > 0
+                  ? `${styles.card} ${styles.stat} ${styles.statOk}`
+                  : `${styles.card} ${styles.stat}`
+              }
+            >
               <span className={styles.statLabel}>Pago</span>
               <span className={styles.statValue}>{formatMoney(totals.paidCents)}</span>
               <span className={styles.statCaption}>
