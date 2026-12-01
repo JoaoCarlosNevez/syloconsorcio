@@ -50,6 +50,7 @@ import {
 } from '@sylocrm/application'
 import Fastify from 'fastify'
 import { env } from './config/env'
+import { registerUuidParamGuard } from './lib/uuid-params'
 import { activityRoute } from './routes/activity.route'
 import { administratorsRoute } from './routes/administrators.route'
 import { apiKeysRoute } from './routes/api-keys.route'
@@ -474,6 +475,9 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     logger: env.NODE_ENV !== 'test',
     trustProxy: env.TRUST_PROXY,
   })
+
+  // :id/:userId/… malformado → 404 da rota, nunca 500 do Postgres (22P02).
+  registerUuidParamGuard(app)
 
   // Decorate request with auth properties (required for type safety)
   app.decorateRequest('authIdentity', undefined)

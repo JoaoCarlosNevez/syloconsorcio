@@ -226,11 +226,6 @@ export const commissionsRoute: FastifyPluginAsync<CommissionsRouteOptions> = asy
     async (request, reply) => {
       const parsed = patchSchema.safeParse(request.body ?? {})
       if (!parsed.success) return validationError(reply, parsed.error.flatten().fieldErrors)
-      if (!z.string().uuid().safeParse(request.params.id).success) {
-        return reply
-          .status(404)
-          .send({ error: 'Comissão não encontrada.', code: 'COMMISSION_NOT_FOUND', status: 404 })
-      }
       const context = request.authContext as NonNullable<typeof request.authContext>
       try {
         const updated = await updateCommission.execute({

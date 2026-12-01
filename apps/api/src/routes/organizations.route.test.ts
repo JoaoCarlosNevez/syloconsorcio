@@ -29,7 +29,7 @@ function buildStorageProvider(): IStorageProvider {
     createSignedUrl: vi.fn(),
     deleteFiles: vi.fn(),
     uploadPublicFile: vi.fn().mockResolvedValue({
-      url: 'https://xvzsobntyhvxrbdfboax.supabase.co/storage/v1/object/public/organization-icons/org-uuid/icon.png',
+      url: 'https://xvzsobntyhvxrbdfboax.supabase.co/storage/v1/object/public/organization-icons/b0000000-0000-4000-8000-000000000001/icon.png',
     }),
   }
 }
@@ -47,7 +47,7 @@ function buildMultipartUpload(filename: string, contentType: string, content: Bu
   return { payload, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } }
 }
 
-const IDENTITY = { id: 'admin-uuid', email: 'admin@sylo.app' }
+const IDENTITY = { id: 'b0000000-0000-4000-8000-0000000000aa', email: 'admin@sylo.app' }
 const AUTH_HEADERS = { authorization: 'Bearer valid-token' }
 
 function buildAuthProvider(createUserResult?: { id: string; email: string }): IAuthProvider {
@@ -81,7 +81,7 @@ function buildOrganizationRepository(): IOrganizationRepository {
   return {
     findChildOrganizationIds: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Nova Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -259,7 +259,10 @@ describe('POST /organizations', () => {
     expect(membershipRepository.create).not.toHaveBeenCalled()
     // Mesmo sem dono, a organização nasce com o funil padrão.
     expect(funnelRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: 'org-uuid', isDefault: true }),
+      expect.objectContaining({
+        organizationId: 'b0000000-0000-4000-8000-000000000001',
+        isDefault: true,
+      }),
     )
   })
 
@@ -267,7 +270,7 @@ describe('POST /organizations', () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.create = vi.fn().mockImplementation((input: { type: string }) =>
       Promise.resolve({
-        id: 'org-uuid',
+        id: 'b0000000-0000-4000-8000-000000000001',
         name: 'Rede',
         type: input.type,
         parentOrganizationId: null,
@@ -389,11 +392,14 @@ describe('POST /organizations', () => {
     expect(body.owner.email).toBe('dono@empresa.com')
     expect(body.owner.temporaryPassword).toBeTruthy()
     expect(membershipRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: 'org-uuid', role: 'ADMIN' }),
+      expect.objectContaining({
+        organizationId: 'b0000000-0000-4000-8000-000000000001',
+        role: 'ADMIN',
+      }),
     )
     expect(funnelRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        organizationId: 'org-uuid',
+        organizationId: 'b0000000-0000-4000-8000-000000000001',
         name: 'Comercial',
         isDefault: true,
         kind: 'COMMERCIAL',
@@ -561,7 +567,7 @@ describe('GET /organizations/members', () => {
 
 describe('POST /organizations/members', () => {
   const validMemberPayload = {
-    organizationId: 'org-uuid',
+    organizationId: 'b0000000-0000-4000-8000-000000000001',
     name: 'Novo Supervisor',
     email: 'supervisor@empresa.com',
     role: 'MANAGER',
@@ -624,7 +630,7 @@ describe('POST /organizations/members', () => {
   it('creates an ADMIN for an existing organization that has none yet', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.findById = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -651,14 +657,17 @@ describe('POST /organizations/members', () => {
     expect(body.member.role).toBe('ADMIN')
     expect(body.member.temporaryPassword).toBeTruthy()
     expect(membershipRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: 'org-uuid', role: 'ADMIN' }),
+      expect.objectContaining({
+        organizationId: 'b0000000-0000-4000-8000-000000000001',
+        role: 'ADMIN',
+      }),
     )
   })
 
   it('returns 409 when the email is already registered', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.findById = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -687,7 +696,7 @@ describe('POST /organizations/members', () => {
   it('returns 409 when the organization already has an ADMIN', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.findById = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -736,7 +745,7 @@ describe('PATCH /organizations/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/organizations/does-not-exist',
+      url: '/organizations/b0000000-0000-4000-8000-0000000000ff',
       headers: AUTH_HEADERS,
       payload: { name: 'Novo Nome' },
     })
@@ -747,7 +756,7 @@ describe('PATCH /organizations/:id', () => {
   it('updates the organization name for a platform admin', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.update = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Novo Nome',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -762,7 +771,7 @@ describe('PATCH /organizations/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/organizations/org-uuid',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { name: 'Novo Nome' },
     })
@@ -783,7 +792,7 @@ describe('PATCH /organizations/:id', () => {
         ),
       )
     organizationRepository.update = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       type: 'REPRESENTACAO',
       parentOrganizationId: '11111111-1111-4111-8111-111111111111',
     })
@@ -796,15 +805,18 @@ describe('PATCH /organizations/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/organizations/org-uuid',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { masterOrganizationId: '11111111-1111-4111-8111-111111111111' },
     })
 
     expect(response.statusCode).toBe(200)
-    expect(organizationRepository.update).toHaveBeenCalledWith('org-uuid', {
-      parentOrganizationId: '11111111-1111-4111-8111-111111111111',
-    })
+    expect(organizationRepository.update).toHaveBeenCalledWith(
+      'b0000000-0000-4000-8000-000000000001',
+      {
+        parentOrganizationId: '11111111-1111-4111-8111-111111111111',
+      },
+    )
   })
 
   it('returns 400 when trying to put a Master under another Master', async () => {
@@ -822,7 +834,7 @@ describe('PATCH /organizations/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/organizations/org-uuid',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { masterOrganizationId: '11111111-1111-4111-8111-111111111111' },
     })
@@ -847,7 +859,7 @@ describe('POST /organizations/:id/icon', () => {
     const { payload, headers } = buildMultipartUpload('icon.png', 'image/png', 'fake-image-bytes')
     const response = await app.inject({
       method: 'POST',
-      url: '/organizations/does-not-exist/icon',
+      url: '/organizations/b0000000-0000-4000-8000-0000000000ff/icon',
       headers: { ...AUTH_HEADERS, ...headers },
       payload,
     })
@@ -858,7 +870,7 @@ describe('POST /organizations/:id/icon', () => {
   it('uploads the icon and updates the organization branding regardless of White Label', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.findById = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -866,7 +878,7 @@ describe('POST /organizations/:id/icon', () => {
       branding: null,
     })
     organizationRepository.update = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -885,22 +897,25 @@ describe('POST /organizations/:id/icon', () => {
     const { payload, headers } = buildMultipartUpload('icon.png', 'image/png', buildTestPng(64, 64))
     const response = await app.inject({
       method: 'POST',
-      url: '/organizations/org-uuid/icon',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001/icon',
       headers: { ...AUTH_HEADERS, ...headers },
       payload,
     })
 
     expect(response.statusCode).toBe(200)
     expect(storageProvider.uploadPublicFile).toHaveBeenCalledWith(
-      expect.objectContaining({ bucket: 'organization-icons', path: 'org-uuid/icon.webp' }),
+      expect.objectContaining({
+        bucket: 'organization-icons',
+        path: 'b0000000-0000-4000-8000-000000000001/icon.webp',
+      }),
     )
     expect(storageProvider.deleteFolderFiles).toHaveBeenCalledWith({
       bucket: 'organization-icons',
-      folder: 'org-uuid',
-      keepPath: 'org-uuid/icon.webp',
+      folder: 'b0000000-0000-4000-8000-000000000001',
+      keepPath: 'b0000000-0000-4000-8000-000000000001/icon.webp',
     })
     expect(organizationRepository.update).toHaveBeenCalledWith(
-      'org-uuid',
+      'b0000000-0000-4000-8000-000000000001',
       expect.objectContaining({
         branding: expect.objectContaining({ iconUrl: expect.any(String) }),
       }),
@@ -910,7 +925,7 @@ describe('POST /organizations/:id/icon', () => {
   it('returns 400 for an unsupported image format', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.findById = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -928,7 +943,7 @@ describe('POST /organizations/:id/icon', () => {
     const { payload, headers } = buildMultipartUpload('icon.gif', 'image/gif', 'fake-image-bytes')
     const response = await app.inject({
       method: 'POST',
-      url: '/organizations/org-uuid/icon',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001/icon',
       headers: { ...AUTH_HEADERS, ...headers },
       payload,
     })
@@ -939,7 +954,7 @@ describe('POST /organizations/:id/icon', () => {
   it('returns 400 when the image is not square', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.findById = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -961,7 +976,7 @@ describe('POST /organizations/:id/icon', () => {
     )
     const response = await app.inject({
       method: 'POST',
-      url: '/organizations/org-uuid/icon',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001/icon',
       headers: { ...AUTH_HEADERS, ...headers },
       payload,
     })
@@ -974,7 +989,7 @@ describe('POST /organizations/:id/icon', () => {
   it('returns 400 when the image is larger than 2MB', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.findById = vi.fn().mockResolvedValue({
-      id: 'org-uuid',
+      id: 'b0000000-0000-4000-8000-000000000001',
       name: 'Representação',
       type: 'REPRESENTACAO',
       parentOrganizationId: null,
@@ -993,7 +1008,7 @@ describe('POST /organizations/:id/icon', () => {
     const { payload, headers } = buildMultipartUpload('icon.png', 'image/png', oversizedContent)
     const response = await app.inject({
       method: 'POST',
-      url: '/organizations/org-uuid/icon',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001/icon',
       headers: { ...AUTH_HEADERS, ...headers },
       payload,
     })
@@ -1017,7 +1032,7 @@ describe('GET /organizations/:id/members', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/organizations/org-uuid/members',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001/members',
       headers: AUTH_HEADERS,
     })
 
@@ -1040,14 +1055,16 @@ describe('GET /organizations/:id/members', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/organizations/org-uuid/members',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001/members',
       headers: AUTH_HEADERS,
     })
 
     expect(response.statusCode).toBe(200)
     const body = response.json<{ members: unknown[] }>()
     expect(body.members).toHaveLength(1)
-    expect(membershipRepository.findActiveByOrganizationId).toHaveBeenCalledWith('org-uuid')
+    expect(membershipRepository.findActiveByOrganizationId).toHaveBeenCalledWith(
+      'b0000000-0000-4000-8000-000000000001',
+    )
   })
 })
 
@@ -1064,7 +1081,7 @@ describe('DELETE /organizations/members/:userId', () => {
 
     const response = await app.inject({
       method: 'DELETE',
-      url: '/organizations/members/target-user-uuid',
+      url: '/organizations/members/b0000000-0000-4000-8000-000000000002',
     })
 
     expect(response.statusCode).toBe(401)
@@ -1080,7 +1097,7 @@ describe('DELETE /organizations/members/:userId', () => {
 
     const response = await app.inject({
       method: 'DELETE',
-      url: '/organizations/members/target-user-uuid',
+      url: '/organizations/members/b0000000-0000-4000-8000-000000000002',
       headers: AUTH_HEADERS,
     })
 
@@ -1125,20 +1142,25 @@ describe('DELETE /organizations/members/:userId', () => {
 
     const response = await app.inject({
       method: 'DELETE',
-      url: '/organizations/members/target-user-uuid',
+      url: '/organizations/members/b0000000-0000-4000-8000-000000000002',
       headers: AUTH_HEADERS,
     })
 
     expect(response.statusCode).toBe(204)
-    expect(membershipRepository.removeAllForUser).toHaveBeenCalledWith('target-user-uuid')
-    expect(authProvider.deleteUser).toHaveBeenCalledWith('target-user-uuid')
+    expect(membershipRepository.removeAllForUser).toHaveBeenCalledWith(
+      'b0000000-0000-4000-8000-000000000002',
+    )
+    expect(authProvider.deleteUser).toHaveBeenCalledWith('b0000000-0000-4000-8000-000000000002')
     expect(storageProvider.deleteFolderFiles).toHaveBeenCalledWith({
       bucket: 'user-avatars',
-      folder: 'target-user-uuid',
+      folder: 'b0000000-0000-4000-8000-000000000002',
     })
-    expect(userRepository.updateProfile).toHaveBeenCalledWith('target-user-uuid', {
-      avatarUrl: null,
-    })
+    expect(userRepository.updateProfile).toHaveBeenCalledWith(
+      'b0000000-0000-4000-8000-000000000002',
+      {
+        avatarUrl: null,
+      },
+    )
   })
 })
 

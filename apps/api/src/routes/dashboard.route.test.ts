@@ -524,7 +524,7 @@ describe('GET /dashboard/master', () => {
   it("refuses the dashboard of a representação outside the Master's network", async () => {
     const response = await buildMasterApp(MASTER_MEMBERSHIP).inject({
       method: 'GET',
-      url: '/dashboard/master/representations/rep-z',
+      url: '/dashboard/master/representations/c0000000-0000-4000-8000-0000000000ff',
       headers: AUTH_HEADERS,
     })
 

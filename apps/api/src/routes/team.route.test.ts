@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../app'
 import { AuthErrorCode } from '../auth/errors'
 
-const IDENTITY = { id: 'user-uuid', email: 'user@empresa.com' }
+const IDENTITY = { id: 'd0000000-0000-4000-8000-0000000000aa', email: 'user@empresa.com' }
 const ORG_ID = 'org-rep-01'
 const AUTH_HEADERS = { authorization: 'Bearer valid-token', 'x-organization-id': ORG_ID }
 
@@ -236,7 +236,7 @@ describe('POST /team/members', () => {
 })
 
 describe('DELETE /team/members/:userId', () => {
-  const TARGET_ID = 'target-user-uuid'
+  const TARGET_ID = 'd0000000-0000-4000-8000-000000000002'
 
   function buildDeleteMembershipRepository(
     actorMembership: UserMembership,
@@ -437,7 +437,7 @@ describe('DELETE /team/members/:userId', () => {
 })
 
 describe('POST /team/members/:userId/reactivate', () => {
-  const TARGET_ID = 'target-user-uuid'
+  const TARGET_ID = 'd0000000-0000-4000-8000-000000000002'
 
   function buildReactivateMembershipRepository(
     actorMembership: UserMembership,
@@ -592,7 +592,7 @@ describe('POST /team/members/:userId/reactivate', () => {
 })
 
 describe('PATCH /team/members/:userId', () => {
-  const TARGET_ID = 'target-user-uuid'
+  const TARGET_ID = 'd0000000-0000-4000-8000-000000000002'
 
   function buildGoalMembershipRepository(
     actorMembership: UserMembership,
@@ -724,7 +724,7 @@ describe('PATCH /team/members/:userId', () => {
 })
 
 describe('PUT /team/members/:userId/tier', () => {
-  const TARGET_ID = 'target-user-uuid'
+  const TARGET_ID = 'd0000000-0000-4000-8000-000000000002'
 
   function buildTierMembershipRepository(
     actorMembership: UserMembership,
@@ -980,7 +980,7 @@ describe('PUT /team/me/personal-goal', () => {
 })
 
 describe('PUT /team/members/:userId/role', () => {
-  const TARGET_ID = 'target-user-uuid'
+  const TARGET_ID = 'd0000000-0000-4000-8000-000000000002'
 
   function buildRoleMembershipRepository(
     actorMembership: UserMembership,

@@ -82,7 +82,7 @@ const ADMIN_MEMBERSHIP: UserMembership = {
 }
 
 const SAMPLE_LEAD: LeadRecord = {
-  id: 'lead-01',
+  id: 'a0000000-0000-4000-8000-000000000001',
   organizationId: ORG_ID,
   name: 'Fulano de Tal',
   phone: '(11) 90000-0000',
@@ -111,7 +111,7 @@ const SAMPLE_LEAD: LeadRecord = {
 
 const SAMPLE_COMMENT: LeadCommentRecord = {
   id: 'comment-01',
-  leadId: 'lead-01',
+  leadId: 'a0000000-0000-4000-8000-000000000001',
   userId: IDENTITY.id,
   text: 'Cliente confirmou interesse.',
   createdAt: new Date('2026-01-02T00:00:00Z'),
@@ -119,7 +119,7 @@ const SAMPLE_COMMENT: LeadCommentRecord = {
 
 const SAMPLE_PROPOSAL: LeadProposalRecord = {
   id: 'proposal-01',
-  leadId: 'lead-01',
+  leadId: 'a0000000-0000-4000-8000-000000000001',
   downPaymentCents: 5_000_00,
   termMonths: 24,
   tableName: 'Tabela Imóvel 2026',
@@ -652,7 +652,7 @@ describe('GET /leads/:id', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/does-not-exist',
+      url: '/leads/a0000000-0000-4000-8000-0000000000ff',
       headers: AUTH_HEADERS,
     })
 
@@ -664,12 +664,12 @@ describe('GET /leads/:id', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json<LeadRecord>().id).toBe('lead-01')
+    expect(response.json<LeadRecord>().id).toBe('a0000000-0000-4000-8000-000000000001')
   })
 })
 
@@ -682,7 +682,7 @@ describe('GET /leads/:id/history', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/does-not-exist/history',
+      url: '/leads/a0000000-0000-4000-8000-0000000000ff/history',
       headers: AUTH_HEADERS,
     })
 
@@ -694,7 +694,7 @@ describe('GET /leads/:id/history', () => {
       listAssignmentHistory: vi.fn().mockResolvedValue([
         {
           id: 'hist-01',
-          leadId: 'lead-01',
+          leadId: 'a0000000-0000-4000-8000-000000000001',
           fromUserId: null,
           toUserId: OTHER_USER_ID,
           changedByUserId: IDENTITY.id,
@@ -707,7 +707,7 @@ describe('GET /leads/:id/history', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/lead-01/history',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/history',
       headers: AUTH_HEADERS,
     })
 
@@ -726,7 +726,7 @@ describe('GET /leads/:id/history', () => {
           actor: { id: IDENTITY.id, name: 'Vendedor', email: IDENTITY.email, avatarUrl: null },
           action: 'lead.stage_changed',
           entityType: 'lead',
-          entityId: 'lead-01',
+          entityId: 'a0000000-0000-4000-8000-000000000001',
           entityLabel: 'Fulano de Tal',
           metadata: { fromStage: 'Lead', toStage: 'Atendimento', funnelName: 'Vendas' },
           createdAt: new Date('2026-01-04T00:00:00Z'),
@@ -737,7 +737,7 @@ describe('GET /leads/:id/history', () => {
           actor: { id: IDENTITY.id, name: 'Vendedor', email: IDENTITY.email, avatarUrl: null },
           action: 'lead.won',
           entityType: 'lead',
-          entityId: 'lead-01',
+          entityId: 'a0000000-0000-4000-8000-000000000001',
           entityLabel: 'Fulano de Tal',
           metadata: { valueCents: 350_000_00 },
           createdAt: new Date('2026-01-05T00:00:00Z'),
@@ -751,7 +751,7 @@ describe('GET /leads/:id/history', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/lead-01/history',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/history',
       headers: AUTH_HEADERS,
     })
 
@@ -760,7 +760,7 @@ describe('GET /leads/:id/history', () => {
       {
         organizationId: ORG_ID,
         entityType: 'lead',
-        entityId: 'lead-01',
+        entityId: 'a0000000-0000-4000-8000-000000000001',
         actions: ['lead.stage_changed', 'lead.won', 'lead.lost', 'lead.reopened'],
       },
       1,
@@ -797,7 +797,7 @@ describe('POST /leads/:id/comments', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/comments',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/comments',
       headers: AUTH_HEADERS,
       payload: { text: '' },
     })
@@ -811,7 +811,7 @@ describe('POST /leads/:id/comments', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/does-not-exist/comments',
+      url: '/leads/a0000000-0000-4000-8000-0000000000ff/comments',
       headers: AUTH_HEADERS,
       payload: { text: 'Cliente confirmou interesse.' },
     })
@@ -825,7 +825,7 @@ describe('POST /leads/:id/comments', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/comments',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/comments',
       headers: AUTH_HEADERS,
       payload: { text: 'Cliente confirmou interesse.' },
     })
@@ -833,7 +833,7 @@ describe('POST /leads/:id/comments', () => {
     expect(response.statusCode).toBe(201)
     expect(leadRepository.createComment).toHaveBeenCalledWith(
       expect.objectContaining({
-        leadId: 'lead-01',
+        leadId: 'a0000000-0000-4000-8000-000000000001',
         userId: IDENTITY.id,
         text: 'Cliente confirmou interesse.',
       }),
@@ -850,7 +850,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { assignedUserId: OTHER_USER_ID },
     })
@@ -870,7 +870,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { assignedUserId: OTHER_USER_ID },
     })
@@ -887,7 +887,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { stageId: ATENDIMENTO_STAGE_ID },
     })
@@ -901,7 +901,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { phone: '(11) 9999999999999999' },
     })
@@ -920,7 +920,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { phone: '(11) 92222-2222' },
     })
@@ -935,7 +935,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { stageId: ATENDIMENTO_STAGE_ID },
     })
@@ -951,7 +951,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { won: true },
     })
@@ -970,7 +970,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { won: true },
     })
@@ -984,7 +984,9 @@ describe('PATCH /leads/:id', () => {
     const update = vi
       .fn()
       .mockResolvedValue({ ...SAMPLE_LEAD, stageId: FECHADO_STAGE_ID, wonAt: new Date() })
-    const create = vi.fn().mockResolvedValue({ ...SAMPLE_LEAD, id: 'lead-02' })
+    const create = vi
+      .fn()
+      .mockResolvedValue({ ...SAMPLE_LEAD, id: 'a0000000-0000-4000-8000-000000000002' })
     const leadRepository = buildLeadRepository({ findById, update, create })
     const admFunnel = { ...TARGET_FUNNEL, name: 'ADM', kind: 'BACKOFFICE' as const }
     const funnelRepository = buildFunnelRepository({
@@ -997,7 +999,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { won: true },
     })
@@ -1021,7 +1023,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { stageId: TARGET_STAGE_ID },
     })
@@ -1037,14 +1039,14 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { lost: true, lostReason: 'Fechou com o banco' },
     })
 
     expect(response.statusCode).toBe(200)
     expect(update).toHaveBeenCalledWith(
-      'lead-01',
+      'a0000000-0000-4000-8000-000000000001',
       expect.anything(),
       expect.objectContaining({ lost: true }),
     )
@@ -1057,7 +1059,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { lost: true },
     })
@@ -1073,7 +1075,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { lost: false },
     })
@@ -1091,14 +1093,14 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { stageId: ATENDIMENTO_STAGE_ID, lost: false },
     })
 
     expect(response.statusCode).toBe(200)
     expect(update).toHaveBeenCalledWith(
-      'lead-01',
+      'a0000000-0000-4000-8000-000000000001',
       expect.anything(),
       expect.objectContaining({ stageId: ATENDIMENTO_STAGE_ID, lost: false }),
     )
@@ -1111,7 +1113,7 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { lost: true, lostReason: 'Fechou com o banco' },
     })
@@ -1126,14 +1128,14 @@ describe('PATCH /leads/:id', () => {
 
     const response = await app.inject({
       method: 'PATCH',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
       payload: { tags: ['Quente'] },
     })
 
     expect(response.statusCode).toBe(200)
     expect(update).toHaveBeenCalledWith(
-      'lead-01',
+      'a0000000-0000-4000-8000-000000000001',
       expect.anything(),
       expect.objectContaining({ tags: ['Quente'] }),
     )
@@ -1148,7 +1150,7 @@ describe('POST /leads/:id/duplicate', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/duplicate',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/duplicate',
       headers: AUTH_HEADERS,
       payload: { targetFunnelId: 'not-a-uuid' },
     })
@@ -1162,7 +1164,7 @@ describe('POST /leads/:id/duplicate', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/does-not-exist/duplicate',
+      url: '/leads/a0000000-0000-4000-8000-0000000000ff/duplicate',
       headers: AUTH_HEADERS,
       payload: { targetFunnelId: TARGET_FUNNEL_ID },
     })
@@ -1178,7 +1180,7 @@ describe('POST /leads/:id/duplicate', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/duplicate',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/duplicate',
       headers: AUTH_HEADERS,
       payload: { targetFunnelId: TARGET_FUNNEL_ID },
     })
@@ -1189,7 +1191,7 @@ describe('POST /leads/:id/duplicate', () => {
   it('creates a copy of the lead in the first stage of the target funnel and returns 201', async () => {
     const create = vi.fn().mockResolvedValue({
       ...SAMPLE_LEAD,
-      id: 'lead-02',
+      id: 'a0000000-0000-4000-8000-000000000002',
       funnelId: TARGET_FUNNEL_ID,
       stageId: TARGET_STAGE_ID,
     })
@@ -1203,7 +1205,7 @@ describe('POST /leads/:id/duplicate', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/duplicate',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/duplicate',
       headers: AUTH_HEADERS,
       payload: { targetFunnelId: TARGET_FUNNEL_ID },
     })
@@ -1228,7 +1230,7 @@ describe('GET /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/does-not-exist/proposals',
+      url: '/leads/a0000000-0000-4000-8000-0000000000ff/proposals',
       headers: AUTH_HEADERS,
     })
 
@@ -1243,14 +1245,16 @@ describe('GET /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
     })
 
     expect(response.statusCode).toBe(200)
     const body = response.json<{ proposals: LeadProposalRecord[] }>()
     expect(body.proposals).toHaveLength(1)
-    expect(leadProposalRepository.listByLead).toHaveBeenCalledWith('lead-01')
+    expect(leadProposalRepository.listByLead).toHaveBeenCalledWith(
+      'a0000000-0000-4000-8000-000000000001',
+    )
   })
 })
 
@@ -1267,7 +1271,7 @@ describe('POST /leads/:id/proposals/:proposalId/share', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: `/leads/lead-01/proposals/${PROPOSAL_ID}/share`,
+      url: `/leads/a0000000-0000-4000-8000-000000000001/proposals/${PROPOSAL_ID}/share`,
       headers: AUTH_HEADERS,
     })
 
@@ -1284,7 +1288,7 @@ describe('POST /leads/:id/proposals/:proposalId/share', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: `/leads/lead-01/proposals/${PROPOSAL_ID}/share`,
+      url: `/leads/a0000000-0000-4000-8000-000000000001/proposals/${PROPOSAL_ID}/share`,
       headers: AUTH_HEADERS,
     })
 
@@ -1297,7 +1301,7 @@ describe('POST /leads/:id/proposals/:proposalId/share', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals/not-a-uuid/share',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals/not-a-uuid/share',
       headers: AUTH_HEADERS,
     })
 
@@ -1311,7 +1315,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
       payload: { downPaymentCents: 5_000_00 },
     })
@@ -1325,7 +1329,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/does-not-exist/proposals',
+      url: '/leads/a0000000-0000-4000-8000-0000000000ff/proposals',
       headers: AUTH_HEADERS,
       payload: { downPaymentCents: 5_000_00, termMonths: 24 },
     })
@@ -1338,7 +1342,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
       payload: { downPaymentCents: SAMPLE_LEAD.valueCents, termMonths: 24 },
     })
@@ -1352,7 +1356,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
       payload: { downPaymentCents: 5_000_00, termMonths: 24 },
     })
@@ -1360,7 +1364,7 @@ describe('POST /leads/:id/proposals', () => {
     expect(response.statusCode).toBe(201)
     expect(leadProposalRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        leadId: 'lead-01',
+        leadId: 'a0000000-0000-4000-8000-000000000001',
         downPaymentCents: 5_000_00,
         termMonths: 24,
         tableName: null,
@@ -1380,7 +1384,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
       payload: { downPaymentCents: 5_000_00, termMonths: 24, installments },
     })
@@ -1396,7 +1400,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
       payload: {
         downPaymentCents: 5_000_00,
@@ -1414,7 +1418,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
       payload: { downPaymentCents: 5_000_00, termMonths: 24, tableName: '  Tabela Imóvel 2026 ' },
     })
@@ -1430,7 +1434,7 @@ describe('POST /leads/:id/proposals', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/proposals',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/proposals',
       headers: AUTH_HEADERS,
       payload: { downPaymentCents: 5_000_00, termMonths: 24, tableName: 'x'.repeat(121) },
     })
@@ -1447,7 +1451,7 @@ describe('DELETE /leads/:id', () => {
 
     const response = await app.inject({
       method: 'DELETE',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
     })
 
@@ -1460,7 +1464,7 @@ describe('DELETE /leads/:id', () => {
 
     const response = await app.inject({
       method: 'DELETE',
-      url: '/leads/lead-01',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
     })
 
@@ -1514,7 +1518,7 @@ describe('PUT /leads/:id/adhesion', () => {
 
     const response = await app.inject({
       method: 'PUT',
-      url: '/leads/lead-01/adhesion',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/adhesion',
       headers: AUTH_HEADERS,
       payload: FIELDS,
     })
@@ -1541,7 +1545,7 @@ describe('PUT /leads/:id/adhesion', () => {
 
     const response = await app.inject({
       method: 'PUT',
-      url: '/leads/lead-01/adhesion',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/adhesion',
       headers: AUTH_HEADERS,
       payload: { ...FIELDS, quotas: [{ ...QUOTA, assetValueCents: -1 }] },
     })
@@ -1553,11 +1557,11 @@ describe('PUT /leads/:id/adhesion', () => {
 describe('/leads/:id/adhesion/documents', () => {
   const DOCUMENT = {
     id: '6f1c2c1e-6c1b-4a51-9a51-0c1b6a5e7d01',
-    leadId: 'lead-01',
+    leadId: 'a0000000-0000-4000-8000-000000000001',
     organizationId: 'org-01',
     kind: 'proof_of_address',
     fileName: 'conta-luz.pdf',
-    storagePath: 'org-01/lead-01/proof_of_address-1.pdf',
+    storagePath: 'org-01/a0000000-0000-4000-8000-000000000001/proof_of_address-1.pdf',
     contentType: 'application/pdf',
     sizeBytes: 4,
     uploadedByUserId: 'user-01',
@@ -1614,7 +1618,7 @@ describe('/leads/:id/adhesion/documents', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/leads/lead-01/adhesion/documents',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents',
       headers: AUTH_HEADERS,
     })
 
@@ -1630,7 +1634,7 @@ describe('/leads/:id/adhesion/documents', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/adhesion/documents',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents',
       ...multipart('proof_of_address', 'application/pdf'),
     })
 
@@ -1646,7 +1650,7 @@ describe('/leads/:id/adhesion/documents', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: '/leads/lead-01/adhesion/documents',
+      url: '/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents',
       ...multipart('proof_of_address', 'text/html'),
     })
 
@@ -1659,7 +1663,7 @@ describe('/leads/:id/adhesion/documents', () => {
 
     const response = await app.inject({
       method: 'DELETE',
-      url: `/leads/lead-01/adhesion/documents/${DOCUMENT.id}`,
+      url: `/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents/${DOCUMENT.id}`,
       headers: AUTH_HEADERS,
     })
 
