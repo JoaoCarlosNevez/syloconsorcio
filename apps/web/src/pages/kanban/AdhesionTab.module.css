@@ -204,6 +204,40 @@
   color: #64748b;
 }
 
+/* Comissão (%) da cota */
+.percentWrap {
+  position: relative;
+}
+
+.percentWrap .input {
+  padding-right: 28px;
+}
+
+.percentWrap .input:disabled {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.percentSuffix {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: #64748b;
+}
+
+.fieldHint,
+.fieldHintError {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.fieldHintError {
+  color: var(--color-error-text);
+}
+
 /* ── Documentos ────────────────────────────────────────────────────────── */
 
 .documents {

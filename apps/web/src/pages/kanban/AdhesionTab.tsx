@@ -17,6 +17,7 @@ import {
   useSaveLeadAdhesion,
   useUpdateLead,
 } from '../../hooks/useLeads'
+import { useActiveOrganization } from '../../hooks/useOrganization'
 import {
   ADHESION_ITEMS,
   type AdhesionFieldKey,
@@ -33,17 +34,26 @@ import {
   adhesionText,
   buildAdhesionForm,
   emptyQuota,
+  formatPercentInput,
   formatZipCode,
+  isCommissionLocked,
   isFilled,
   isQuotaFilled,
   leadChanges,
+  parsePercent,
   withQuotaAdded,
   withQuotaRemoved,
 } from '../../lib/adhesion-checklist'
 import { adhesionEmailContent, buildAdhesionEmail } from '../../lib/adhesion-email'
 import { type Administrator, findAdministrator } from '../../lib/administrators-api'
 import { ApiError } from '../../lib/api-client'
-import { formatMoneyInput, formatPhoneBR, parseValueToCents } from '../../lib/lead-adapters'
+import { canManageCommissions } from '../../lib/commissions-api'
+import {
+  formatBRL,
+  formatMoneyInput,
+  formatPhoneBR,
+  parseValueToCents,
+} from '../../lib/lead-adapters'
 import type { LeadProposal } from '../../lib/leads-api'
 import type { TeamMember } from '../../lib/team-api'
 import { lookupZipCode } from '../../lib/zip-code'
@@ -74,6 +84,7 @@ const QUOTA_PLACEHOLDER: Partial<Record<keyof QuotaForm, string>> = {
   quotaNumber: 'Ex: 0123',
   prepaidInstallments: 'Quantidade',
   installmentDueDay: 'Ex: 10 (todo dia 10)',
+  commissionPercent: 'Ex: 1,5',
 }
 
 const PLACEHOLDER: Partial<Record<AdhesionFieldKey, string>> = {
@@ -163,6 +174,8 @@ export function AdhesionTab({
   const saveAdhesion = useSaveLeadAdhesion(organizationId, card.id)
   const updateLead = useUpdateLead(organizationId)
   const { toast } = useToast()
+  const { membership } = useActiveOrganization()
+  const canManageCommission = canManageCommissions(membership)
   const [form, setForm] = useState<AdhesionForm | null>(null)
   const [dirty, setDirty] = useState(false)
   const [activeQuota, setActiveQuota] = useState(0)
@@ -220,6 +233,7 @@ export function AdhesionTab({
   function updateQuota(key: keyof QuotaForm, raw: string) {
     let value = raw
     if (MONEY_KEYS.has(key)) value = formatMoneyInput(raw)
+    else if (key === 'commissionPercent') value = formatPercentInput(raw)
     else if (key === 'prepaidInstallments') value = raw.replace(/\D/g, '').slice(0, 3)
     else if (key === 'installmentDueDay') {
       const digits = raw.replace(/\D/g, '').slice(0, 2)
@@ -271,6 +285,18 @@ export function AdhesionTab({
 
   async function handleSave() {
     if (!form) return
+    const badPercent = form.quotas.findIndex(
+      (q) => q.commissionPercent.trim() !== '' && parsePercent(q.commissionPercent) === null,
+    )
+    if (badPercent >= 0) {
+      setActiveQuota(badPercent)
+      toast({
+        type: 'error',
+        title: 'Comissão (%) inválida',
+        description: 'Informe um percentual maior que 0 e até 100 (ex: 1,5).',
+      })
+      return
+    }
     try {
       const changes = leadChanges(form, card)
       if (Object.keys(changes).length > 0) {
@@ -515,6 +541,7 @@ export function AdhesionTab({
       return select([...new Set([...PAYMENT_METHOD_OPTIONS, value].filter(Boolean))])
     }
     if (item.key === 'assetType') return select(typeOptions)
+    if (item.key === 'commissionPercent') return renderCommissionInput(id, value)
     return (
       <div className={MONEY_KEYS.has(item.key) ? styles.moneyWrap : undefined}>
         {MONEY_KEYS.has(item.key) && <span className={styles.moneyPrefix}>R$</span>}
@@ -534,6 +561,50 @@ export function AdhesionTab({
           onChange={(e) => updateQuota(item.key, e.target.value)}
         />
       </div>
+    )
+  }
+
+  /** Comissão (%) da cota: o vendedor preenche, Dono/Supervisor confirmam.
+   * Confirmada, só eles alteram (a API também barra). */
+  function renderCommissionInput(id: string, value: string) {
+    const locked = isCommissionLocked(quota, canManageCommission)
+    const parsed = parsePercent(value)
+    const invalid = value.trim() !== '' && parsed === null
+    const creditCents = quota.assetValue.trim() ? parseValueToCents(quota.assetValue) : null
+    const estimate =
+      parsed !== null && creditCents ? Math.round((creditCents * parsed) / 100) : null
+    const confirmed = quota.commissionConfirmedAt !== ''
+    const hint = invalid
+      ? 'Informe um % maior que 0 e até 100.'
+      : locked
+        ? 'Confirmada pelo Dono/Supervisor — só eles alteram.'
+        : confirmed
+          ? 'Já confirmada — alterar aqui atualiza a comissão.'
+          : estimate !== null
+            ? `Previsão: R$ ${formatBRL(estimate)}, sujeita à confirmação.`
+            : 'Você informa, o Dono/Supervisor confirma.'
+    return (
+      <>
+        <div className={styles.percentWrap}>
+          <input
+            id={id}
+            className={styles.input}
+            inputMode="decimal"
+            placeholder={QUOTA_PLACEHOLDER.commissionPercent}
+            value={value}
+            disabled={locked}
+            aria-invalid={invalid}
+            aria-describedby={`${id}-hint`}
+            onChange={(e) => updateQuota('commissionPercent', e.target.value)}
+          />
+          <span className={styles.percentSuffix} aria-hidden="true">
+            %
+          </span>
+        </div>
+        <span id={`${id}-hint`} className={invalid ? styles.fieldHintError : styles.fieldHint}>
+          {hint}
+        </span>
+      </>
     )
   }
 
