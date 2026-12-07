@@ -1,7 +1,7 @@
 // Tests: ResendMailSender — payload e erro da API do Resend.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResendMailSender, buildResendPayload } from '@sylocrm/infrastructure'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const MAIL = {
   fromName: 'Ana Souza via SyloCRM',

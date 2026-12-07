@@ -1,4 +1,10 @@
-// Comissões do vendedor — uma por cota vendida.
+// Comissões por cota vendida, em três níveis:
+//   - SELLER: a do vendedor — o % mora na cota da ficha;
+//   - SUPERVISOR: a do Supervisor do vendedor (memberships.supervisor_user_id
+//     no Ganho) — ele mesmo informa o % em Minhas comissões, o Dono confirma
+//     e marca paga;
+//   - REPRESENTATION: a da Representação — o Dono informa o %, confirma e
+//     marca recebida. Só o Dono (e o Master) enxergam.
 //
 // Ciclo de vida:
 //   - nascem no Ganho do lead do Comercial (ou de um funil de vendas extra),
@@ -27,6 +33,7 @@ import {
 import type { MembershipContext } from '../auth/auth-context'
 import type {
   CommissionChanges,
+  CommissionKind,
   CommissionRecord,
   CommissionSeller,
   CommissionStatus,
@@ -57,6 +64,11 @@ export interface CommissionView {
   leadName: string
   quotaPosition: number
   quotaLabel: string | null
+  kind: CommissionKind
+  /** Quem recebe (null = a Representação). */
+  beneficiaryUserId: string | null
+  beneficiaryName: string | null
+  /** Vendedor da venda. */
   sellerUserId: string
   sellerName: string
   creditCents: number
@@ -123,6 +135,9 @@ export function toCommissionView(record: CommissionRecord): CommissionView {
     leadName: record.leadName,
     quotaPosition: record.quotaPosition,
     quotaLabel: quotaLabel(record),
+    kind: record.kind,
+    beneficiaryUserId: record.beneficiaryUserId,
+    beneficiaryName: record.beneficiaryName,
     sellerUserId: record.sellerUserId,
     sellerName: record.sellerName,
     creditCents: record.creditCents,
@@ -179,62 +194,115 @@ export interface SyncLeadCommissionsInput {
   mode: 'create' | 'update'
 }
 
+const UPLINE_KINDS = ['SUPERVISOR', 'REPRESENTATION'] as const
+
+function commissionKey(kind: CommissionKind, position: number): string {
+  return `${kind}:${position}`
+}
+
 /** Cria (no Ganho) ou atualiza (ficha salva depois do Ganho) as comissões do
- * lead — uma por cota. As pagas nunca mudam; cota removida da ficha apaga a
- * comissão só se ainda for estimativa. */
+ * lead — por cota, a do vendedor, a do Supervisor dele (se tiver) e a da
+ * Representação. As pagas nunca mudam; cota removida da ficha apaga as
+ * comissões dela que ainda forem estimativa. O % do Supervisor e da
+ * Representação não vem da ficha: a sincronização só mexe no crédito. */
 export async function syncLeadCommissions(
   repository: ICommissionRepository,
   input: SyncLeadCommissionsInput,
 ): Promise<void> {
   const { lead } = input
   if (!lead.wonAt) return
+  const wonAt = lead.wonAt
   const existing = await repository.listByLead(lead.id)
   // Ficha salva num lead ganho antes da feature (ou num card do ADM): nada.
-  if (input.mode === 'update' && existing.length === 0) return
+  if (input.mode === 'update' && !existing.some((commission) => commission.kind === 'SELLER')) {
+    return
+  }
 
   const slots: (AdhesionQuotaFields | null)[] = input.quotas.length > 0 ? [...input.quotas] : [null]
   const sellerUserId =
     input.adhesionSellerUserId ?? lead.assignedUserId ?? input.fallbackSellerUserId
-  const byPosition = new Map(existing.map((commission) => [commission.quotaPosition, commission]))
+  const byKey = new Map(
+    existing.map((commission) => [
+      commissionKey(commission.kind, commission.quotaPosition),
+      commission,
+    ]),
+  )
+  // Supervisor do vendedor — só se for nascer alguma comissão nova.
+  let supervisor: string | null | undefined
+  const supervisorOf = async (): Promise<string | null> => {
+    if (supervisor === undefined) {
+      const found = await repository.findSupervisorUserId(sellerUserId, lead.organizationId)
+      supervisor = found && found !== sellerUserId ? found : null
+    }
+    return supervisor
+  }
 
   const toCreate: NewCommission[] = []
+  const base = (position: number, creditCents: number) => ({
+    organizationId: lead.organizationId,
+    leadId: lead.id,
+    quotaPosition: position,
+    sellerUserId,
+    creditCents,
+    expectedPayDate: expectedPayDateFor(wonAt),
+    wonAt,
+  })
   for (const [position, quota] of slots.entries()) {
     const creditCents = quota?.assetValueCents ?? Math.round(lead.valueCents / slots.length)
     const percent = quota?.commissionPercent ?? null
-    const current = byPosition.get(position)
+    const current = byKey.get(commissionKey('SELLER', position))
     if (!current) {
       toCreate.push({
-        organizationId: lead.organizationId,
-        leadId: lead.id,
-        quotaPosition: position,
-        sellerUserId,
-        creditCents,
+        ...base(position, creditCents),
+        kind: 'SELLER',
+        beneficiaryUserId: sellerUserId,
         percent,
-        expectedPayDate: expectedPayDateFor(lead.wonAt),
-        wonAt: lead.wonAt,
       })
-      continue
+    } else if (current.status !== 'PAID') {
+      const changes: CommissionChanges = {}
+      if (current.creditCents !== creditCents) changes.creditCents = creditCents
+      if (current.percent !== percent) changes.percent = percent
+      if (current.sellerUserId !== sellerUserId) changes.sellerUserId = sellerUserId
+      // Confirmada sem % não existe: apagar o % volta pra estimativa.
+      if (percent === null && current.status === 'CONFIRMED') {
+        changes.status = 'ESTIMATED'
+        changes.confirmedAt = null
+        changes.confirmedByUserId = null
+      }
+      if (Object.keys(changes).length > 0) {
+        await repository.update(current.id, current.organizationId, changes)
+      }
     }
-    if (current.status === 'PAID') continue
-    const changes: CommissionChanges = {}
-    if (current.creditCents !== creditCents) changes.creditCents = creditCents
-    if (current.percent !== percent) changes.percent = percent
-    if (current.sellerUserId !== sellerUserId) changes.sellerUserId = sellerUserId
-    // Confirmada sem % não existe: apagar o % volta pra estimativa.
-    if (percent === null && current.status === 'CONFIRMED') {
-      changes.status = 'ESTIMATED'
-      changes.confirmedAt = null
-      changes.confirmedByUserId = null
-    }
-    if (Object.keys(changes).length > 0) {
-      await repository.update(current.id, current.organizationId, changes)
+
+    // Supervisor e Representação: nascem no Ganho ou com a cota nova; depois
+    // só acompanham o crédito e o vendedor da cota.
+    for (const kind of UPLINE_KINDS) {
+      const upline = byKey.get(commissionKey(kind, position))
+      if (!upline) {
+        if (input.mode === 'update' && current) continue
+        const beneficiaryUserId = kind === 'SUPERVISOR' ? await supervisorOf() : null
+        if (kind === 'SUPERVISOR' && !beneficiaryUserId) continue
+        toCreate.push({ ...base(position, creditCents), kind, beneficiaryUserId, percent: null })
+        continue
+      }
+      if (upline.status === 'PAID') continue
+      const changes: CommissionChanges = {}
+      if (upline.creditCents !== creditCents) changes.creditCents = creditCents
+      if (upline.sellerUserId !== sellerUserId) changes.sellerUserId = sellerUserId
+      if (Object.keys(changes).length > 0) {
+        await repository.update(upline.id, upline.organizationId, changes)
+      }
     }
   }
   if (toCreate.length > 0) await repository.createMany(toCreate)
 
-  const removed = existing
-    .filter((commission) => commission.quotaPosition >= slots.length)
-    .map((commission) => commission.quotaPosition)
+  const removed = [
+    ...new Set(
+      existing
+        .filter((commission) => commission.quotaPosition >= slots.length)
+        .map((commission) => commission.quotaPosition),
+    ),
+  ]
   if (removed.length > 0) await repository.deleteUnpaid(lead.id, removed)
 }
 
@@ -247,10 +315,9 @@ export function applyCommissionPercentRule(
   commissions: readonly CommissionRecord[],
   membership: MembershipContext,
 ): AdhesionQuotaFields[] {
-  if (commissions.length === 0 || canManageCommissions(membership)) return [...quotas]
-  const byPosition = new Map(
-    commissions.map((commission) => [commission.quotaPosition, commission]),
-  )
+  const own = commissions.filter((commission) => commission.kind === 'SELLER')
+  if (own.length === 0 || canManageCommissions(membership)) return [...quotas]
+  const byPosition = new Map(own.map((commission) => [commission.quotaPosition, commission]))
   return quotas.map((quota, position) => {
     const commission = byPosition.get(position)
     if (!commission || commission.status === 'ESTIMATED') return quota
@@ -288,6 +355,17 @@ function teamSellerIds(membership: MembershipContext, userId: string): string[] 
     return [...membership.teamUserIds, userId]
   }
   return undefined
+}
+
+/** Dono da Representação — o único que vê a comissão dela. */
+function isOwner(membership: MembershipContext): boolean {
+  return membership.role === Role.ADMIN && canManageCommissions(membership)
+}
+
+/** Mais recentes (previsão, depois Ganho) primeiro. */
+function byNewest(a: CommissionRecord, b: CommissionRecord): number {
+  if (a.expectedPayDate !== b.expectedPayDate) return a.expectedPayDate < b.expectedPayDate ? 1 : -1
+  return b.wonAt.getTime() - a.wonAt.getTime() || a.quotaPosition - b.quotaPosition
 }
 
 export function canReadNetworkCommissions(membership: MembershipContext): boolean {
@@ -378,29 +456,50 @@ export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, Com
         : network
     }
 
-    let sellerUserIds: string[] | undefined
-    if (input.scope === 'mine') {
-      sellerUserIds = [input.userId]
-    } else if (input.sellerUserId) {
-      if (visible && !visible.includes(input.sellerUserId)) {
-        return { items: [], totals: summarizeCommissions([], now), ...extras }
-      }
-      sellerUserIds = [input.sellerUserId]
-    } else {
-      sellerUserIds = visible
-    }
-
     const range = input.month ? monthRange(input.month) : null
-    const records = await this.repository.list({
+    const period = {
       organizationIds,
-      sellerUserIds,
       status: input.status,
       payDateFrom: range?.from,
       payDateTo: range?.to,
       unpaidOrPaidSince: range
         ? undefined
         : new Date(now.getTime() - RECENT_PAID_DAYS * 24 * 60 * 60 * 1000),
-    })
+    }
+
+    let records: CommissionRecord[]
+    if (input.scope === 'mine') {
+      // As que a pessoa recebe (como vendedora ou Supervisor) e, pro Dono,
+      // as da Representação.
+      const lists = await Promise.all([
+        this.repository.list({
+          ...period,
+          kinds: ['SELLER', 'SUPERVISOR'],
+          beneficiaryUserIds: [input.userId],
+        }),
+        isOwner(input.membership)
+          ? this.repository.list({ ...period, kinds: ['REPRESENTATION'] })
+          : Promise.resolve([]),
+      ])
+      records = lists.flat().sort(byNewest)
+    } else {
+      let sellerUserIds: string[] | undefined
+      if (input.sellerUserId) {
+        if (visible && !visible.includes(input.sellerUserId)) {
+          return { items: [], totals: summarizeCommissions([], now), ...extras }
+        }
+        sellerUserIds = [input.sellerUserId]
+      } else {
+        sellerUserIds = visible
+      }
+      // O que a organização paga: a do vendedor e, pro Dono e o Master, a do
+      // Supervisor. A da Representação (a receber) fica em Minhas comissões.
+      const kinds: CommissionKind[] =
+        input.scope === 'network' || isOwner(input.membership)
+          ? ['SELLER', 'SUPERVISOR']
+          : ['SELLER']
+      records = await this.repository.list({ ...period, kinds, sellerUserIds })
+    }
     const items = records.map(toCommissionView)
     return { items, totals: summarizeCommissions(items, now), ...extras }
   }
@@ -459,8 +558,28 @@ export class UpdateCommissionUseCase
       : await networkOrganizationIds(input.membership, this.organizationRepository)
     const current = await this.repository.findById(input.id, organizationIds)
     if (!current) return null
-    const visible = manages ? teamSellerIds(input.membership, input.userId) : undefined
-    if (visible && !visible.includes(current.sellerUserId)) return null
+    const owner = isOwner(input.membership)
+    if (manages && !owner) {
+      // Supervisor: a do vendedor do time dele e a própria comissão de
+      // Supervisor — nesta, só informa o % enquanto não foi confirmada.
+      if (current.kind === 'REPRESENTATION') return null
+      if (current.kind === 'SUPERVISOR') {
+        if (current.beneficiaryUserId !== input.userId) return null
+        if (input.status !== undefined || input.expectedPayDate !== undefined) {
+          throw new AuthorizationError(
+            'Só o Dono confirma, remarca e marca como paga a comissão do Supervisor.',
+          )
+        }
+        if (current.status !== 'ESTIMATED') {
+          throw new AuthorizationError(
+            'Sua comissão já foi confirmada — só o Dono pode alterar o %.',
+          )
+        }
+      } else {
+        const visible = teamSellerIds(input.membership, input.userId)
+        if (visible && !visible.includes(current.sellerUserId)) return null
+      }
+    }
 
     const now = input.now ?? new Date()
     const previousPercent = current.percent
@@ -502,7 +621,12 @@ export class UpdateCommissionUseCase
         ? await this.repository.update(current.id, current.organizationId, changes)
         : current
     if (!updated) return null
-    if (input.percent !== undefined && input.percent !== previousPercent) {
+    // Só o % do vendedor mora na ficha.
+    if (
+      current.kind === 'SELLER' &&
+      input.percent !== undefined &&
+      input.percent !== previousPercent
+    ) {
       await this.repository.setQuotaPercent(current.leadId, current.quotaPosition, input.percent)
     }
     return toCommissionView(updated)
@@ -569,8 +693,9 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
     }
 
     const today = brasiliaToday(input.now)
+    // A da Representação é a receber, não a pagar: fica fora dos avisos.
     const due = (await this.repository.listUnpaidDueBy(today)).filter(
-      (commission) => commission.percent !== null,
+      (commission) => commission.percent !== null && commission.kind !== 'REPRESENTATION',
     )
     const byOrganization = new Map<string, CommissionRecord[]>()
     for (const commission of due) {
@@ -584,14 +709,15 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
       commissionAmountCents(commission.creditCents, commission.percent) ?? 0
 
     for (const [organizationId, commissions] of byOrganization) {
-      // Vendedor: o que está previsto pra ele.
-      const bySeller = new Map<string, CommissionRecord[]>()
+      // Quem recebe (vendedor ou Supervisor): o que está previsto pra ele.
+      const byBeneficiary = new Map<string, CommissionRecord[]>()
       for (const commission of commissions) {
-        const list = bySeller.get(commission.sellerUserId) ?? []
+        if (!commission.beneficiaryUserId) continue
+        const list = byBeneficiary.get(commission.beneficiaryUserId) ?? []
         list.push(commission)
-        bySeller.set(commission.sellerUserId, list)
+        byBeneficiary.set(commission.beneficiaryUserId, list)
       }
-      for (const [sellerUserId, own] of bySeller) {
+      for (const [sellerUserId, own] of byBeneficiary) {
         const total = own.reduce((sum, commission) => sum + amount(commission), 0)
         await this.notifications.notify({
           organizationId,
@@ -606,7 +732,8 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
         notified++
       }
 
-      // Dono/Supervisor: o total a pagar (Supervisor com time, só o do time).
+      // Dono: o total a pagar (vendedores e Supervisores). Supervisor: só a
+      // dos vendedores (com time, só a do time).
       const members = await this.membershipRepository.findActiveByOrganizationId(organizationId)
       const managers = members.filter(
         (member) =>
@@ -620,24 +747,28 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
                 .filter((member) => member.supervisorUserId === manager.userId)
                 .map((member) => member.userId)
             : []
+        const payable =
+          manager.role === Role.ADMIN
+            ? commissions
+            : commissions.filter((commission) => commission.kind === 'SELLER')
         const visible =
           team.length > 0
-            ? commissions.filter(
+            ? payable.filter(
                 (commission) =>
                   commission.sellerUserId === manager.userId ||
                   team.includes(commission.sellerUserId),
               )
-            : commissions
+            : payable
         if (visible.length === 0) continue
         const total = visible.reduce((sum, commission) => sum + amount(commission), 0)
-        const sellers = new Set(visible.map((commission) => commission.sellerUserId)).size
+        const sellers = new Set(visible.map((commission) => commission.beneficiaryUserId)).size
         await this.notifications.notify({
           organizationId,
           userId: manager.userId,
           actorUserId: null,
           type: 'commission.due',
           taskId: null,
-          title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'vendedor', 'vendedores')}`,
+          title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'pessoa', 'pessoas')}`,
           metadata: { audience: 'team', totalCents: total, count: visible.length, payDate: today },
           dedupeKey: `${COMMISSION_DUE_DEDUPE_PREFIX}team:${organizationId}:${today}`,
         })
@@ -648,7 +779,7 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
     // apps/api/src/auth/permissions.ts) — recebe o total da rede.
     for (const [masterId, commissions] of await this.byMaster(byOrganization)) {
       const total = commissions.reduce((sum, commission) => sum + amount(commission), 0)
-      const sellers = new Set(commissions.map((commission) => commission.sellerUserId)).size
+      const sellers = new Set(commissions.map((commission) => commission.beneficiaryUserId)).size
       const members = await this.membershipRepository.findActiveByOrganizationId(masterId)
       for (const member of members.filter((candidate) => candidate.status === 'ACTIVE')) {
         await this.notifications.notify({
@@ -657,7 +788,7 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
           actorUserId: null,
           type: 'commission.due',
           taskId: null,
-          title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'vendedor', 'vendedores')}`,
+          title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'pessoa', 'pessoas')}`,
           metadata: {
             audience: 'team',
             totalCents: total,

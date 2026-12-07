@@ -63,8 +63,11 @@ async function withCommissionConfirmation(
   const commissions = commissionRepository
     ? await commissionRepository.listByLead(adhesion.leadId)
     : []
+  // Só a do vendedor: é o % dele que mora na ficha.
   const confirmedAt = new Map(
-    commissions.map((commission) => [commission.quotaPosition, commission.confirmedAt]),
+    commissions
+      .filter((commission) => commission.kind === 'SELLER')
+      .map((commission) => [commission.quotaPosition, commission.confirmedAt]),
   )
   return {
     ...adhesion,

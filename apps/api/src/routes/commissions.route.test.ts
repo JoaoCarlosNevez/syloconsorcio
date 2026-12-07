@@ -92,6 +92,9 @@ const RECORD: CommissionRecord = {
   quotaPosition: 0,
   quotaAdministrator: 'Porto',
   quotaGroupCode: '1234',
+  kind: 'SELLER',
+  beneficiaryUserId: IDENTITY.id,
+  beneficiaryName: 'Vendedora',
   sellerUserId: IDENTITY.id,
   sellerName: 'Vendedora',
   creditCents: 100_000_00,
@@ -113,6 +116,7 @@ function buildCommissionRepository(): ICommissionRepository {
     list: vi.fn().mockResolvedValue([RECORD]),
     listUnpaidDueBy: vi.fn().mockResolvedValue([]),
     listSellers: vi.fn().mockResolvedValue([{ id: IDENTITY.id, name: 'Vendedora' }]),
+    findSupervisorUserId: vi.fn().mockResolvedValue(null),
     setQuotaPercent: vi.fn(),
   }
 }
@@ -139,7 +143,7 @@ describe('commissionsRoute', () => {
 
     expect(response.statusCode).toBe(200)
     expect(commissionRepository.list).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationIds: [ORG_ID], sellerUserIds: [IDENTITY.id] }),
+      expect.objectContaining({ organizationIds: [ORG_ID], beneficiaryUserIds: [IDENTITY.id] }),
     )
     const body = response.json()
     expect(body.items[0]).toEqual({
@@ -148,6 +152,9 @@ describe('commissionsRoute', () => {
       leadName: 'Maria',
       quotaPosition: 0,
       quotaLabel: 'Porto · Grupo 1234',
+      kind: 'SELLER',
+      beneficiaryUserId: IDENTITY.id,
+      beneficiaryName: 'Vendedora',
       sellerUserId: IDENTITY.id,
       sellerName: 'Vendedora',
       creditCents: 100_000_00,

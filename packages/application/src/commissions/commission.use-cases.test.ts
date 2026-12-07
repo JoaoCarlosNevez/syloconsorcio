@@ -115,7 +115,7 @@ function quota(overrides: Partial<AdhesionQuotaFields> = {}): AdhesionQuotaField
 }
 
 /** Repositório em memória — o suficiente pras regras. */
-function fakeRepository(initial: CommissionRecord[] = []) {
+function fakeRepository(initial: CommissionRecord[] = [], supervisorUserId: string | null = null) {
   const rows = [...initial]
   const quotaPercents: { leadId: string; position: number; percent: number | null }[] = []
   let nextId = rows.length + 1
@@ -136,6 +136,18 @@ function fakeRepository(initial: CommissionRecord[] = []) {
           leadName: LEAD.name,
           quotaAdministrator: null,
           quotaGroupCode: null,
+          beneficiaryUserId:
+            item.kind === 'SELLER'
+              ? item.sellerUserId
+              : item.kind === 'SUPERVISOR'
+                ? item.beneficiaryUserId
+                : null,
+          beneficiaryName:
+            item.kind === 'SELLER'
+              ? item.sellerUserId
+              : item.kind === 'SUPERVISOR'
+                ? item.beneficiaryUserId
+                : null,
           sellerName: item.sellerUserId,
           status: 'ESTIMATED',
           confirmedAt: null,
@@ -168,7 +180,11 @@ function fakeRepository(initial: CommissionRecord[] = []) {
       rows.filter(
         (row) =>
           filter.organizationIds.includes(row.organizationId) &&
+          (!filter.kinds || filter.kinds.includes(row.kind)) &&
           (!filter.sellerUserIds || filter.sellerUserIds.includes(row.sellerUserId)) &&
+          (!filter.beneficiaryUserIds ||
+            (row.beneficiaryUserId !== null &&
+              filter.beneficiaryUserIds.includes(row.beneficiaryUserId))) &&
           (!filter.status || row.status === filter.status),
       ),
     ),
@@ -181,6 +197,7 @@ function fakeRepository(initial: CommissionRecord[] = []) {
     ],
     listUnpaidDueBy: async (payDate) =>
       rows.filter((row) => row.status !== 'PAID' && row.expectedPayDate <= payDate),
+    findSupervisorUserId: async () => supervisorUserId,
     setQuotaPercent: async (leadId, position, percent) => {
       quotaPercents.push({ leadId, position, percent })
     },
@@ -189,6 +206,8 @@ function fakeRepository(initial: CommissionRecord[] = []) {
 }
 
 function commission(overrides: Partial<CommissionRecord> = {}): CommissionRecord {
+  // Na do vendedor, quem recebe é o próprio vendedor.
+  const seller = overrides.sellerUserId ?? SELLER_ID
   return {
     id: 'c-1',
     organizationId: ORG_ID,
@@ -198,6 +217,9 @@ function commission(overrides: Partial<CommissionRecord> = {}): CommissionRecord
     quotaPosition: 0,
     quotaAdministrator: 'Porto',
     quotaGroupCode: '1234',
+    kind: 'SELLER',
+    beneficiaryUserId: seller,
+    beneficiaryName: 'Vendedora',
     sellerUserId: SELLER_ID,
     sellerName: 'Vendedora',
     creditCents: 100_000_00,
@@ -238,8 +260,9 @@ describe('syncLeadCommissions', () => {
       mode: 'create',
     })
 
-    expect(repository.rows).toHaveLength(2)
-    expect(repository.rows[0]).toMatchObject({
+    const own = repository.rows.filter((row) => row.kind === 'SELLER')
+    expect(own).toHaveLength(2)
+    expect(own[0]).toMatchObject({
       quotaPosition: 0,
       creditCents: 200_000_00,
       percent: 1.5,
@@ -248,7 +271,7 @@ describe('syncLeadCommissions', () => {
       status: 'ESTIMATED',
     })
     // Sem crédito na cota: valor do lead ÷ número de cotas.
-    expect(repository.rows[1]).toMatchObject({
+    expect(own[1]).toMatchObject({
       quotaPosition: 1,
       creditCents: 150_000_00,
       percent: null,
@@ -264,7 +287,7 @@ describe('syncLeadCommissions', () => {
       fallbackSellerUserId: 'actor',
       mode: 'create',
     })
-    expect(repository.rows).toEqual([
+    expect(repository.rows.filter((row) => row.kind === 'SELLER')).toEqual([
       expect.objectContaining({ creditCents: 300_000_00, sellerUserId: SELLER_ID, percent: null }),
     ])
   })
@@ -392,8 +415,9 @@ describe('ListCommissionsUseCase', () => {
       now: NOW,
     })
 
-    expect(result.items.map((item) => item.id)).toEqual(['a', 'b', 'c', 'd'])
-    expect(result.items[0]).toMatchObject({
+    // Mais recente (previsão) primeiro.
+    expect(result.items.map((item) => item.id)).toEqual(['b', 'a', 'c', 'd'])
+    expect(result.items.find((item) => item.id === 'a')).toMatchObject({
       amountCents: 1_500_00,
       quotaLabel: 'Porto · Grupo 1234',
     })
@@ -685,13 +709,11 @@ describe('NotifyCommissionsDueUseCase', () => {
       dedupeKey: `commission.due:seller:${ORG_ID}:2026-11-27`,
     })
     expect(byUser.get('seller-02')?.title).toBe('Previsão de comissão pra hoje: R$ 500,00 (1 cota)')
-    expect(byUser.get('owner')?.title).toBe('Comissões a pagar hoje: R$ 3.000,00 de 2 vendedores')
+    expect(byUser.get('owner')?.title).toBe('Comissões a pagar hoje: R$ 3.000,00 de 2 pessoas')
     // Supervisor sem time vê a organização; com time, só o time.
-    expect(byUser.get(MANAGER_ID)?.title).toBe(
-      'Comissões a pagar hoje: R$ 3.000,00 de 2 vendedores',
-    )
+    expect(byUser.get(MANAGER_ID)?.title).toBe('Comissões a pagar hoje: R$ 3.000,00 de 2 pessoas')
     expect(byUser.get('manager-with-team')?.title).toBe(
-      'Comissões a pagar hoje: R$ 500,00 de 1 vendedor',
+      'Comissões a pagar hoje: R$ 500,00 de 1 pessoa',
     )
     expect(byUser.get('owner')?.dedupeKey).toBe(`commission.due:team:${ORG_ID}:2026-11-27`)
   })
@@ -787,7 +809,11 @@ describe('UpdateLeadUseCase → comissões', () => {
       membership: MANAGER,
       changes: { won: true },
     })
-    expect(repository.rows.map((row) => [row.quotaPosition, row.percent])).toEqual([
+    expect(
+      repository.rows
+        .filter((row) => row.kind === 'SELLER')
+        .map((row) => [row.quotaPosition, row.percent]),
+    ).toEqual([
       [0, 1],
       [1, 2],
     ])
@@ -886,7 +912,7 @@ describe('push of the Friday notice', () => {
       userId: SELLER_ID,
       organizationId: ORG_ID,
       type: 'commission.due' as const,
-      title: 'Comissões a pagar hoje: R$ 10,00 de 1 vendedor',
+      title: 'Comissões a pagar hoje: R$ 10,00 de 1 pessoa',
       metadata: { audience, totalCents: 1000, count: 1, payDate: '2026-11-27' },
       taskId: null,
       actorName: null,
@@ -1047,9 +1073,190 @@ describe('Master (network.read)', () => {
     const master = sent.find((notification) => notification.userId === 'master-user')
     expect(master).toMatchObject({
       organizationId: MASTER_ID,
-      title: 'Comissões a pagar hoje: R$ 3.500,00 de 2 vendedores',
+      title: 'Comissões a pagar hoje: R$ 3.500,00 de 2 pessoas',
       metadata: expect.objectContaining({ audience: 'team' }),
       dedupeKey: `commission.due:network:${MASTER_ID}:2026-11-27`,
     })
+  })
+})
+
+describe('commission levels (Supervisor and Representação)', () => {
+  const NOW = new Date('2026-11-30T12:00:00Z')
+  const OWNER = membership({
+    role: Role.ADMIN,
+    dataScope: DataScope.REPRESENTATION,
+    permissions: [Permission.COMMISSION_MANAGE],
+  })
+
+  async function wonWithSupervisor(supervisor: string | null = MANAGER_ID) {
+    const repository = fakeRepository([], supervisor)
+    await syncLeadCommissions(repository, {
+      lead: LEAD,
+      quotas: [quota({ assetValueCents: 200_000_00, commissionPercent: 1.5 }), quota()],
+      adhesionSellerUserId: null,
+      fallbackSellerUserId: 'actor',
+      mode: 'create',
+    })
+    return repository
+  }
+
+  function find(repository: ReturnType<typeof fakeRepository>, kind: string): CommissionRecord {
+    return repository.rows.find((row) => row.kind === kind) as CommissionRecord
+  }
+
+  it('on the win creates, per quota, the seller, the supervisor and the representação commissions', async () => {
+    const repository = await wonWithSupervisor()
+    const byKind = (kind: string) => repository.rows.filter((row) => row.kind === kind)
+    expect(byKind('SELLER')).toHaveLength(2)
+    expect(byKind('SUPERVISOR')).toEqual([
+      expect.objectContaining({ quotaPosition: 0, beneficiaryUserId: MANAGER_ID, percent: null }),
+      expect.objectContaining({ quotaPosition: 1, beneficiaryUserId: MANAGER_ID, percent: null }),
+    ])
+    expect(byKind('REPRESENTATION')).toEqual([
+      expect.objectContaining({
+        quotaPosition: 0,
+        beneficiaryUserId: null,
+        creditCents: 200_000_00,
+      }),
+      expect.objectContaining({
+        quotaPosition: 1,
+        beneficiaryUserId: null,
+        creditCents: 150_000_00,
+      }),
+    ])
+  })
+
+  it('skips the supervisor commission when the seller has no supervisor', async () => {
+    const repository = await wonWithSupervisor(null)
+    expect(repository.rows.some((row) => row.kind === 'SUPERVISOR')).toBe(false)
+    expect(repository.rows.filter((row) => row.kind === 'REPRESENTATION')).toHaveLength(2)
+  })
+
+  it('a ficha save keeps the upline % and follows the quota credit', async () => {
+    const repository = await wonWithSupervisor()
+    const supervisorRow = find(repository, 'SUPERVISOR')
+    supervisorRow.percent = 0.5
+    await syncLeadCommissions(repository, {
+      lead: LEAD,
+      quotas: [quota({ assetValueCents: 250_000_00, commissionPercent: 2 }), quota()],
+      adhesionSellerUserId: null,
+      fallbackSellerUserId: 'actor',
+      mode: 'update',
+    })
+    expect(supervisorRow).toMatchObject({ percent: 0.5, creditCents: 250_000_00 })
+  })
+
+  it('a ficha save on a lead won before the levels does not create them (no retroactive)', async () => {
+    const repository = fakeRepository([commission({ id: 'old' })], MANAGER_ID)
+    await syncLeadCommissions(repository, {
+      lead: LEAD,
+      quotas: [quota({ commissionPercent: 2 })],
+      adhesionSellerUserId: null,
+      fallbackSellerUserId: 'actor',
+      mode: 'update',
+    })
+    expect(repository.rows.map((row) => row.kind)).toEqual(['SELLER'])
+  })
+
+  it('"mine": the supervisor sees his own supervisor commission; the owner sees the representação', async () => {
+    const repository = await wonWithSupervisor()
+    const mine = await new ListCommissionsUseCase(repository).execute({
+      userId: MANAGER_ID,
+      membership: MANAGER,
+      scope: 'mine',
+      now: NOW,
+    })
+    expect(mine.items.map((item) => item.kind)).toEqual(['SUPERVISOR', 'SUPERVISOR'])
+
+    const owner = await new ListCommissionsUseCase(repository).execute({
+      userId: 'owner',
+      membership: OWNER,
+      scope: 'mine',
+      now: NOW,
+    })
+    expect(owner.items.map((item) => item.kind)).toEqual(['REPRESENTATION', 'REPRESENTATION'])
+  })
+
+  it('"team": the owner sees seller and supervisor; the supervisor only the sellers', async () => {
+    const repository = await wonWithSupervisor()
+    const owner = await new ListCommissionsUseCase(repository).execute({
+      userId: 'owner',
+      membership: OWNER,
+      scope: 'team',
+      now: NOW,
+    })
+    expect(new Set(owner.items.map((item) => item.kind))).toEqual(new Set(['SELLER', 'SUPERVISOR']))
+
+    const manager = await new ListCommissionsUseCase(repository).execute({
+      userId: MANAGER_ID,
+      membership: MANAGER,
+      scope: 'team',
+      now: NOW,
+    })
+    expect(new Set(manager.items.map((item) => item.kind))).toEqual(new Set(['SELLER']))
+  })
+
+  it('the supervisor sets his own % but cannot confirm it nor touch the representação', async () => {
+    const repository = await wonWithSupervisor()
+    const useCase = new UpdateCommissionUseCase(repository)
+    const own = find(repository, 'SUPERVISOR')
+    const representation = find(repository, 'REPRESENTATION')
+
+    const updated = await useCase.execute({
+      id: own.id,
+      userId: MANAGER_ID,
+      membership: MANAGER,
+      percent: 0.5,
+    })
+    expect(updated).toMatchObject({ kind: 'SUPERVISOR', percent: 0.5, amountCents: 1_000_00 })
+    // O % do Supervisor não vai pra ficha.
+    expect(repository.quotaPercents).toEqual([])
+
+    await expect(
+      useCase.execute({ id: own.id, userId: MANAGER_ID, membership: MANAGER, status: 'CONFIRMED' }),
+    ).rejects.toBeInstanceOf(AuthorizationError)
+    expect(
+      await useCase.execute({
+        id: representation.id,
+        userId: MANAGER_ID,
+        membership: MANAGER,
+        percent: 3,
+      }),
+    ).toBeNull()
+  })
+
+  it('the owner sets the representação %, confirms the supervisor and marks it paid', async () => {
+    const repository = await wonWithSupervisor()
+    const useCase = new UpdateCommissionUseCase(repository)
+    const supervisorRow = find(repository, 'SUPERVISOR')
+    const representation = find(repository, 'REPRESENTATION')
+
+    expect(
+      await useCase.execute({
+        id: representation.id,
+        userId: 'owner',
+        membership: OWNER,
+        percent: 3,
+        status: 'PAID',
+      }),
+    ).toMatchObject({ kind: 'REPRESENTATION', status: 'PAID', amountCents: 6_000_00 })
+    expect(
+      await useCase.execute({
+        id: supervisorRow.id,
+        userId: 'owner',
+        membership: OWNER,
+        percent: 0.5,
+        status: 'CONFIRMED',
+      }),
+    ).toMatchObject({ status: 'CONFIRMED' })
+    // Confirmada: o Supervisor não muda mais o próprio %.
+    await expect(
+      useCase.execute({
+        id: supervisorRow.id,
+        userId: MANAGER_ID,
+        membership: MANAGER,
+        percent: 1,
+      }),
+    ).rejects.toBeInstanceOf(AuthorizationError)
   })
 })

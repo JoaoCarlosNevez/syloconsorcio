@@ -443,6 +443,7 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
       list: async () => [],
       listUnpaidDueBy: async () => [],
       listSellers: async () => [],
+      findSupervisorUserId: async () => null,
       setQuotaPercent: async () => {},
     },
     leadChecklistRepository: deps?.leadChecklistRepository ?? {

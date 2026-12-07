@@ -498,10 +498,11 @@ export {
   type SendAdhesionEmailResult,
 } from './leads/send-adhesion-email.use-case'
 
-export { COMMISSION_STATUSES } from './ports/commission.repository'
+export { COMMISSION_KINDS, COMMISSION_STATUSES } from './ports/commission.repository'
 export type {
   CommissionChanges,
   CommissionFilter,
+  CommissionKind,
   CommissionRecord,
   CommissionSeller,
   CommissionStatus,
