@@ -1480,3 +1480,47 @@ select.input,
 .commissionDetail {
   display: block;
 }
+
+/* ── Anexos livres da ficha ── */
+.attachEmpty {
+  padding: 14px;
+}
+
+.attachIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+/* Nome do arquivo, tamanho e data: menores que o nome dado. */
+.attachMeta {
+  display: block;
+  font-size: 12px;
+}
+
+/* Atalhos de nome numa folha: quebram linha em vez de rolar. */
+.chipsWrap {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+
+/* "Anexar arquivo" maior que "Tirar foto": os dois numa linha, sem quebrar. */
+.attachActions {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+
+.attachActions .btn {
+  white-space: nowrap;
+  padding-left: 10px;
+  padding-right: 10px;
+}

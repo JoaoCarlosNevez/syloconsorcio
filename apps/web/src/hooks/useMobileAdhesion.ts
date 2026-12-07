@@ -15,7 +15,6 @@ import {
 } from '../lib/adhesion-checklist'
 import { canManageCommissions } from '../lib/commissions-api'
 import { toCardData } from '../lib/lead-adapters'
-import type { AdhesionDocumentKind } from '../lib/leads-api'
 import { parseMoneyToCents } from '../lib/mobile'
 import { estimateCommissionCents, quotaCreditCents } from '../lib/mobile-commissions'
 import { useFunnelsQuery } from './useFunnels'
@@ -25,6 +24,7 @@ import {
   useLeadAdhesionQuery,
   useLeadProposalsQuery,
   useLeadQuery,
+  useRenameAdhesionDocument,
   useSaveLeadAdhesion,
   useUpdateLead,
   useUploadAdhesionDocument,
@@ -44,6 +44,7 @@ export function useMobileAdhesion(leadId: string) {
   const updateLead = useUpdateLead(organizationId)
   const upload = useUploadAdhesionDocument(organizationId, leadId)
   const remove = useDeleteAdhesionDocument(organizationId, leadId)
+  const rename = useRenameAdhesionDocument(organizationId, leadId)
 
   const card = useMemo(() => {
     if (!lead.data) return null
@@ -61,10 +62,8 @@ export function useMobileAdhesion(leadId: string) {
   )
 
   const documentList = documents.data?.documents ?? []
-  const progress = useMemo(
-    () => (form ? adhesionProgress(form, new Set(documentList.map((d) => d.kind))) : null),
-    [form, documentList],
-  )
+  // Os anexos são livres e não contam no progresso: só os campos da ficha.
+  const progress = useMemo(() => (form ? adhesionProgress(form) : null), [form])
 
   const members = (team.data?.members ?? []).filter((m) => m.status === 'ACTIVE')
   const memberName = (userId: string) => {
@@ -100,9 +99,15 @@ export function useMobileAdhesion(leadId: string) {
     [form, lead.data],
   )
 
+  /** Acrescenta um anexo com o nome dado (vazio: o servidor usa o do arquivo). */
   const uploadDocument = useCallback(
-    (kind: AdhesionDocumentKind, file: File) => upload.mutateAsync({ kind, file }),
+    (name: string, file: File) => upload.mutateAsync({ name, file }),
     [upload],
+  )
+
+  const renameDocument = useCallback(
+    (documentId: string, name: string) => rename.mutateAsync({ documentId, name }),
+    [rename],
   )
 
   return {
@@ -121,7 +126,9 @@ export function useMobileAdhesion(leadId: string) {
     commissionEstimate,
     isSaving: saveAdhesion.isPending || updateLead.isPending,
     uploadDocument,
-    uploadingKind: upload.isPending ? (upload.variables?.kind ?? null) : null,
+    isUploading: upload.isPending,
+    renameDocument,
+    isRenaming: rename.isPending,
     removeDocument: remove.mutateAsync,
     isRemoving: remove.isPending,
   }

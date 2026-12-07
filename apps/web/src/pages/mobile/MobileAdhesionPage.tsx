@@ -1,7 +1,8 @@
-// Checklist de adesão no celular: o vendedor tira foto dos documentos (ou
-// escolhe o arquivo) e vai preenchendo a ficha item por item — cada item é
-// salvo assim que confirma. Mesmo checklist do web (aba Adesão do lead),
-// inclusive com várias cotas na mesma venda.
+// Checklist de adesão no celular: o vendedor vai preenchendo a ficha item por
+// item — cada item é salvo assim que confirma — e anexa os arquivos que a
+// administradora pedir, quantos quiser, cada um com um nome (tira a foto ou
+// escolhe o arquivo, dá o nome e envia). Mesmo checklist do web (aba Adesão do
+// lead), inclusive com várias cotas na mesma venda.
 
 import { Skeleton } from '@sylocrm/ui'
 import { type FormEvent, useRef, useState } from 'react'
@@ -10,7 +11,8 @@ import { useAdministratorsQuery } from '../../hooks/useAdministrators'
 import { useMobileAdhesion } from '../../hooks/useMobileAdhesion'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import {
-  ADHESION_DOCUMENTS,
+  ADHESION_DOCUMENT_NAME_MAX,
+  ADHESION_DOCUMENT_NAME_SUGGESTIONS,
   ADHESION_ITEMS,
   type AdhesionFieldKey,
   type AdhesionForm,
@@ -20,6 +22,7 @@ import {
   QUOTA_ITEMS,
   type QuotaForm,
   adhesionText,
+  documentBaseName,
   formatPercentInput,
   formatZipCode,
   isCommissionLocked,
@@ -31,12 +34,19 @@ import {
   withQuotaRemoved,
 } from '../../lib/adhesion-checklist'
 import { formatMoneyInput, formatPhoneBR } from '../../lib/lead-adapters'
-import type { AdhesionDocumentKind } from '../../lib/leads-api'
 import { formatMoney } from '../../lib/mobile'
 import { lookupZipCode } from '../../lib/zip-code'
 import styles from './Mobile.module.css'
 import { BackBar, Sheet, useToast } from './MobileUi'
-import { CameraIcon, ClipboardIcon, FileIcon, LockIcon, PlusIcon, TickIcon } from './icons'
+import {
+  CameraIcon,
+  ClipboardIcon,
+  FileIcon,
+  LockIcon,
+  PencilIcon,
+  PlusIcon,
+  TickIcon,
+} from './icons'
 
 const FILE_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif'
 const MAX_BYTES = 10 * 1024 * 1024
@@ -89,7 +99,8 @@ const PLACEHOLDER: Partial<Record<string, string>> = {
 type Target =
   | { kind: 'field'; key: AdhesionFieldKey; label: string }
   | { kind: 'quota'; index: number; key: keyof QuotaForm; label: string }
-  | { kind: 'doc'; docKind: AdhesionDocumentKind }
+  | { kind: 'newDoc'; file: File }
+  | { kind: 'doc'; documentId: string }
   | { kind: 'removeQuota'; index: number }
 
 /** Máscara de cada campo, igual ao web. */
@@ -119,6 +130,11 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
 }
 
+/** "07/12" — dia do envio do anexo. */
+function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+}
+
 function CheckMark({ done, required }: { done: boolean; required: boolean }) {
   return (
     <span
@@ -127,6 +143,43 @@ function CheckMark({ done, required }: { done: boolean; required: boolean }) {
     >
       {done ? <TickIcon /> : null}
     </span>
+  )
+}
+
+/** Campo do nome do anexo com os atalhos (tocar num chip preenche o nome). */
+function DocumentNameField({
+  draft,
+  onChange,
+}: {
+  draft: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <>
+      <label className={styles.field}>
+        Nome
+        <input
+          className={styles.input}
+          value={draft}
+          maxLength={ADHESION_DOCUMENT_NAME_MAX}
+          placeholder="Ex: RG do cônjuge"
+          enterKeyHint="done"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
+      <div className={`${styles.chips} ${styles.chipsWrap}`}>
+        {ADHESION_DOCUMENT_NAME_SUGGESTIONS.map((suggestion) => (
+          <button
+            key={suggestion}
+            type="button"
+            className={`${styles.chip} ${draft === suggestion ? styles.chipOn : ''}`}
+            onClick={() => onChange(suggestion)}
+          >
+            {suggestion}
+          </button>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -186,7 +239,7 @@ export function MobileAdhesionPage() {
 
   /** Aplica o valor no formulário (+ endereço pelo CEP) e salva. */
   async function commit(value: string) {
-    if (!form || !target || target.kind === 'doc' || target.kind === 'removeQuota') return
+    if (!form || !target || (target.kind !== 'field' && target.kind !== 'quota')) return
     let next: AdhesionForm
     if (target.kind === 'field') {
       next = { ...form, [target.key]: value }
@@ -227,18 +280,53 @@ export function MobileAdhesionPage() {
     void commit(draft.trim())
   }
 
-  async function onFile(kind: AdhesionDocumentKind, file: File | undefined) {
+  /** Escolhido o arquivo, abre a folha pra dar o nome (já com o do arquivo). */
+  function onPickFile(file: File | undefined) {
     if (!file) return
     if (file.size > MAX_BYTES) {
       toast.show('Arquivo grande demais — envie até 10 MB.')
       return
     }
+    setConfirmRemove(false)
+    setDraft(documentBaseName(file.name))
+    setTarget({ kind: 'newDoc', file })
+  }
+
+  async function onUpload(event: FormEvent) {
+    event.preventDefault()
+    if (target?.kind !== 'newDoc') return
     try {
-      await a.uploadDocument(kind, file)
+      await a.uploadDocument(draft.trim(), target.file)
       setTarget(null)
-      toast.show('Documento anexado')
+      toast.show('Anexo enviado')
     } catch (error) {
       toast.show(error instanceof Error ? error.message : 'Não deu pra anexar. Tente de novo.')
+    }
+  }
+
+  function openDocument(documentId: string, name: string) {
+    setConfirmRemove(false)
+    setDraft(name)
+    setTarget({ kind: 'doc', documentId })
+  }
+
+  async function onRename(event: FormEvent, documentId: string, currentName: string) {
+    event.preventDefault()
+    const name = draft.trim()
+    if (!name) {
+      toast.show('Dê um nome ao anexo.')
+      return
+    }
+    if (name === currentName) {
+      setTarget(null)
+      return
+    }
+    try {
+      await a.renameDocument(documentId, name)
+      setTarget(null)
+      toast.show('Nome do anexo salvo')
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : 'Não deu pra renomear. Tente de novo.')
     }
   }
 
@@ -246,9 +334,9 @@ export function MobileAdhesionPage() {
     try {
       await a.removeDocument(documentId)
       setTarget(null)
-      toast.show('Documento removido')
+      toast.show('Anexo apagado')
     } catch (error) {
-      toast.show(error instanceof Error ? error.message : 'Não deu pra remover.')
+      toast.show(error instanceof Error ? error.message : 'Não deu pra apagar.')
     }
   }
 
@@ -312,12 +400,9 @@ export function MobileAdhesionPage() {
       ? a.commissionEstimate(target.index, draft)
       : null
 
-  const docTarget = target?.kind === 'doc' ? target : null
-  const docDefinition = docTarget
-    ? ADHESION_DOCUMENTS.find((d) => d.kind === docTarget.docKind)
-    : undefined
-  const currentDoc = docTarget ? a.documents.find((d) => d.kind === docTarget.docKind) : undefined
-  const isUploading = docTarget !== null && a.uploadingKind === docTarget.docKind
+  const newDoc = target?.kind === 'newDoc' ? target : null
+  const currentDoc =
+    target?.kind === 'doc' ? a.documents.find((d) => d.id === target.documentId) : undefined
 
   return (
     <main className={styles.content}>
@@ -340,47 +425,83 @@ export function MobileAdhesionPage() {
       </section>
 
       <section>
-        <h2 className={styles.sectionTitle}>Documentos</h2>
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle}>Anexos</h2>
+          {a.documents.length > 0 && <span className={styles.count}>{a.documents.length}</span>}
+        </div>
         <div className={`${styles.card} ${styles.list}`}>
           {a.documentsLoading ? (
             <div className={styles.row}>
               <Skeleton width="100%" height={36} />
             </div>
+          ) : a.documents.length === 0 ? (
+            <p className={`${styles.note} ${styles.attachEmpty}`}>
+              Nenhum anexo ainda. Anexe os documentos que a administradora pedir.
+            </p>
           ) : (
-            ADHESION_DOCUMENTS.map((doc) => {
-              const current = a.documents.find((d) => d.kind === doc.kind)
-              return (
-                <button
-                  key={doc.kind}
-                  type="button"
-                  className={styles.row}
-                  onClick={() => {
-                    setConfirmRemove(false)
-                    setTarget({ kind: 'doc', docKind: doc.kind })
-                  }}
-                >
-                  <CheckMark done={Boolean(current)} required={doc.required} />
-                  <span className={styles.grow}>
-                    <span className={`${styles.rowTitle} ${styles.rowTitleWrap}`}>{doc.label}</span>
-                    <span
-                      className={`${styles.rowSub} ${!current && doc.required ? styles.rowMissing : ''}`}
-                    >
-                      {current
-                        ? `${current.fileName} · ${formatSize(current.sizeBytes)}`
-                        : doc.required
-                          ? 'Toque pra tirar a foto'
-                          : 'Opcional'}
-                    </span>
+            a.documents.map((doc) => (
+              <button
+                key={doc.id}
+                type="button"
+                className={styles.row}
+                onClick={() => openDocument(doc.id, doc.name)}
+              >
+                <span className={styles.attachIcon} aria-hidden="true">
+                  <FileIcon />
+                </span>
+                <span className={styles.grow}>
+                  <span className={`${styles.rowTitle} ${styles.rowTitleWrap}`}>{doc.name}</span>
+                  <span className={`${styles.rowSub} ${styles.attachMeta}`}>
+                    {doc.fileName} · {formatSize(doc.sizeBytes)} · {formatDay(doc.createdAt)}
                   </span>
-                  <CameraIcon />
-                </button>
-              )
-            })
+                </span>
+                <PencilIcon />
+              </button>
+            ))
           )}
         </div>
-        <p className={styles.note}>
-          PDF ou foto, até 10 MB. Arquivos privados — só quem vê o lead consegue abrir.
-        </p>
+        <div className={styles.attachActions}>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            disabled={a.isUploading}
+            onClick={() => fileInput.current?.click()}
+          >
+            <FileIcon />
+            {a.isUploading ? 'Enviando…' : 'Anexar arquivo'}
+          </button>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnLine}`}
+            disabled={a.isUploading}
+            onClick={() => cameraInput.current?.click()}
+          >
+            <CameraIcon />
+            Tirar foto
+          </button>
+        </div>
+        <p className={styles.note}>PDF ou foto (JPG, PNG, WEBP, HEIC) até 10 MB.</p>
+        <input
+          ref={fileInput}
+          type="file"
+          accept={FILE_ACCEPT}
+          hidden
+          onChange={(event) => {
+            onPickFile(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <input
+          ref={cameraInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={(event) => {
+            onPickFile(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
       </section>
 
       <section>
@@ -599,100 +720,91 @@ export function MobileAdhesionPage() {
         </Sheet>
       )}
 
-      {docTarget && docDefinition && (
+      {newDoc && (
         <Sheet onClose={() => setTarget(null)}>
-          <h3>{docDefinition.label}</h3>
+          <h3>Nome do anexo</h3>
           <p className={styles.note}>
-            {currentDoc
-              ? `Anexado: ${currentDoc.fileName} (${formatSize(currentDoc.sizeBytes)}). Enviar outro substitui.`
-              : docDefinition.hint}
+            {newDoc.file.name} · {formatSize(newDoc.file.size)}
           </p>
-          {confirmRemove && currentDoc ? (
-            <div className={styles.two}>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnLine}`}
-                onClick={() => setConfirmRemove(false)}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnDanger}`}
-                disabled={a.isRemoving}
-                onClick={() => onRemove(currentDoc.id)}
-              >
-                {a.isRemoving ? 'Removendo…' : 'Remover'}
-              </button>
-            </div>
-          ) : (
+          <form className={styles.form} onSubmit={onUpload}>
+            <DocumentNameField draft={draft} onChange={setDraft} />
+            <button
+              type="submit"
+              className={`${styles.btn} ${styles.btnPrimary}`}
+              disabled={a.isUploading}
+            >
+              {a.isUploading ? 'Enviando…' : 'Enviar'}
+            </button>
+          </form>
+        </Sheet>
+      )}
+
+      {currentDoc && (
+        <Sheet onClose={() => setTarget(null)}>
+          <h3>{currentDoc.name}</h3>
+          <p className={styles.note}>
+            {currentDoc.fileName} · {formatSize(currentDoc.sizeBytes)} · enviado em{' '}
+            {formatDay(currentDoc.createdAt)}
+          </p>
+          {confirmRemove ? (
             <>
+              <p className={styles.note}>Apagar este anexo? Não dá pra desfazer.</p>
               <div className={styles.two}>
                 <button
                   type="button"
-                  className={`${styles.btn} ${styles.btnPrimary}`}
-                  disabled={isUploading}
-                  onClick={() => cameraInput.current?.click()}
+                  className={`${styles.btn} ${styles.btnLine}`}
+                  onClick={() => setConfirmRemove(false)}
                 >
-                  <CameraIcon />
-                  {isUploading ? 'Enviando…' : 'Tirar foto'}
+                  Cancelar
                 </button>
                 <button
                   type="button"
-                  className={`${styles.btn} ${styles.btnLine}`}
-                  disabled={isUploading}
-                  onClick={() => fileInput.current?.click()}
+                  className={`${styles.btn} ${styles.btnDanger}`}
+                  disabled={a.isRemoving}
+                  onClick={() => onRemove(currentDoc.id)}
                 >
-                  <FileIcon />
-                  Arquivo
+                  {a.isRemoving ? 'Apagando…' : 'Apagar'}
                 </button>
               </div>
-              {currentDoc && (
-                <div className={styles.two}>
-                  {currentDoc.url ? (
-                    <a
-                      href={currentDoc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${styles.btn} ${styles.btnGhost}`}
-                    >
-                      Ver
-                    </a>
-                  ) : (
-                    <span />
-                  )}
-                  <button
-                    type="button"
-                    className={`${styles.link} ${styles.linkDanger}`}
-                    onClick={() => setConfirmRemove(true)}
+            </>
+          ) : (
+            <>
+              <form
+                className={styles.form}
+                onSubmit={(event) => void onRename(event, currentDoc.id, currentDoc.name)}
+              >
+                <DocumentNameField draft={draft} onChange={setDraft} />
+                <button
+                  type="submit"
+                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  disabled={a.isRenaming}
+                >
+                  {a.isRenaming ? 'Salvando…' : 'Salvar nome'}
+                </button>
+              </form>
+              <div className={styles.two}>
+                {currentDoc.url ? (
+                  <a
+                    href={currentDoc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${styles.btn} ${styles.btnGhost}`}
                   >
-                    Remover
-                  </button>
-                </div>
-              )}
+                    Abrir
+                  </a>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnDangerLine}`}
+                  onClick={() => setConfirmRemove(true)}
+                >
+                  Apagar
+                </button>
+              </div>
             </>
           )}
-          <input
-            ref={cameraInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={(event) => {
-              void onFile(docTarget.docKind, event.target.files?.[0])
-              event.target.value = ''
-            }}
-          />
-          <input
-            ref={fileInput}
-            type="file"
-            accept={FILE_ACCEPT}
-            hidden
-            onChange={(event) => {
-              void onFile(docTarget.docKind, event.target.files?.[0])
-              event.target.value = ''
-            }}
-          />
         </Sheet>
       )}
 
