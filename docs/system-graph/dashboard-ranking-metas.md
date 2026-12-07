@@ -41,12 +41,12 @@ flowchart LR
 | `web:RaceTrack` | component | `apps/web/src/pages/ranking/RaceTrack.tsx:73` | lógica em `ranking/race.ts` |
 | `web:PerfilPage` | page | `apps/web/src/pages/perfil/PerfilPage.tsx:763` | `/app/perfil`: XP, conquistas, streak, metas |
 | `web:MobileHomePage` | page | `apps/web/src/pages/mobile/MobileHomePage.tsx:10` | `/m`; despacha por perfil |
-| `web:SellerHomePwa` | page | `apps/web/src/pages/mobile/SellerHome.tsx:16` | |
+| `web:SellerHomePwa` | page | `apps/web/src/pages/mobile/SellerHome.tsx:15` | |
 | `web:ManagerHomePwa` | page | `apps/web/src/pages/mobile/ManagerHome.tsx:28` | |
 | `web:MasterHomePwa` | page | `apps/web/src/pages/mobile/MasterHome.tsx:23` | |
-| `web:BackofficeHomePwa` | page | `apps/web/src/pages/mobile/BackofficeHome.tsx:45` | sem dashboard API (funis/leads/tarefas) |
-| `web:HomeParts` | component | `apps/web/src/pages/mobile/HomeParts.tsx:31` | HomeHeader, OfferCards :62, StatGrid :88, GoalBar :123 |
-| `web:AtividadeView` | component | `apps/web/src/pages/config/ConfigPage.tsx:2518` | log de atividade |
+| `web:BackofficeHomePwa` | page | `apps/web/src/pages/mobile/BackofficeHome.tsx:43` | sem dashboard API (funis/leads/tarefas) |
+| `web:HomeParts` | component | `apps/web/src/pages/mobile/HomeParts.tsx:54` | HomeHeader, OfferCards :88, StatGrid :114, GoalBar :149 |
+| `web:AtividadeView` | component | `apps/web/src/pages/config/ConfigPage.tsx:2508` | log de atividade |
 | `web:useMyStreakQuery` | hook | `apps/web/src/hooks/useDashboard.ts:24` | |
 | `web:useSalesRankingQuery` | hook | `apps/web/src/hooks/useDashboard.ts:32` | refetch 60 s |
 | `web:useActivityRankingQuery` | hook | `apps/web/src/hooks/useDashboard.ts:42` | refetch 60 s |
@@ -226,7 +226,7 @@ flowchart LR
 
 - Não há escrita própria, além da meta pessoal (`organization_memberships.personal_goal_cents`).
 - `activity_log`:
-  - é gravado por leads, tarefas, funis, equipe, Gmail, configurações e api-keys;
+  - é gravado por leads, tarefas, funis, equipe, envio da ficha por e-mail, configurações e api-keys;
   - é lido por streak, XP, conquistas e engajamento.
 - O ranking faz polling de 60 s; a gestão e o master, de 2 min.
 

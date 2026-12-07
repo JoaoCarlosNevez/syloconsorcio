@@ -19,9 +19,9 @@ flowchart LR
 |---|---|---|---|
 | `web:AjudaPage` | page | `apps/web/src/pages/ajuda/AjudaPage.tsx:156` | `/app/ajuda` |
 | `web:useHelpManual` | hook | `apps/web/src/pages/ajuda/useHelpManual.ts:34` | monta o viewer e aplica filtro + busca |
-| `web:help-filter` | lib | `apps/web/src/pages/ajuda/help-filter.ts:90` | `canSee` :44, `filterManual` :90, `searchManual` :139 |
-| `web:help-content` | lib | `apps/web/src/pages/ajuda/help-content.ts:32` | `HELP_MANUAL`; públicos reutilizados no topo |
-| `web:help-types` | lib | `apps/web/src/pages/ajuda/help-types.ts:13` | `HELP_PERMISSIONS`, `HelpAudience` :64 |
+| `web:help-filter` | lib | `apps/web/src/pages/ajuda/help-filter.ts:91` | `canSee` :44, `filterManual` :91, `searchManual` :140 |
+| `web:help-content` | lib | `apps/web/src/pages/ajuda/help-content.ts:38` | `HELP_MANUAL`; públicos reutilizados no topo |
+| `web:help-types` | lib | `apps/web/src/pages/ajuda/help-types.ts:13` | `HELP_PERMISSIONS`, `HelpAudience` :66 |
 | `web:HelpIcon` | component | `apps/web/src/pages/ajuda/HelpIcon.tsx:114` | ícones SVG inline |
 
 ## Arestas

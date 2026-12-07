@@ -29,7 +29,7 @@ flowchart LR
 | id | kind | caminho:linha | nota |
 |---|---|---|---|
 | `web:useAnswerInstallmentPayment` | hook | `apps/web/src/hooks/useLeads.ts:275` | invalida checklist, leads, tasks, funis e dashboard |
-| `route:POST /leads/:id/installment-payment` | route | `apps/api/src/routes/leads.route.ts:677` | `{paid:boolean}`; LEAD_UPDATE |
+| `route:POST /leads/:id/installment-payment` | route | `apps/api/src/routes/leads.route.ts:681` | `{paid:boolean}`; LEAD_UPDATE |
 | `uc:AnswerInstallmentPaymentUseCase` | use-case | `packages/application/src/leads/post-sale-payments.use-cases.ts:119` | só POST_SALE aberto; Pagou/Não pagou |
 | `uc:GeneratePostSalePaymentTasksUseCase` | use-case | `packages/application/src/leads/post-sale-payments.use-cases.ts:76` | `autoKey` `post_sale_payment:<lead>:<AAAA-MM>` |
 | `port:IPostSalePaymentRepository` | port | `packages/application/src/ports/post-sale-payment.repository.ts:33` | |

@@ -42,8 +42,8 @@ flowchart LR
 | `route:POST /funnels` | route | `apps/api/src/routes/funnels.route.ts:104` | ORGANIZATION_UPDATE |
 | `route:PATCH /funnels/:id` | route | `apps/api/src/routes/funnels.route.ts:132` | ORGANIZATION_UPDATE |
 | `route:DELETE /funnels/:id` | route | `apps/api/src/routes/funnels.route.ts:163` | ORGANIZATION_UPDATE |
-| `route:GET /leads/:id/checklist` | route | `apps/api/src/routes/leads.route.ts:714` | LEAD_READ |
-| `route:PUT /leads/:id/checklist/:itemKey` | route | `apps/api/src/routes/leads.route.ts:736` | LEAD_UPDATE |
+| `route:GET /leads/:id/checklist` | route | `apps/api/src/routes/leads.route.ts:718` | LEAD_READ |
+| `route:PUT /leads/:id/checklist/:itemKey` | route | `apps/api/src/routes/leads.route.ts:740` | LEAD_UPDATE |
 | `uc:ListFunnelsUseCase` | use-case | `packages/application/src/funnels/list-funnels.use-case.ts:10` | |
 | `uc:CreateFunnelUseCase` | use-case | `packages/application/src/funnels/create-funnel.use-case.ts:19` | |
 | `uc:UpdateFunnelUseCase` | use-case | `packages/application/src/funnels/update-funnel.use-case.ts:24` | trava as etapas fixas (`hasFixedStages`) |

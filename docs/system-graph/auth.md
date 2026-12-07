@@ -25,7 +25,7 @@ flowchart LR
 | id | kind | caminho:linha | nota |
 |---|---|---|---|
 | `web:supabase` | lib | `apps/web/src/lib/supabase.ts:67` | adapter de storage :43; `persistSession`/`autoRefreshToken` |
-| `web:api-client` | api-client | `apps/web/src/lib/api-client.ts:92` | Bearer :58, `X-Organization-Id` :62; `ApiError` :20 |
+| `web:api-client` | api-client | `apps/web/src/lib/api-client.ts:95` | Bearer :60, `X-Organization-Id` :64; `ApiError` :20 |
 | `web:useAuth` | hook | `apps/web/src/hooks/useAuth.ts:71` | `signInWithPassword` :46; `signOut({scope:'local'})` :65; limpa o cache do React Query |
 | `web:useCurrentUser` | hook | `apps/web/src/hooks/useCurrentUser.ts:46` | `useUpdateMyProfile` :57, `useUploadMyAvatar` :68, `useRemoveMyAvatar` :82 |
 | `web:useActiveOrganization` | hook | `apps/web/src/hooks/useOrganization.ts:67` | org ativa no `localStorage` |

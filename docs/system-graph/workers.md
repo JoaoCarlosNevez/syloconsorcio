@@ -33,7 +33,7 @@ flowchart LR
 |---|---|---|---|
 | `worker:lead-offer-expiry` | worker | `apps/api/src/workers/lead-offer-expiry.ts:13` | `LEAD_OFFER_EXPIRY_INTERVAL_MS` :11 |
 | `worker:push-notifications` | worker | `apps/api/src/workers/push-notifications.ts:15` | `PUSH_DISPATCH_INTERVAL_MS` :13 |
-| `lib:main.ts` | lib | `apps/api/src/main.ts:185` | stoppers :185-187, `onClose` :189, starts :203-242 |
+| `lib:main.ts` | lib | `apps/api/src/main.ts:161` | stoppers :161-187, `onClose` :165, starts :179-242 |
 
 `worker:post-sale-payments` está em [pos-venda.md](pos-venda.md); `worker:commission-notices`, em [comissoes.md](comissoes.md).
 

@@ -4,7 +4,7 @@ Este domínio cobre a ficha de adesão do lead: dados do cliente, cotas (inclusi
 
 - No web, a ficha é a aba **Adesão** do `LeadModal`.
 - No PWA, fica em `/m/leads/:id/adesao`.
-- O envio da ficha por Gmail está documentado em [integracoes-webhooks-gmail.md](integracoes-webhooks-gmail.md); as comissões, em [comissoes.md](comissoes.md).
+- O envio da ficha por e-mail (pelo CRM, via Resend) está documentado em [integracoes-webhooks-email.md](integracoes-webhooks-email.md); as comissões, em [comissoes.md](comissoes.md).
 
 ```mermaid
 flowchart LR
@@ -22,10 +22,10 @@ flowchart LR
 
 | id | kind | caminho:linha | nota |
 |---|---|---|---|
-| `web:AdhesionTab` | component | `apps/web/src/pages/kanban/AdhesionTab.tsx:157` | ficha no web |
+| `web:AdhesionTab` | component | `apps/web/src/pages/kanban/AdhesionTab.tsx:156` | ficha no web |
 | `web:AdhesionDocuments` | component | `apps/web/src/pages/kanban/AdhesionDocuments.tsx:64` | upload/remoção de documentos |
 | `web:LeadAttachments` | component | `apps/web/src/pages/kanban/LeadAttachments.tsx:41` | anexos no LeadModal |
-| `web:MobileAdhesionPage` | page | `apps/web/src/pages/mobile/MobileAdhesionPage.tsx:125` | `/m/leads/:id/adesao` |
+| `web:MobileAdhesionPage` | page | `apps/web/src/pages/mobile/MobileAdhesionPage.tsx:133` | `/m/leads/:id/adesao` |
 | `web:MobileQuotaCredits` | component | `apps/web/src/pages/mobile/MobileQuotaCredits.tsx:8` | crédito por cota (novo lead / edição) |
 | `web:useMobileAdhesion` | hook | `apps/web/src/hooks/useMobileAdhesion.ts:35` | agrega os hooks da ficha; estimativa de comissão |
 | `web:useLeadAdhesionQuery` | hook | `apps/web/src/hooks/useLeads.ts:160` | → `getLeadAdhesion` |
@@ -33,12 +33,12 @@ flowchart LR
 | `web:useUploadAdhesionDocument` | hook | `apps/web/src/hooks/useLeads.ts:183` | → `uploadAdhesionDocument` |
 | `web:useDeleteAdhesionDocument` | hook | `apps/web/src/hooks/useLeads.ts:196` | → `deleteAdhesionDocument` |
 | `web:useSaveLeadAdhesion` | hook | `apps/web/src/hooks/useLeads.ts:209` | → `saveLeadAdhesion`; invalida `['commissions']` |
-| `web:adhesion-checklist` | lib | `apps/web/src/lib/adhesion-checklist.ts:194` | `adhesionProgress`, `buildAdhesionForm` :321, `adhesionFields` :382, `parsePercent` :250 |
-| `route:GET /leads/:id/adhesion` | route | `apps/api/src/routes/leads.route.ts:602` | LEAD_READ |
-| `route:PUT /leads/:id/adhesion` | route | `apps/api/src/routes/leads.route.ts:624` | LEAD_UPDATE |
-| `route:GET /leads/:id/adhesion/documents` | route | `apps/api/src/routes/leads.route.ts:774` | LEAD_READ |
-| `route:POST /leads/:id/adhesion/documents` | route | `apps/api/src/routes/leads.route.ts:797` | LEAD_UPDATE; multipart |
-| `route:DELETE /leads/:id/adhesion/documents/:documentId` | route | `apps/api/src/routes/leads.route.ts:849` | LEAD_UPDATE |
+| `web:adhesion-checklist` | lib | `apps/web/src/lib/adhesion-checklist.ts:219` | `adhesionProgress`, `buildAdhesionForm` :354, `adhesionFields` :415, `parsePercent` :283 |
+| `route:GET /leads/:id/adhesion` | route | `apps/api/src/routes/leads.route.ts:606` | LEAD_READ |
+| `route:PUT /leads/:id/adhesion` | route | `apps/api/src/routes/leads.route.ts:628` | LEAD_UPDATE |
+| `route:GET /leads/:id/adhesion/documents` | route | `apps/api/src/routes/leads.route.ts:778` | LEAD_READ |
+| `route:POST /leads/:id/adhesion/documents` | route | `apps/api/src/routes/leads.route.ts:801` | LEAD_UPDATE; multipart |
+| `route:DELETE /leads/:id/adhesion/documents/:documentId` | route | `apps/api/src/routes/leads.route.ts:853` | LEAD_UPDATE |
 | `uc:GetLeadAdhesionUseCase` | use-case | `packages/application/src/leads/lead-adhesion.use-cases.ts:78` | |
 | `uc:SaveLeadAdhesionUseCase` | use-case | `packages/application/src/leads/lead-adhesion.use-cases.ts:110` | valida cotas e vendedor; upsert |
 | `uc:UploadAdhesionDocumentUseCase` | use-case | `packages/application/src/leads/lead-adhesion.use-cases.ts:235` | limite de tamanho/tipo |

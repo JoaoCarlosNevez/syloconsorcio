@@ -42,9 +42,9 @@ A fonte da verdade dos tipos é `NotificationType` em `ports/notification.reposi
 |---|---|---|---|
 | `web:NotificationBell` | component | `apps/web/src/components/notifications/NotificationBell.tsx:157` | no AppLayout, HomePage e PerfilPage |
 | `web:NotificationAlerts` | component | `apps/web/src/components/notifications/NotificationAlerts.tsx:26` | montado no `ProtectedRoute`; som + notificação do navegador |
-| `web:MobileNotificationsPage` | page | `apps/web/src/pages/mobile/MobileNotificationsPage.tsx:43` | `/m/avisos` |
+| `web:MobileNotificationsPage` | page | `apps/web/src/pages/mobile/MobileNotificationsPage.tsx:44` | `/m/avisos` |
 | `web:PushCard` | component | `apps/web/src/pages/mobile/PushCard.tsx:7` | ativar push no PWA |
-| `web:NotificacoesView` | component | `apps/web/src/pages/config/ConfigPage.tsx:1771` | preferências (salvas via `PATCH /auth/me`) |
+| `web:NotificacoesView` | component | `apps/web/src/pages/config/ConfigPage.tsx:1761` | preferências (salvas via `PATCH /auth/me`) |
 | `web:useNotificationsQuery` | hook | `apps/web/src/hooks/useNotifications.ts:21` | refetch 60 s, também em background |
 | `web:useMarkNotificationRead` | hook | `apps/web/src/hooks/useNotifications.ts:59` | |
 | `web:useMarkAllNotificationsRead` | hook | `apps/web/src/hooks/useNotifications.ts:75` | |

@@ -30,7 +30,7 @@ Este mapa liga cada funcionalidade às peças de código que ela usa, para que u
 | Equipe, organização, permissões, Super Admin | [equipe-organizacao-permissoes.md](equipe-organizacao-permissoes.md) | `/app/config`, `/app/admin` |
 | Autenticação e perfil | [auth.md](auth.md) | `/login`, `/app/perfil` |
 | PWA (casca `/m`) | [pwa.md](pwa.md) | `/m/*` |
-| Webhook de leads, API keys, Gmail | [integracoes-webhooks-gmail.md](integracoes-webhooks-gmail.md) | Config → Integrações |
+| Webhook de leads, API keys, e-mail da ficha (Resend) | [integracoes-webhooks-email.md](integracoes-webhooks-email.md) | Config → Integrações, aba Adesão |
 | Workers (jobs em background) | [workers.md](workers.md) | — |
 | Ajuda (manual de uso por papel) | [ajuda.md](ajuda.md) | `/app/ajuda` |
 
@@ -69,11 +69,11 @@ flowchart TB
   subgraph INF["packages/infrastructure"]
     RP["database/repositories/drizzle-*"]
     SC["database/schema/* + migrations"]
-    AD["auth · storage · push · google"]
+    AD["auth · storage · push · mail (Resend)"]
     RP --> SC
   end
   DB[(Postgres / Supabase)]
-  EXT["Google Gmail · Web Push · sistemas externos (webhook)"]
+  EXT["Resend · Web Push · sistemas externos (webhook)"]
   P -.login.-> SB
   AC -->|HTTP| RT
   RT --> UC
@@ -91,7 +91,7 @@ flowchart TB
 - **Leads**:
   - o **Ganho** no Comercial copia o lead para o **ADM**, e o Ganho no ADM o leva ao **Pós-venda** ([funis-kanban.md](funis-kanban.md));
   - o Ganho também cria as **comissões** ([comissoes.md](comissoes.md)).
-- **Ficha de adesão** ([adesao.md](adesao.md)): alimenta as comissões (% por cota), o pós-venda (dia de vencimento) e o e-mail por Gmail.
+- **Ficha de adesão** ([adesao.md](adesao.md)): alimenta as comissões (% por cota), o pós-venda (dia de vencimento) e o e-mail para a administradora, enviado pelo CRM via Resend.
 - **Use cases**:
   - gravam no `activity_log`, que alimenta histórico, streak, XP, conquistas e ranking ([dashboard-ranking-metas.md](dashboard-ranking-metas.md));
   - criam linhas em `notifications`, que vão para o sininho e para o push ([notificacoes-push.md](notificacoes-push.md)).
@@ -121,7 +121,7 @@ flowchart TB
 |---|---|---|---|
 | `web:AppRouter` | lib | `apps/web/src/router/index.tsx:108` | todas as rotas `/app`, `/m`, `/p`, `/login` |
 | `web:AppLayout` | component | `apps/web/src/components/layout/AppLayout.tsx:337` | menu `NAV_ITEMS` (:313), filtrado por permissão (:503) |
-| `lib:app.ts` | lib | `apps/api/src/app.ts:364` | `buildApp`: registra as rotas e injeta as deps |
+| `lib:app.ts` | lib | `apps/api/src/app.ts:359` | `buildApp`: registra as rotas e injeta as deps |
 
 - `web:AppRouter` → `web:AppLayout` (renders)
 - `web:AppRouter` → `web:MobileLayout` (renders)

@@ -72,11 +72,11 @@ A tabela é **resumo**. A fonte da verdade é `apps/api/src/auth/permissions.ts`
 
 | id | kind | caminho:linha | nota |
 |---|---|---|---|
-| `web:ConfigPage` | page | `apps/web/src/pages/config/ConfigPage.tsx:3203` | `/app/config`; seleção de view :3268-3278 |
-| `web:EquipeView` | component | `apps/web/src/pages/config/ConfigPage.tsx:709` | |
-| `web:InviteModal` | component | `apps/web/src/pages/config/ConfigPage.tsx:2632` | |
-| `web:MemberDetailModal` | component | `apps/web/src/pages/config/ConfigPage.tsx:2852` | papel, supervisor, meta, patente, setores |
-| `web:OrganizacaoView` | component | `apps/web/src/pages/config/ConfigPage.tsx:1916` | |
+| `web:ConfigPage` | page | `apps/web/src/pages/config/ConfigPage.tsx:3192` | `/app/config`; seleção de view :3254-3278 |
+| `web:EquipeView` | component | `apps/web/src/pages/config/ConfigPage.tsx:699` | |
+| `web:InviteModal` | component | `apps/web/src/pages/config/ConfigPage.tsx:2622` | |
+| `web:MemberDetailModal` | component | `apps/web/src/pages/config/ConfigPage.tsx:2842` | papel, supervisor, meta, patente, setores |
+| `web:OrganizacaoView` | component | `apps/web/src/pages/config/ConfigPage.tsx:1906` | |
 | `web:AdministradorasSection` | component | `apps/web/src/pages/config/AdministradorasSection.tsx:114` | `canManage` = `organization.update` |
 | `web:AdminPage` | page | `apps/web/src/pages/admin/AdminPage.tsx:221` | `/app/admin`; guard `isPlatformAdmin` |
 | `web:AdminOrganizationDetailPage` | page | `apps/web/src/pages/admin/AdminOrganizationDetailPage.tsx:198` | `/app/admin/:id` |
@@ -121,7 +121,7 @@ A tabela é **resumo**. A fonte da verdade é `apps/api/src/auth/permissions.ts`
 | `uc:RemoveTeamMemberUseCase` | use-case | `packages/application/src/team/remove-team-member.use-case.ts:28` | desativa; limpa os vínculos de supervisor |
 | `uc:ReactivateTeamMemberUseCase` | use-case | `packages/application/src/team/reactivate-team-member.use-case.ts:19` | |
 | `uc:UpdateTeamMemberSalesGoalUseCase` | use-case | `packages/application/src/team/update-team-member-sales-goal.use-case.ts:24` | |
-| `uc:UpdateTeamMemberTierUseCase` | use-case | `packages/application/src/team/update-team-member-tier.use-case.ts:30` | só o SELLER tem patente |
+| `uc:UpdateTeamMemberTierUseCase` | use-case | `packages/application/src/team/update-team-member-tier.use-case.ts:31` | só o SELLER tem patente |
 | `uc:UpdateTeamMemberSectorsUseCase` | use-case | `packages/application/src/team/update-team-member-sectors.use-case.ts:18` | |
 | `uc:UpdateTeamMemberRoleUseCase` | use-case | `packages/application/src/team/update-team-member-role.use-case.ts:27` | regras de Dono :35-50 |
 | `uc:UpdateTeamMemberSupervisorUseCase` | use-case | `packages/application/src/team/update-team-member-supervisor.use-case.ts:24` | só o SELLER tem supervisor |
@@ -134,7 +134,7 @@ A tabela é **resumo**. A fonte da verdade é `apps/api/src/auth/permissions.ts`
 | `domain:canGrantRole` | domain-rule | `packages/domain/src/auth/role-hierarchy.ts:17` | rank: SELLER 0, MANAGER/BACKOFFICE 1, ADMIN 2 |
 | `domain:OrganizationType` | domain-rule | `packages/domain/src/auth/organization-type.ts:14` | INCORPORADORA, MASTER, REPRESENTACAO |
 | `domain:DataScope` | domain-rule | `packages/domain/src/auth/data-scope.ts:12` | |
-| `domain:MemberTier` | domain-rule | `packages/domain/src/team/member-tier.ts:10` | bronze → diamante; `roleHasTier` :27 |
+| `domain:MemberTier` | domain-rule | `packages/domain/src/team/member-tier.ts:11` | bronze → diamante; `roleHasTier` :29 |
 | `lib:permissions.ts` | lib | `apps/api/src/auth/permissions.ts:99` | `getPermissionsForMembership` |
 | `lib:data-scope.ts` | lib | `apps/api/src/auth/data-scope.ts:21` | `calculateDataScope` |
 | `lib:membership-context.ts` | lib | `apps/api/src/auth/membership-context.ts:11` | `buildMembershipContext` |

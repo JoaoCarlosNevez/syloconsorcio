@@ -1,7 +1,7 @@
 # Leads
 
 Cobre o CRUD de leads, comentários, histórico, duplicação, propostas com link público (`/p/:token`) e a fila de distribuição (ofertas).
-Funis e checklist estão em [funis-kanban.md](funis-kanban.md); a ficha de adesão, em [adesao.md](adesao.md); o webhook de entrada, em [integracoes-webhooks-gmail.md](integracoes-webhooks-gmail.md).
+Funis e checklist estão em [funis-kanban.md](funis-kanban.md); a ficha de adesão, em [adesao.md](adesao.md); o webhook de entrada, em [integracoes-webhooks-email.md](integracoes-webhooks-email.md).
 
 ```mermaid
 flowchart LR
@@ -37,17 +37,17 @@ flowchart LR
 | id | kind | caminho:linha | nota |
 |---|---|---|---|
 | `web:KanbanPage` | page | `apps/web/src/pages/kanban/KanbanPage.tsx:620` | `/app/comercial`, `/app/kanban`, `/app/adm`, `/app/pos-venda` |
-| `web:LeadModal` | component | `apps/web/src/pages/kanban/LeadModal.tsx:943` | detalhe do lead: abas, histórico, propostas |
+| `web:LeadModal` | component | `apps/web/src/pages/kanban/LeadModal.tsx:945` | detalhe do lead: abas, histórico, propostas |
 | `web:CreateLeadModal` | component | `apps/web/src/pages/kanban/CreateLeadModal.tsx:36` | |
 | `web:PublicProposalPage` | page | `apps/web/src/pages/proposta/PublicProposalPage.tsx:161` | pública, `/p/:token` |
 | `web:LeadOfferPrompt` | component | `apps/web/src/components/lead-offers/LeadOfferPrompt.tsx:48` | montado em `ProtectedRoute.tsx:46` (só `/app`) |
 | `web:FilaSection` | component | `apps/web/src/pages/config/FilaSection.tsx:38` | Configurações → Fila |
 | `web:MobileLeadsPage` | page | `apps/web/src/pages/mobile/MobileLeadsPage.tsx:40` | `/m/leads` |
 | `web:MobileNewLeadPage` | page | `apps/web/src/pages/mobile/MobileNewLeadPage.tsx:20` | `/m/leads/novo` |
-| `web:MobileLeadPage` | page | `apps/web/src/pages/mobile/MobileLeadPage.tsx:82` | `/m/leads/:id` |
+| `web:MobileLeadPage` | page | `apps/web/src/pages/mobile/MobileLeadPage.tsx:134` | `/m/leads/:id` |
 | `web:MobileLeadEditSheet` | component | `apps/web/src/pages/mobile/MobileLeadEditSheet.tsx:38` | usa `lib/mobile-lead-edit.ts` |
 | `web:MobileOfferPage` | page | `apps/web/src/pages/mobile/MobileOfferPage.tsx:17` | `/m/oferta/:offerId` (deep link do push) |
-| `web:useMobileLead` | hook | `apps/web/src/hooks/useMobileLead.ts:29` | agrega os hooks de lead; `markWon` |
+| `web:useMobileLead` | hook | `apps/web/src/hooks/useMobileLead.ts:33` | agrega os hooks de lead; `markWon` |
 | `web:useLeadsQuery` | hook | `apps/web/src/hooks/useLeads.ts:40` | → `listLeads` |
 | `web:useLeadQuery` | hook | `apps/web/src/hooks/useLeads.ts:63` | → `getLead` |
 | `web:useCreateLead` | hook | `apps/web/src/hooks/useLeads.ts:71` | → `createLead` |
@@ -66,17 +66,17 @@ flowchart LR
 | `web:useUpdateLeadQueue` | hook | `apps/web/src/hooks/useLeadQueue.ts:66` | |
 | `web:leads-api` | api-client | `apps/web/src/lib/leads-api.ts:118` | `listLeads` :118 … `getPublicProposal` :425; `proposalShareUrl` :405 |
 | `web:lead-queue-api` | api-client | `apps/web/src/lib/lead-queue-api.ts:44` | get/update queue, mine, accept :59, decline :70 |
-| `route:GET /leads` | route | `apps/api/src/routes/leads.route.ts:384` | LEAD_READ (+ LEAD_MANAGE_LOST/LEAD_ASSIGN inline) |
-| `route:POST /leads` | route | `apps/api/src/routes/leads.route.ts:443` | LEAD_CREATE |
-| `route:GET /leads/:id` | route | `apps/api/src/routes/leads.route.ts:484` | LEAD_READ |
-| `route:GET /leads/:id/history` | route | `apps/api/src/routes/leads.route.ts:508` | LEAD_READ |
-| `route:POST /leads/:id/comments` | route | `apps/api/src/routes/leads.route.ts:532` | LEAD_UPDATE |
-| `route:POST /leads/:id/duplicate` | route | `apps/api/src/routes/leads.route.ts:562` | LEAD_CREATE |
-| `route:POST /leads/:id/proposals/:proposalId/share` | route | `apps/api/src/routes/leads.route.ts:876` | LEAD_READ |
-| `route:GET /leads/:id/proposals` | route | `apps/api/src/routes/leads.route.ts:904` | LEAD_READ |
-| `route:POST /leads/:id/proposals` | route | `apps/api/src/routes/leads.route.ts:928` | LEAD_UPDATE |
-| `route:PATCH /leads/:id` | route | `apps/api/src/routes/leads.route.ts:971` | LEAD_UPDATE (+ LEAD_ASSIGN :988, LEAD_MANAGE_LOST :1001) |
-| `route:DELETE /leads/:id` | route | `apps/api/src/routes/leads.route.ts:1037` | LEAD_DELETE |
+| `route:GET /leads` | route | `apps/api/src/routes/leads.route.ts:388` | LEAD_READ (+ LEAD_MANAGE_LOST/LEAD_ASSIGN inline) |
+| `route:POST /leads` | route | `apps/api/src/routes/leads.route.ts:447` | LEAD_CREATE |
+| `route:GET /leads/:id` | route | `apps/api/src/routes/leads.route.ts:488` | LEAD_READ |
+| `route:GET /leads/:id/history` | route | `apps/api/src/routes/leads.route.ts:512` | LEAD_READ |
+| `route:POST /leads/:id/comments` | route | `apps/api/src/routes/leads.route.ts:536` | LEAD_UPDATE |
+| `route:POST /leads/:id/duplicate` | route | `apps/api/src/routes/leads.route.ts:566` | LEAD_CREATE |
+| `route:POST /leads/:id/proposals/:proposalId/share` | route | `apps/api/src/routes/leads.route.ts:880` | LEAD_READ |
+| `route:GET /leads/:id/proposals` | route | `apps/api/src/routes/leads.route.ts:908` | LEAD_READ |
+| `route:POST /leads/:id/proposals` | route | `apps/api/src/routes/leads.route.ts:932` | LEAD_UPDATE |
+| `route:PATCH /leads/:id` | route | `apps/api/src/routes/leads.route.ts:975` | LEAD_UPDATE (+ LEAD_ASSIGN :992, LEAD_MANAGE_LOST :1005) |
+| `route:DELETE /leads/:id` | route | `apps/api/src/routes/leads.route.ts:1051` | LEAD_DELETE |
 | `route:GET /public/proposals/:token` | route | `apps/api/src/routes/public-proposals.route.ts:55` | pública |
 | `route:GET /lead-queue` | route | `apps/api/src/routes/lead-queue.route.ts:109` | LEAD_QUEUE_MANAGE |
 | `route:PUT /lead-queue` | route | `apps/api/src/routes/lead-queue.route.ts:128` | LEAD_QUEUE_MANAGE |
@@ -89,7 +89,7 @@ flowchart LR
 | `uc:GetLeadHistoryUseCase` | use-case | `packages/application/src/leads/get-lead-history.use-case.ts:73` | lê activity_log |
 | `uc:CreateLeadCommentUseCase` | use-case | `packages/application/src/leads/create-lead-comment.use-case.ts:20` | |
 | `uc:DuplicateLeadUseCase` | use-case | `packages/application/src/leads/duplicate-lead.use-case.ts:23` | |
-| `uc:UpdateLeadUseCase` | use-case | `packages/application/src/leads/update-lead.use-case.ts:87` | etapa, dono, ganho/perda; avanço automático de funil |
+| `uc:UpdateLeadUseCase` | use-case | `packages/application/src/leads/update-lead.use-case.ts:93` | etapa, dono, ganho/perda; avanço automático de funil |
 | `uc:DeleteLeadUseCase` | use-case | `packages/application/src/leads/delete-lead.use-case.ts:15` | apaga também os arquivos do storage |
 | `uc:CreateLeadProposalUseCase` | use-case | `packages/application/src/leads/create-lead-proposal.use-case.ts:51` | |
 | `uc:ListLeadProposalsUseCase` | use-case | `packages/application/src/leads/list-lead-proposals.use-case.ts:17` | |

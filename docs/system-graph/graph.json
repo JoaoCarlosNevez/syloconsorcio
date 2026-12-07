@@ -39,35 +39,35 @@
    "id": "route:DELETE /leads/:id/adhesion/documents/:documentId",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 849,
+   "line": 853,
    "domain": "adesao"
   },
   {
    "id": "route:GET /leads/:id/adhesion",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 602,
+   "line": 606,
    "domain": "adesao"
   },
   {
    "id": "route:GET /leads/:id/adhesion/documents",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 774,
+   "line": 778,
    "domain": "adesao"
   },
   {
    "id": "route:POST /leads/:id/adhesion/documents",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 797,
+   "line": 801,
    "domain": "adesao"
   },
   {
    "id": "route:PUT /leads/:id/adhesion",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 624,
+   "line": 628,
    "domain": "adesao"
   },
   {
@@ -137,7 +137,7 @@
    "id": "web:AdhesionTab",
    "kind": "component",
    "path": "apps/web/src/pages/kanban/AdhesionTab.tsx",
-   "line": 157,
+   "line": 156,
    "domain": "adesao"
   },
   {
@@ -151,7 +151,7 @@
    "id": "web:MobileAdhesionPage",
    "kind": "page",
    "path": "apps/web/src/pages/mobile/MobileAdhesionPage.tsx",
-   "line": 125,
+   "line": 133,
    "domain": "adesao"
   },
   {
@@ -165,7 +165,7 @@
    "id": "web:adhesion-checklist",
    "kind": "lib",
    "path": "apps/web/src/lib/adhesion-checklist.ts",
-   "line": 194,
+   "line": 219,
    "domain": "adesao"
   },
   {
@@ -228,14 +228,14 @@
    "id": "web:help-content",
    "kind": "lib",
    "path": "apps/web/src/pages/ajuda/help-content.ts",
-   "line": 32,
+   "line": 38,
    "domain": "ajuda"
   },
   {
    "id": "web:help-filter",
    "kind": "lib",
    "path": "apps/web/src/pages/ajuda/help-filter.ts",
-   "line": 90,
+   "line": 91,
    "domain": "ajuda"
   },
   {
@@ -361,7 +361,7 @@
    "id": "web:api-client",
    "kind": "api-client",
    "path": "apps/web/src/lib/api-client.ts",
-   "line": 92,
+   "line": 95,
    "domain": "auth"
   },
   {
@@ -1110,14 +1110,14 @@
    "id": "web:AtividadeView",
    "kind": "component",
    "path": "apps/web/src/pages/config/ConfigPage.tsx",
-   "line": 2518,
+   "line": 2508,
    "domain": "dashboard-ranking-metas"
   },
   {
    "id": "web:BackofficeHomePwa",
    "kind": "page",
    "path": "apps/web/src/pages/mobile/BackofficeHome.tsx",
-   "line": 45,
+   "line": 43,
    "domain": "dashboard-ranking-metas"
   },
   {
@@ -1138,7 +1138,7 @@
    "id": "web:HomeParts",
    "kind": "component",
    "path": "apps/web/src/pages/mobile/HomeParts.tsx",
-   "line": 31,
+   "line": 54,
    "domain": "dashboard-ranking-metas"
   },
   {
@@ -1215,7 +1215,7 @@
    "id": "web:SellerHomePwa",
    "kind": "page",
    "path": "apps/web/src/pages/mobile/SellerHome.tsx",
-   "line": 16,
+   "line": 15,
    "domain": "dashboard-ranking-metas"
   },
   {
@@ -1355,7 +1355,7 @@
    "id": "domain:MemberTier",
    "kind": "domain-rule",
    "path": "packages/domain/src/team/member-tier.ts",
-   "line": 10,
+   "line": 11,
    "domain": "equipe-organizacao-permissoes"
   },
   {
@@ -1803,7 +1803,7 @@
    "id": "uc:UpdateTeamMemberTierUseCase",
    "kind": "use-case",
    "path": "packages/application/src/team/update-team-member-tier.use-case.ts",
-   "line": 30,
+   "line": 31,
    "domain": "equipe-organizacao-permissoes"
   },
   {
@@ -1831,7 +1831,7 @@
    "id": "web:ConfigPage",
    "kind": "page",
    "path": "apps/web/src/pages/config/ConfigPage.tsx",
-   "line": 3203,
+   "line": 3192,
    "domain": "equipe-organizacao-permissoes"
   },
   {
@@ -1859,28 +1859,28 @@
    "id": "web:EquipeView",
    "kind": "component",
    "path": "apps/web/src/pages/config/ConfigPage.tsx",
-   "line": 709,
+   "line": 699,
    "domain": "equipe-organizacao-permissoes"
   },
   {
    "id": "web:InviteModal",
    "kind": "component",
    "path": "apps/web/src/pages/config/ConfigPage.tsx",
-   "line": 2632,
+   "line": 2622,
    "domain": "equipe-organizacao-permissoes"
   },
   {
    "id": "web:MemberDetailModal",
    "kind": "component",
    "path": "apps/web/src/pages/config/ConfigPage.tsx",
-   "line": 2852,
+   "line": 2842,
    "domain": "equipe-organizacao-permissoes"
   },
   {
    "id": "web:OrganizacaoView",
    "kind": "component",
    "path": "apps/web/src/pages/config/ConfigPage.tsx",
-   "line": 1916,
+   "line": 1906,
    "domain": "equipe-organizacao-permissoes"
   },
   {
@@ -2041,7 +2041,7 @@
    "id": "route:GET /leads/:id/checklist",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 714,
+   "line": 718,
    "domain": "funis-kanban"
   },
   {
@@ -2062,7 +2062,7 @@
    "id": "route:PUT /leads/:id/checklist/:itemKey",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 736,
+   "line": 740,
    "domain": "funis-kanban"
   },
   {
@@ -2199,221 +2199,158 @@
    "domain": "funis-kanban"
   },
   {
-   "id": "adapter:GoogleGmailGateway",
+   "id": "adapter:ResendMailSender",
    "kind": "adapter",
-   "path": "packages/infrastructure/src/google/google-gmail.gateway.ts",
-   "line": 96,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "adapter:HmacOAuthStateSigner",
-   "kind": "adapter",
-   "path": "packages/infrastructure/src/google/oauth-state.signer.ts",
-   "line": 14,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "adapter:TokenCipher",
-   "kind": "adapter",
-   "path": "packages/infrastructure/src/google/token-cipher.ts",
-   "line": 9,
-   "domain": "integracoes-webhooks-gmail"
+   "path": "packages/infrastructure/src/mail/resend-mail.sender.ts",
+   "line": 39,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "lib:api-keys",
    "kind": "lib",
    "path": "apps/api/src/lib/api-keys.ts",
    "line": 22,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "perm:INTEGRATION_MANAGE",
    "kind": "permission",
    "path": "packages/domain/src/auth/permission.ts",
    "line": 49,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "port:IApiKeyRepository",
    "kind": "port",
    "path": "packages/application/src/ports/api-key.repository.ts",
    "line": 29,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
-   "id": "port:IGmailGateway",
+   "id": "port:IMailSender",
    "kind": "port",
-   "path": "packages/application/src/ports/gmail.ports.ts",
-   "line": 49,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "port:IGoogleAccountRepository",
-   "kind": "port",
-   "path": "packages/application/src/ports/gmail.ports.ts",
-   "line": 13,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "port:IOAuthStateSigner",
-   "kind": "port",
-   "path": "packages/application/src/ports/gmail.ports.ts",
-   "line": 70,
-   "domain": "integracoes-webhooks-gmail"
+   "path": "packages/application/src/ports/mail.ports.ts",
+   "line": 25,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "repo:DrizzleApiKeyRepository",
    "kind": "repository",
    "path": "packages/infrastructure/src/database/repositories/drizzle-api-key.repository.ts",
    "line": 50,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "repo:DrizzleGoogleAccountRepository",
-   "kind": "repository",
-   "path": "packages/infrastructure/src/database/repositories/drizzle-google-account.repository.ts",
-   "line": 11,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "route:DELETE /integrations/google",
-   "kind": "route",
-   "path": "apps/api/src/routes/google-mail.route.ts",
-   "line": 151,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "route:DELETE /organization/api-keys/:id",
    "kind": "route",
    "path": "apps/api/src/routes/api-keys.route.ts",
    "line": 108,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
-   "id": "route:GET /integrations/google",
+   "id": "route:GET /integrations/email",
    "kind": "route",
-   "path": "apps/api/src/routes/google-mail.route.ts",
-   "line": 93,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "route:GET /integrations/google/callback",
-   "kind": "route",
-   "path": "apps/api/src/routes/google-mail.route.ts",
-   "line": 118,
-   "domain": "integracoes-webhooks-gmail"
+   "path": "apps/api/src/routes/adhesion-email.route.ts",
+   "line": 54,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "route:GET /organization/api-keys",
    "kind": "route",
    "path": "apps/api/src/routes/api-keys.route.ts",
    "line": 63,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "route:POST /integrations/google/connect",
-   "kind": "route",
-   "path": "apps/api/src/routes/google-mail.route.ts",
-   "line": 103,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "route:POST /leads/:id/adhesion/email",
    "kind": "route",
-   "path": "apps/api/src/routes/google-mail.route.ts",
-   "line": 161,
-   "domain": "integracoes-webhooks-gmail"
+   "path": "apps/api/src/routes/adhesion-email.route.ts",
+   "line": 60,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "route:POST /organization/api-keys",
    "kind": "route",
    "path": "apps/api/src/routes/api-keys.route.ts",
    "line": 72,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "route:POST /webhooks/leads",
    "kind": "route",
    "path": "apps/api/src/routes/webhooks.route.ts",
    "line": 139,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "table:organization_api_keys",
    "kind": "table",
    "path": "packages/infrastructure/src/database/schema/organization-api-keys.ts",
    "line": 15,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "table:user_google_accounts",
    "kind": "table",
    "path": "packages/infrastructure/src/database/schema/user-google-accounts.ts",
-   "line": 13,
-   "domain": "integracoes-webhooks-gmail"
+   "line": 17,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "uc:CreateWebhookLeadUseCase",
    "kind": "use-case",
    "path": "packages/application/src/leads/create-webhook-lead.use-case.ts",
    "line": 51,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
-   "id": "uc:GmailUseCases",
+   "id": "uc:SendAdhesionEmailUseCase",
    "kind": "use-case",
-   "path": "packages/application/src/google/gmail.use-cases.ts",
-   "line": 51,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "web:GmailSection",
-   "kind": "component",
-   "path": "apps/web/src/pages/config/GmailSection.tsx",
-   "line": 16,
-   "domain": "integracoes-webhooks-gmail"
+   "path": "packages/application/src/leads/send-adhesion-email.use-case.ts",
+   "line": 55,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "web:IntegracoesSection",
    "kind": "component",
    "path": "apps/web/src/pages/config/IntegracoesSection.tsx",
    "line": 580,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "web:adhesion-email",
    "kind": "lib",
    "path": "apps/web/src/lib/adhesion-email.ts",
    "line": 19,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
+  },
+  {
+   "id": "web:adhesion-email-api",
+   "kind": "api-client",
+   "path": "apps/web/src/lib/adhesion-email-api.ts",
+   "line": 28,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "web:api-keys-api",
    "kind": "api-client",
    "path": "apps/web/src/lib/api-keys-api.ts",
    "line": 22,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
-   "id": "web:google-mail-api",
-   "kind": "api-client",
-   "path": "apps/web/src/lib/google-mail-api.ts",
-   "line": 28,
-   "domain": "integracoes-webhooks-gmail"
+   "id": "web:useAdhesionEmail",
+   "kind": "hook",
+   "path": "apps/web/src/hooks/useAdhesionEmail.ts",
+   "line": 10,
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "web:useApiKeys",
    "kind": "hook",
    "path": "apps/web/src/hooks/useApiKeys.ts",
    "line": 11,
-   "domain": "integracoes-webhooks-gmail"
-  },
-  {
-   "id": "web:useGoogleMail",
-   "kind": "hook",
-   "path": "apps/web/src/hooks/useGoogleMail.ts",
-   "line": 16,
-   "domain": "integracoes-webhooks-gmail"
+   "domain": "integracoes-webhooks-email"
   },
   {
    "id": "domain:applyLeadVisibility",
@@ -2538,7 +2475,7 @@
    "id": "route:DELETE /leads/:id",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 1037,
+   "line": 1051,
    "domain": "leads"
   },
   {
@@ -2559,28 +2496,28 @@
    "id": "route:GET /leads",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 384,
+   "line": 388,
    "domain": "leads"
   },
   {
    "id": "route:GET /leads/:id",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 484,
+   "line": 488,
    "domain": "leads"
   },
   {
    "id": "route:GET /leads/:id/history",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 508,
+   "line": 512,
    "domain": "leads"
   },
   {
    "id": "route:GET /leads/:id/proposals",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 904,
+   "line": 908,
    "domain": "leads"
   },
   {
@@ -2594,7 +2531,7 @@
    "id": "route:PATCH /leads/:id",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 971,
+   "line": 975,
    "domain": "leads"
   },
   {
@@ -2615,35 +2552,35 @@
    "id": "route:POST /leads",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 443,
+   "line": 447,
    "domain": "leads"
   },
   {
    "id": "route:POST /leads/:id/comments",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 532,
+   "line": 536,
    "domain": "leads"
   },
   {
    "id": "route:POST /leads/:id/duplicate",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 562,
+   "line": 566,
    "domain": "leads"
   },
   {
    "id": "route:POST /leads/:id/proposals",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 928,
+   "line": 932,
    "domain": "leads"
   },
   {
    "id": "route:POST /leads/:id/proposals/:proposalId/share",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 876,
+   "line": 880,
    "domain": "leads"
   },
   {
@@ -2818,7 +2755,7 @@
    "id": "uc:UpdateLeadUseCase",
    "kind": "use-case",
    "path": "packages/application/src/leads/update-lead.use-case.ts",
-   "line": 87,
+   "line": 93,
    "domain": "leads"
   },
   {
@@ -2853,7 +2790,7 @@
    "id": "web:LeadModal",
    "kind": "component",
    "path": "apps/web/src/pages/kanban/LeadModal.tsx",
-   "line": 943,
+   "line": 945,
    "domain": "leads"
   },
   {
@@ -2874,7 +2811,7 @@
    "id": "web:MobileLeadPage",
    "kind": "page",
    "path": "apps/web/src/pages/mobile/MobileLeadPage.tsx",
-   "line": 82,
+   "line": 134,
    "domain": "leads"
   },
   {
@@ -2993,7 +2930,7 @@
    "id": "web:useMobileLead",
    "kind": "hook",
    "path": "apps/web/src/hooks/useMobileLead.ts",
-   "line": 29,
+   "line": 33,
    "domain": "leads"
   },
   {
@@ -3203,14 +3140,14 @@
    "id": "web:MobileNotificationsPage",
    "kind": "page",
    "path": "apps/web/src/pages/mobile/MobileNotificationsPage.tsx",
-   "line": 43,
+   "line": 44,
    "domain": "notificacoes-push"
   },
   {
    "id": "web:NotificacoesView",
    "kind": "component",
    "path": "apps/web/src/pages/config/ConfigPage.tsx",
-   "line": 1771,
+   "line": 1761,
    "domain": "notificacoes-push"
   },
   {
@@ -3315,7 +3252,7 @@
    "id": "lib:app.ts",
    "kind": "lib",
    "path": "apps/api/src/app.ts",
-   "line": 364,
+   "line": 359,
    "domain": "overview"
   },
   {
@@ -3350,7 +3287,7 @@
    "id": "route:POST /leads/:id/installment-payment",
    "kind": "route",
    "path": "apps/api/src/routes/leads.route.ts",
-   "line": 677,
+   "line": 681,
    "domain": "pos-venda"
   },
   {
@@ -3406,7 +3343,7 @@
    "id": "web:MobileLayout",
    "kind": "page",
    "path": "apps/web/src/pages/mobile/MobileLayout.tsx",
-   "line": 98,
+   "line": 101,
    "domain": "pwa"
   },
   {
@@ -3448,21 +3385,21 @@
    "id": "web:mobile",
    "kind": "lib",
    "path": "apps/web/src/lib/mobile.ts",
-   "line": 104,
+   "line": 107,
    "domain": "pwa"
   },
   {
    "id": "web:mobile-profile",
    "kind": "lib",
    "path": "apps/web/src/lib/mobile-profile.ts",
-   "line": 16,
+   "line": 18,
    "domain": "pwa"
   },
   {
    "id": "web:pwa-branding",
    "kind": "lib",
    "path": "apps/web/src/lib/pwa-branding.ts",
-   "line": 32,
+   "line": 38,
    "domain": "pwa"
   },
   {
@@ -3714,7 +3651,7 @@
    "id": "lib:main.ts",
    "kind": "lib",
    "path": "apps/api/src/main.ts",
-   "line": 185,
+   "line": 161,
    "domain": "workers"
   },
   {
@@ -6034,11 +5971,6 @@
    "kind": "renders"
   },
   {
-   "from": "web:ConfigPage",
-   "to": "web:GmailSection",
-   "kind": "renders"
-  },
-  {
    "from": "web:IntegracoesSection",
    "to": "web:useApiKeys",
    "kind": "uses"
@@ -6064,42 +5996,27 @@
    "kind": "http"
   },
   {
-   "from": "web:GmailSection",
-   "to": "web:useGoogleMail",
-   "kind": "uses"
-  },
-  {
-   "from": "web:AdhesionTab",
-   "to": "web:useGoogleMail",
-   "kind": "uses"
-  },
-  {
    "from": "web:AdhesionTab",
    "to": "web:adhesion-email",
    "kind": "uses"
   },
   {
-   "from": "web:useGoogleMail",
-   "to": "web:google-mail-api",
+   "from": "web:AdhesionTab",
+   "to": "web:useAdhesionEmail",
+   "kind": "uses"
+  },
+  {
+   "from": "web:useAdhesionEmail",
+   "to": "web:adhesion-email-api",
    "kind": "calls"
   },
   {
-   "from": "web:useGoogleMail",
-   "to": "route:GET /integrations/google",
+   "from": "web:useAdhesionEmail",
+   "to": "route:GET /integrations/email",
    "kind": "http"
   },
   {
-   "from": "web:useGoogleMail",
-   "to": "route:POST /integrations/google/connect",
-   "kind": "http"
-  },
-  {
-   "from": "web:useGoogleMail",
-   "to": "route:DELETE /integrations/google",
-   "kind": "http"
-  },
-  {
-   "from": "web:useGoogleMail",
+   "from": "web:useAdhesionEmail",
    "to": "route:POST /leads/:id/adhesion/email",
    "kind": "http"
   },
@@ -6174,99 +6091,9 @@
    "kind": "emits"
   },
   {
-   "from": "route:GET /integrations/google",
-   "to": "uc:GmailUseCases",
-   "kind": "executes"
-  },
-  {
-   "from": "route:POST /integrations/google/connect",
-   "to": "uc:GmailUseCases",
-   "kind": "executes"
-  },
-  {
-   "from": "route:GET /integrations/google/callback",
-   "to": "uc:GmailUseCases",
-   "kind": "executes"
-  },
-  {
-   "from": "route:DELETE /integrations/google",
-   "to": "uc:GmailUseCases",
-   "kind": "executes"
-  },
-  {
-   "from": "route:POST /leads/:id/adhesion/email",
-   "to": "uc:GmailUseCases",
-   "kind": "executes"
-  },
-  {
-   "from": "route:POST /leads/:id/adhesion/email",
-   "to": "perm:LEAD_READ",
-   "kind": "requires"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "port:IGoogleAccountRepository",
-   "kind": "depends"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "port:IGmailGateway",
-   "kind": "depends"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "port:IOAuthStateSigner",
-   "kind": "depends"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "port:IAdministratorRepository",
-   "kind": "depends"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "port:ILeadAdhesionRepository",
-   "kind": "depends"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "port:IStorageProvider",
-   "kind": "depends"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "domain:resolveLeadScope",
-   "kind": "uses"
-  },
-  {
-   "from": "uc:GmailUseCases",
-   "to": "port:IActivityLogRepository",
-   "kind": "writes"
-  },
-  {
    "from": "repo:DrizzleApiKeyRepository",
    "to": "port:IApiKeyRepository",
    "kind": "implements"
-  },
-  {
-   "from": "repo:DrizzleGoogleAccountRepository",
-   "to": "port:IGoogleAccountRepository",
-   "kind": "implements"
-  },
-  {
-   "from": "adapter:GoogleGmailGateway",
-   "to": "port:IGmailGateway",
-   "kind": "implements"
-  },
-  {
-   "from": "adapter:HmacOAuthStateSigner",
-   "to": "port:IOAuthStateSigner",
-   "kind": "implements"
-  },
-  {
-   "from": "repo:DrizzleGoogleAccountRepository",
-   "to": "adapter:TokenCipher",
-   "kind": "uses"
   },
   {
    "from": "repo:DrizzleApiKeyRepository",
@@ -6274,9 +6101,79 @@
    "kind": "writes"
   },
   {
-   "from": "repo:DrizzleGoogleAccountRepository",
-   "to": "table:user_google_accounts",
+   "from": "route:POST /leads/:id/adhesion/email",
+   "to": "perm:LEAD_READ",
+   "kind": "requires"
+  },
+  {
+   "from": "route:POST /leads/:id/adhesion/email",
+   "to": "uc:SendAdhesionEmailUseCase",
+   "kind": "executes"
+  },
+  {
+   "from": "route:GET /integrations/email",
+   "to": "uc:SendAdhesionEmailUseCase",
+   "kind": "reads"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:IMailSender",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:IUserRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:ILeadRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:IOrganizationRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:IAdministratorRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:ILeadAdhesionRepository",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:IStorageProvider",
+   "kind": "depends"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "domain:resolveLeadScope",
+   "kind": "uses"
+  },
+  {
+   "from": "uc:SendAdhesionEmailUseCase",
+   "to": "port:IActivityLogRepository",
    "kind": "writes"
+  },
+  {
+   "from": "adapter:ResendMailSender",
+   "to": "port:IMailSender",
+   "kind": "implements"
+  },
+  {
+   "from": "lib:main.ts",
+   "to": "adapter:ResendMailSender",
+   "kind": "registers"
+  },
+  {
+   "from": "lib:app.ts",
+   "to": "uc:SendAdhesionEmailUseCase",
+   "kind": "registers"
   },
   {
    "from": "web:KanbanPage",
