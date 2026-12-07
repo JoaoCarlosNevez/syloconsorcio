@@ -39,17 +39,18 @@ export async function copyLeadAdhesion(
 
   const documents = await leadAdhesionRepository.listDocuments(source.id)
   for (const document of documents) {
-    const fileName = document.storagePath.split('/').pop() ?? `${document.kind}`
+    const fileName = document.storagePath.split('/').pop() ?? document.id
     const storagePath = `${target.organizationId}/${target.id}/${fileName}`
     await storage.copyFile({
       bucket: PRIVATE_STORAGE_BUCKETS.leadDocuments,
       from: document.storagePath,
       to: storagePath,
     })
-    await leadAdhesionRepository.replaceDocument({
+    await leadAdhesionRepository.createDocument({
       leadId: target.id,
       organizationId: target.organizationId,
       kind: document.kind,
+      name: document.name,
       fileName: document.fileName,
       storagePath,
       contentType: document.contentType,

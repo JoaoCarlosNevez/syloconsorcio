@@ -19,9 +19,11 @@ import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activi
 import type { ICommissionRepository } from '../ports/commission.repository'
 import {
   ADHESION_DOCUMENT_KINDS,
+  ADHESION_DOCUMENT_NAME_MAX,
   type AdhesionDocumentKind,
   type AdhesionQuotaFields,
   type ILeadAdhesionRepository,
+  LEGACY_DOCUMENT_LABELS,
   type LeadAdhesionDocumentRecord,
   type LeadAdhesionFields,
   type LeadAdhesionRecord,
@@ -208,9 +210,10 @@ export class SaveLeadAdhesionUseCase
 
 // ── Documentos da ficha ─────────────────────────────────────────────────────
 //
-// Print do e-mail, comprovante de residência e carta a punho. Ficam no bucket
-// PRIVADO: a leitura é sempre por link assinado de poucos minutos, gerado só
-// pra quem enxerga o lead. Um arquivo vigente por tipo.
+// Anexos livres: quantos o usuário quiser, cada um com um nome (ex: "RG",
+// "Comprovante de residência", "Contrato social"). Ficam no bucket PRIVADO:
+// a leitura é sempre por link assinado de poucos minutos, gerado só pra quem
+// enxerga o lead.
 
 /** Tamanho máximo de um documento. */
 export const ADHESION_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
@@ -229,7 +232,10 @@ export const ADHESION_DOCUMENT_TYPES: Readonly<Record<string, string>> = {
 export const ADHESION_DOCUMENT_LINK_SECONDS = 10 * 60
 
 export interface UploadAdhesionDocumentInput extends LeadAccessInput {
-  kind: string
+  /** Nome do anexo. Vazio = o nome do arquivo, sem a extensão. */
+  name?: string
+  /** Só o app antigo manda (um tipo do checklist antigo, que vira o nome). */
+  kind?: string
   fileName: string
   contentType: string
   data: Buffer
@@ -248,9 +254,14 @@ export class UploadAdhesionDocumentUseCase
 
   /** null quando o lead não existe ou está fora do escopo. */
   async execute(input: UploadAdhesionDocumentInput): Promise<LeadAdhesionDocumentRecord | null> {
-    if (!(ADHESION_DOCUMENT_KINDS as readonly string[]).includes(input.kind)) {
-      throw new ValidationError([{ field: 'kind', message: 'Tipo de documento inválido.' }])
-    }
+    const kind: AdhesionDocumentKind = (ADHESION_DOCUMENT_KINDS as readonly string[]).includes(
+      input.kind ?? '',
+    )
+      ? (input.kind as AdhesionDocumentKind)
+      : 'other'
+    const name = documentName(
+      input.name?.trim() || LEGACY_DOCUMENT_LABELS[kind] || input.fileName.replace(/\.[^.]*$/, ''),
+    )
     const extension = ADHESION_DOCUMENT_TYPES[input.contentType]
     if (!extension) {
       throw new ValidationError([
@@ -269,8 +280,9 @@ export class UploadAdhesionDocumentUseCase
     const lead = await this.leadRepository.findById(input.leadId, scope)
     if (!lead) return null
 
-    const kind = input.kind as AdhesionDocumentKind
-    const storagePath = `${lead.organizationId}/${lead.id}/${kind}-${Date.now()}.${extension}`
+    const storagePath = `${lead.organizationId}/${lead.id}/doc-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 8)}.${extension}`
     await this.storage.uploadPrivateFile({
       bucket: PRIVATE_STORAGE_BUCKETS.leadDocuments,
       path: storagePath,
@@ -278,12 +290,13 @@ export class UploadAdhesionDocumentUseCase
       contentType: input.contentType,
     })
 
-    let saved: Awaited<ReturnType<ILeadAdhesionRepository['replaceDocument']>>
+    let saved: LeadAdhesionDocumentRecord
     try {
-      saved = await this.leadAdhesionRepository.replaceDocument({
+      saved = await this.leadAdhesionRepository.createDocument({
         leadId: lead.id,
         organizationId: lead.organizationId,
         kind,
+        name,
         fileName: input.fileName.slice(0, 200) || `${kind}.${extension}`,
         storagePath,
         contentType: input.contentType,
@@ -299,13 +312,6 @@ export class UploadAdhesionDocumentUseCase
       throw error
     }
 
-    if (saved.previous) {
-      await this.storage.deleteFiles({
-        bucket: PRIVATE_STORAGE_BUCKETS.leadDocuments,
-        paths: [saved.previous.storagePath],
-      })
-    }
-
     await this.activityLog.record({
       organizationId: lead.organizationId,
       actorUserId: input.userId,
@@ -313,10 +319,65 @@ export class UploadAdhesionDocumentUseCase
       entityType: 'lead',
       entityId: lead.id,
       entityLabel: lead.name,
-      metadata: { kind },
+      metadata: { kind, name },
     })
 
-    return saved.document
+    return saved
+  }
+}
+
+/** Nome do anexo: espaços normalizados, até ADHESION_DOCUMENT_NAME_MAX. */
+function documentName(raw: string): string {
+  const name = raw.replace(/\s+/g, ' ').trim().slice(0, ADHESION_DOCUMENT_NAME_MAX).trim()
+  if (!name) {
+    throw new ValidationError([{ field: 'name', message: 'Dê um nome ao anexo.' }])
+  }
+  return name
+}
+
+export interface RenameAdhesionDocumentInput extends LeadAccessInput {
+  documentId: string
+  name: string
+}
+
+export class RenameAdhesionDocumentUseCase
+  implements UseCase<RenameAdhesionDocumentInput, LeadAdhesionDocumentRecord | null>
+{
+  constructor(
+    private readonly leadRepository: ILeadRepository,
+    private readonly organizationRepository: IOrganizationRepository,
+    private readonly leadAdhesionRepository: ILeadAdhesionRepository,
+    private readonly activityLog: IActivityLogRepository = NO_OP_ACTIVITY_LOG,
+  ) {}
+
+  /** null quando o lead (ou o anexo dele) não existe ou está fora do escopo. */
+  async execute(input: RenameAdhesionDocumentInput): Promise<LeadAdhesionDocumentRecord | null> {
+    const name = documentName(input.name)
+    const scope = await resolveLeadScope(
+      input.membership,
+      input.userId,
+      this.organizationRepository,
+    )
+    const lead = await this.leadRepository.findById(input.leadId, scope)
+    if (!lead) return null
+
+    const renamed = await this.leadAdhesionRepository.renameDocument(
+      lead.id,
+      input.documentId,
+      name,
+    )
+    if (!renamed) return null
+
+    await this.activityLog.record({
+      organizationId: lead.organizationId,
+      actorUserId: input.userId,
+      action: 'lead.document_renamed',
+      entityType: 'lead',
+      entityId: lead.id,
+      entityLabel: lead.name,
+      metadata: { kind: renamed.kind, name },
+    })
+    return renamed
   }
 }
 
@@ -398,7 +459,7 @@ export class DeleteAdhesionDocumentUseCase
       entityType: 'lead',
       entityId: lead.id,
       entityLabel: lead.name,
-      metadata: { kind: removed.kind },
+      metadata: { kind: removed.kind, name: removed.name },
     })
     return true
   }

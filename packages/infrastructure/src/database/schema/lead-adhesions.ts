@@ -68,9 +68,12 @@ export const leadAdhesions = pgTable('lead_adhesions', {
 
 export type DbLeadAdhesion = typeof leadAdhesions.$inferSelect
 
-// Documentos anexados à ficha de adesão — um arquivo vigente por tipo
-// (enviar outro substitui). O arquivo fica no bucket PRIVADO lead-documents
-// (ver PRIVATE_STORAGE_BUCKETS); aqui só os metadados e o caminho.
+// Anexos da ficha de adesão — livres: quantos o usuário quiser, cada um com
+// o nome que ele der. O arquivo fica no bucket PRIVADO lead-documents (ver
+// PRIVATE_STORAGE_BUCKETS); aqui só os metadados e o caminho.
+//
+// kind: os anexos novos são 'other'; os do checklist antigo (um por tipo)
+// guardam o tipo e não têm name — aparecem com o rótulo do tipo.
 export const leadAdhesionDocuments = pgTable(
   'lead_adhesion_documents',
   {
@@ -81,8 +84,10 @@ export const leadAdhesionDocuments = pgTable(
     organizationId: uuid('organization_id')
       .notNull()
       .references(() => organizations.id, { onDelete: 'cascade' }),
-    // identity_document | email_print | proof_of_address | handwritten_letter
+    // other | identity_document | email_print | proof_of_address | handwritten_letter
     kind: text('kind').notNull(),
+    /** Nome dado pelo usuário; null nos anexos do checklist antigo. */
+    name: text('name'),
     fileName: text('file_name').notNull(),
     storagePath: text('storage_path').notNull(),
     contentType: text('content_type').notNull(),
@@ -92,10 +97,7 @@ export const leadAdhesionDocuments = pgTable(
     }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [
-    uniqueIndex('lead_adhesion_documents_lead_kind_idx').on(table.leadId, table.kind),
-    index('lead_adhesion_documents_lead_idx').on(table.leadId),
-  ],
+  (table) => [index('lead_adhesion_documents_lead_idx').on(table.leadId)],
 )
 
 export type DbLeadAdhesionDocument = typeof leadAdhesionDocuments.$inferSelect

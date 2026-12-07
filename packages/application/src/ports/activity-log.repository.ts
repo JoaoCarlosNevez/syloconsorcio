@@ -28,6 +28,7 @@ export type ActivityAction =
   | 'lead.adhesion_emailed'
   | 'lead.document_uploaded'
   | 'lead.document_deleted'
+  | 'lead.document_renamed'
   | 'lead.checklist_checked'
   | 'lead.checklist_unchecked'
   | 'lead.installment_paid'

@@ -269,6 +269,7 @@ describe('UpdateLeadUseCase', () => {
             leadId: SAMPLE_LEAD.id,
             organizationId: ORG_ID,
             kind: 'identity_document',
+            name: 'CNH',
             fileName: 'cnh.jpg',
             storagePath: `${ORG_ID}/${SAMPLE_LEAD.id}/identity_document-1.jpg`,
             contentType: 'image/jpeg',
@@ -277,7 +278,7 @@ describe('UpdateLeadUseCase', () => {
             createdAt: new Date(),
           },
         ]),
-        replaceDocument: vi.fn().mockResolvedValue({ document: {}, previous: null }),
+        createDocument: vi.fn().mockResolvedValue({}),
         deleteDocument: vi.fn(),
       } as unknown as ILeadAdhesionRepository
       const storage = {
@@ -401,8 +402,8 @@ describe('UpdateLeadUseCase', () => {
         from: `${ORG_ID}/${SAMPLE_LEAD.id}/identity_document-1.jpg`,
         to: `${ORG_ID}/lead-copy/identity_document-1.jpg`,
       })
-      expect(leadAdhesionRepository.replaceDocument).toHaveBeenCalledWith(
-        expect.objectContaining({ leadId: 'lead-copy', kind: 'identity_document' }),
+      expect(leadAdhesionRepository.createDocument).toHaveBeenCalledWith(
+        expect.objectContaining({ leadId: 'lead-copy', kind: 'identity_document', name: 'CNH' }),
       )
     })
 

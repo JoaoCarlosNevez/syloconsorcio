@@ -459,9 +459,10 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
         throw new Error('Database not configured — cannot save lead adhesions.')
       },
       listDocuments: async () => [],
-      replaceDocument: async () => {
+      createDocument: async () => {
         throw new Error('Database not configured — cannot save documents.')
       },
+      renameDocument: async () => null,
       deleteDocument: async () => null,
     },
   }

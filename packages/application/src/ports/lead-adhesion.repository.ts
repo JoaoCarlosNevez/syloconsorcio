@@ -53,20 +53,37 @@ export interface LeadAdhesionRecord extends LeadAdhesionFields {
   updatedAt: Date
 }
 
-/** Documentos da ficha — um arquivo vigente por tipo. */
+/** Anexos da ficha: livres, quantos quiser, cada um com o nome que o
+ * usuário der. Os tipos fixos abaixo são do checklist antigo (um arquivo por
+ * tipo); os anexos novos são 'other'. Os antigos sem nome aparecem com o
+ * rótulo do tipo. */
 export const ADHESION_DOCUMENT_KINDS = [
   'identity_document',
   'email_print',
   'proof_of_address',
   'handwritten_letter',
+  'other',
 ] as const
 export type AdhesionDocumentKind = (typeof ADHESION_DOCUMENT_KINDS)[number]
+
+/** Nome dos anexos do checklist antigo, que não tinham nome próprio. */
+export const LEGACY_DOCUMENT_LABELS: Readonly<Partial<Record<AdhesionDocumentKind, string>>> = {
+  identity_document: 'Documento de identificação com foto',
+  email_print: 'Print do e-mail',
+  proof_of_address: 'Comprovante de residência',
+  handwritten_letter: 'Carta a punho',
+}
+
+/** Tamanho máximo do nome de um anexo. */
+export const ADHESION_DOCUMENT_NAME_MAX = 120
 
 export interface LeadAdhesionDocumentRecord {
   id: string
   leadId: string
   organizationId: string
   kind: AdhesionDocumentKind
+  /** Nome dado pelo usuário (ex: "RG do cônjuge"). */
+  name: string
   fileName: string
   /** Caminho no bucket privado lead-documents. */
   storagePath: string
@@ -86,11 +103,17 @@ export interface ILeadAdhesionRepository {
 
   listDocuments(leadId: string): Promise<LeadAdhesionDocumentRecord[]>
 
-  /** Grava o documento do tipo, substituindo o anterior. Devolve o anterior
-   * (pra apagar o arquivo dele) ou null. */
-  replaceDocument(
+  /** Grava mais um anexo (não substitui os outros). */
+  createDocument(
     input: Omit<LeadAdhesionDocumentRecord, 'id' | 'createdAt'>,
-  ): Promise<{ document: LeadAdhesionDocumentRecord; previous: LeadAdhesionDocumentRecord | null }>
+  ): Promise<LeadAdhesionDocumentRecord>
+
+  /** Renomeia e devolve o anexo (null se não existir ou não for do lead). */
+  renameDocument(
+    leadId: string,
+    documentId: string,
+    name: string,
+  ): Promise<LeadAdhesionDocumentRecord | null>
 
   /** Apaga e devolve o documento (null se não existir ou não for do lead). */
   deleteDocument(leadId: string, documentId: string): Promise<LeadAdhesionDocumentRecord | null>

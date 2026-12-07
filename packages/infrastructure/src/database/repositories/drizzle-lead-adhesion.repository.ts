@@ -2,13 +2,14 @@
 //
 // ADR-02: Drizzle é o único ORM. Seleção explícita de colunas (AGENTS.md §10).
 
-import type {
-  AdhesionDocumentKind,
-  AdhesionQuotaFields,
-  ILeadAdhesionRepository,
-  LeadAdhesionDocumentRecord,
-  LeadAdhesionFields,
-  LeadAdhesionRecord,
+import {
+  type AdhesionDocumentKind,
+  type AdhesionQuotaFields,
+  type ILeadAdhesionRepository,
+  LEGACY_DOCUMENT_LABELS,
+  type LeadAdhesionDocumentRecord,
+  type LeadAdhesionFields,
+  type LeadAdhesionRecord,
 } from '@sylocrm/application'
 import { and, asc, eq } from 'drizzle-orm'
 import type { Database } from '../client'
@@ -24,6 +25,7 @@ const DOCUMENT_COLUMNS = {
   leadId: leadAdhesionDocuments.leadId,
   organizationId: leadAdhesionDocuments.organizationId,
   kind: leadAdhesionDocuments.kind,
+  name: leadAdhesionDocuments.name,
   fileName: leadAdhesionDocuments.fileName,
   storagePath: leadAdhesionDocuments.storagePath,
   contentType: leadAdhesionDocuments.contentType,
@@ -35,7 +37,9 @@ const DOCUMENT_COLUMNS = {
 function toDocument(
   row: Pick<DbLeadAdhesionDocument, keyof typeof DOCUMENT_COLUMNS>,
 ): LeadAdhesionDocumentRecord {
-  return { ...row, kind: row.kind as AdhesionDocumentKind }
+  const kind = row.kind as AdhesionDocumentKind
+  // Anexo do checklist antigo: sem nome, aparece com o rótulo do tipo.
+  return { ...row, kind, name: row.name ?? LEGACY_DOCUMENT_LABELS[kind] ?? row.fileName }
 }
 
 const ADHESION_COLUMNS = {
@@ -143,28 +147,31 @@ export class DrizzleLeadAdhesionRepository implements ILeadAdhesionRepository {
     return rows.map(toDocument)
   }
 
-  async replaceDocument(input: Omit<LeadAdhesionDocumentRecord, 'id' | 'createdAt'>): Promise<{
-    document: LeadAdhesionDocumentRecord
-    previous: LeadAdhesionDocumentRecord | null
-  }> {
-    return this.db.transaction(async (tx) => {
-      const previousRows = await tx
-        .delete(leadAdhesionDocuments)
-        .where(
-          and(
-            eq(leadAdhesionDocuments.leadId, input.leadId),
-            eq(leadAdhesionDocuments.kind, input.kind),
-          ),
-        )
-        .returning(DOCUMENT_COLUMNS)
-      const rows = await tx.insert(leadAdhesionDocuments).values(input).returning(DOCUMENT_COLUMNS)
-      const row = rows[0]
-      if (!row) throw new Error('Failed to save adhesion document: no row returned')
-      return {
-        document: toDocument(row),
-        previous: previousRows[0] ? toDocument(previousRows[0]) : null,
-      }
-    })
+  async createDocument(
+    input: Omit<LeadAdhesionDocumentRecord, 'id' | 'createdAt'>,
+  ): Promise<LeadAdhesionDocumentRecord> {
+    const rows = await this.db
+      .insert(leadAdhesionDocuments)
+      .values(input)
+      .returning(DOCUMENT_COLUMNS)
+    const row = rows[0]
+    if (!row) throw new Error('Failed to save adhesion document: no row returned')
+    return toDocument(row)
+  }
+
+  async renameDocument(
+    leadId: string,
+    documentId: string,
+    name: string,
+  ): Promise<LeadAdhesionDocumentRecord | null> {
+    const rows = await this.db
+      .update(leadAdhesionDocuments)
+      .set({ name })
+      .where(
+        and(eq(leadAdhesionDocuments.id, documentId), eq(leadAdhesionDocuments.leadId, leadId)),
+      )
+      .returning(DOCUMENT_COLUMNS)
+    return rows[0] ? toDocument(rows[0]) : null
   }
 
   async deleteDocument(

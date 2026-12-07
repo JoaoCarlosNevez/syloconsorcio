@@ -136,7 +136,12 @@ export {
   UpdateLeadQueueSettingsUseCase,
 } from './leads/lead-queue-settings.use-case'
 export type { LeadQueueOverview } from './leads/lead-queue-settings.use-case'
-export { ADHESION_DOCUMENT_KINDS, MAX_ADHESION_QUOTAS } from './ports/lead-adhesion.repository'
+export {
+  ADHESION_DOCUMENT_KINDS,
+  ADHESION_DOCUMENT_NAME_MAX,
+  LEGACY_DOCUMENT_LABELS,
+  MAX_ADHESION_QUOTAS,
+} from './ports/lead-adhesion.repository'
 export type {
   AdhesionDocumentKind,
   ILeadAdhesionRepository,
@@ -152,6 +157,7 @@ export {
   DeleteAdhesionDocumentUseCase,
   GetLeadAdhesionUseCase,
   ListAdhesionDocumentsUseCase,
+  RenameAdhesionDocumentUseCase,
   SaveLeadAdhesionUseCase,
   UploadAdhesionDocumentUseCase,
 } from './leads/lead-adhesion.use-cases'
@@ -161,6 +167,7 @@ export type {
   AdhesionQuotaView,
   GetLeadAdhesionOutput,
   LeadAdhesionView,
+  RenameAdhesionDocumentInput,
   SaveLeadAdhesionInput,
   UploadAdhesionDocumentInput,
 } from './leads/lead-adhesion.use-cases'

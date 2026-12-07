@@ -9,6 +9,7 @@ import type { IMailSender } from '../ports/mail.ports'
 import {
   MAIL_MAX_ATTACHMENTS_BYTES,
   SendAdhesionEmailUseCase,
+  attachmentFileName,
   senderDisplayName,
 } from './send-adhesion-email.use-case'
 
@@ -50,11 +51,14 @@ function setup(options: { documentBytes?: number } = {}) {
     { findChildOrganizationIds: vi.fn().mockResolvedValue([]) } as never,
     { list: vi.fn().mockResolvedValue([PORTO]) },
     {
-      listDocuments: vi
-        .fn()
-        .mockResolvedValue([
-          { fileName: 'rg.jpg', contentType: 'image/jpeg', storagePath: `${ORG}/lead-1/rg.jpg` },
-        ]),
+      listDocuments: vi.fn().mockResolvedValue([
+        {
+          name: 'RG / CPF',
+          fileName: 'IMG_0042.JPG',
+          contentType: 'image/jpeg',
+          storagePath: `${ORG}/lead-1/rg.jpg`,
+        },
+      ]),
     },
     {
       downloadPrivateFile: vi.fn().mockResolvedValue(Buffer.alloc(options.documentBytes ?? 10, 1)),
@@ -91,7 +95,9 @@ describe('SendAdhesionEmailUseCase', () => {
       replyTo: 'ana@outlook.com',
       subject: SEND.subject,
       text: SEND.body,
-      attachments: [expect.objectContaining({ filename: 'rg.jpg', contentType: 'image/jpeg' })],
+      attachments: [
+        expect.objectContaining({ filename: 'RG - CPF.jpg', contentType: 'image/jpeg' }),
+      ],
     })
     expect(activityLog.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'lead.adhesion_emailed', entityId: LEAD.id }),
@@ -128,5 +134,15 @@ describe('senderDisplayName', () => {
     expect(senderDisplayName('Ana Souza')).toBe('Ana Souza via SyloCRM')
     expect(senderDisplayName('Ana "<x>"\r\n')).toBe('Ana x via SyloCRM')
     expect(senderDisplayName(null)).toBe('SyloCRM')
+  })
+})
+
+describe('attachmentFileName', () => {
+  it('uses the attachment name with the file extension', () => {
+    expect(attachmentFileName('Comprovante de residência', 'conta-luz.PDF')).toBe(
+      'Comprovante de residência.pdf',
+    )
+    expect(attachmentFileName('RG: frente/verso', 'x.heic')).toBe('RG- frente-verso.heic')
+    expect(attachmentFileName('  ', 'semextensao')).toBe('Documento')
   })
 })

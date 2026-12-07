@@ -30,8 +30,11 @@
 //                              o lead já tem são salvos no lead (PATCH)
 // GET    /leads/:id/adhesion/documents — documentos da ficha com link de
 //                              leitura temporário (lead.read)
-// POST   /leads/:id/adhesion/documents — envia (multipart: kind + file) e
-//                              substitui o do mesmo tipo (lead.update)
+// POST   /leads/:id/adhesion/documents — anexa mais um arquivo (multipart:
+//                              name + file; name vazio = nome do arquivo)
+//                              (lead.update)
+// PATCH  /leads/:id/adhesion/documents/:documentId — renomeia ({ name })
+//                              (lead.update)
 // DELETE /leads/:id/adhesion/documents/:documentId — apaga (lead.update)
 // GET    /leads/:id/checklist — checklist do funil do lead (ADM/Pós-venda)
 // PUT    /leads/:id/checklist/:itemKey — marca/desmarca ({ checked }); pode
@@ -81,6 +84,7 @@ import {
   ListLeadProposalsUseCase,
   ListLeadsUseCase,
   MAX_ADHESION_QUOTAS,
+  RenameAdhesionDocumentUseCase,
   SaveLeadAdhesionUseCase,
   ShareLeadProposalUseCase,
   ToggleLeadChecklistItemUseCase,
@@ -361,6 +365,12 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     options.organizationRepository,
     options.leadAdhesionRepository,
     options.storageProvider,
+  )
+  const renameAdhesionDocument = new RenameAdhesionDocumentUseCase(
+    options.leadRepository,
+    options.organizationRepository,
+    options.leadAdhesionRepository,
+    options.activityLogRepository,
   )
   const deleteAdhesionDocument = new DeleteAdhesionDocumentUseCase(
     options.leadRepository,
@@ -810,12 +820,14 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
           .status(400)
           .send({ error: 'Nenhum arquivo enviado.', code: 'VALIDATION_ERROR', status: 400 })
       }
-      // O campo "kind" vem antes do arquivo no formulário.
-      const kindField = file.fields.kind
-      const kind =
-        kindField && !Array.isArray(kindField) && 'value' in kindField
-          ? String(kindField.value)
-          : ''
+      // Os campos de texto vêm antes do arquivo no formulário. "kind" só o
+      // app antigo manda (tipo do checklist antigo).
+      const textField = (key: string): string => {
+        const field = file.fields[key]
+        return field && !Array.isArray(field) && 'value' in field ? String(field.value) : ''
+      }
+      const name = textField('name')
+      const kind = textField('kind')
       const data = await file.toBuffer()
 
       const context = request.authContext as NonNullable<typeof request.authContext>
@@ -824,6 +836,7 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
           leadId: request.params.id,
           userId: context.userId,
           membership: context.currentMembership,
+          name,
           kind,
           fileName: file.filename,
           contentType: file.mimetype,
@@ -840,6 +853,52 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
         if (error instanceof ValidationError) {
           return reply.status(400).send({
             error: error.issues[0]?.message ?? 'Arquivo inválido.',
+            code: error.code,
+            status: 400,
+          })
+        }
+        throw error
+      }
+    },
+  )
+
+  // ── PATCH /leads/:id/adhesion/documents/:documentId ──────────────────────
+  fastify.patch<{ Params: { id: string; documentId: string } }>(
+    '/leads/:id/adhesion/documents/:documentId',
+    {
+      preHandler: [authMiddleware, tenantMiddleware, requirePermission(Permission.LEAD_UPDATE)],
+    },
+    async (request, reply) => {
+      const notFound = {
+        error: 'Documento não encontrado.',
+        code: 'DOCUMENT_NOT_FOUND',
+        status: 404,
+      }
+      if (!z.string().uuid().safeParse(request.params.documentId).success) {
+        return reply.status(404).send(notFound)
+      }
+      const body = z.object({ name: z.string() }).safeParse(request.body)
+      if (!body.success) {
+        return reply
+          .status(400)
+          .send({ error: 'Dê um nome ao anexo.', code: 'VALIDATION_ERROR', status: 400 })
+      }
+      const context = request.authContext as NonNullable<typeof request.authContext>
+      try {
+        const document = await renameAdhesionDocument.execute({
+          leadId: request.params.id,
+          userId: context.userId,
+          membership: context.currentMembership,
+          documentId: request.params.documentId,
+          name: body.data.name,
+        })
+        if (!document) return reply.status(404).send(notFound)
+        const { storagePath: _path, ...publicDocument } = document
+        return reply.send({ document: publicDocument })
+      } catch (error) {
+        if (error instanceof ValidationError) {
+          return reply.status(400).send({
+            error: error.issues[0]?.message ?? 'Nome inválido.',
             code: error.code,
             status: 400,
           })

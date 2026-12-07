@@ -16,6 +16,7 @@ import type { IStorageProvider } from '../ports/storage.provider'
 import {
   DeleteAdhesionDocumentUseCase,
   GetLeadAdhesionUseCase,
+  RenameAdhesionDocumentUseCase,
   SaveLeadAdhesionUseCase,
   UploadAdhesionDocumentUseCase,
 } from './lead-adhesion.use-cases'
@@ -82,10 +83,8 @@ function setup(lead: LeadRecord | null = LEAD) {
       updatedAt: new Date(),
     })),
     listDocuments: vi.fn().mockResolvedValue([]),
-    replaceDocument: vi.fn(async (input) => ({
-      document: { ...input, id: 'doc-new', createdAt: new Date() },
-      previous: null,
-    })),
+    createDocument: vi.fn(async (input) => ({ ...input, id: 'doc-new', createdAt: new Date() })),
+    renameDocument: vi.fn().mockResolvedValue(null),
     deleteDocument: vi.fn().mockResolvedValue(null),
   }
   const storage: IStorageProvider = {
@@ -112,6 +111,12 @@ function setup(lead: LeadRecord | null = LEAD) {
       organizationRepository,
       leadAdhesionRepository,
       storage,
+      activityLog,
+    ),
+    rename: new RenameAdhesionDocumentUseCase(
+      leadRepository,
+      organizationRepository,
+      leadAdhesionRepository,
       activityLog,
     ),
     remove: new DeleteAdhesionDocumentUseCase(
@@ -193,55 +198,58 @@ describe('lead adhesion', () => {
 
 describe('adhesion documents', () => {
   const file = {
-    kind: 'email_print',
-    fileName: 'print.png',
+    name: 'RG do cônjuge',
+    fileName: 'IMG_0042.png',
     contentType: 'image/png',
     data: Buffer.from('png'),
   }
 
-  it('stores the file in the private bucket inside the lead folder', async () => {
+  it('stores the file in the private bucket inside the lead folder, with its name', async () => {
     const { upload, storage, activityLog } = setup()
 
     const document = await upload.execute({ ...access, ...file })
 
-    expect(document?.kind).toBe('email_print')
+    expect(document).toMatchObject({ kind: 'other', name: 'RG do cônjuge' })
     const [call] = vi.mocked(storage.uploadPrivateFile).mock.calls
     expect(call?.[0].bucket).toBe('lead-documents')
-    expect(call?.[0].path).toMatch(/^org-01\/lead-01\/email_print-\d+\.png$/)
+    expect(call?.[0].path).toMatch(/^org-01\/lead-01\/doc-\d+-[a-z0-9]+\.png$/)
     expect(activityLog.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'lead.document_uploaded',
-        metadata: { kind: 'email_print' },
+        metadata: { kind: 'other', name: 'RG do cônjuge' },
       }),
     )
   })
 
-  it('removes the previous file of the same kind', async () => {
+  it('adds files without replacing the others', async () => {
     const { upload, storage, leadAdhesionRepository } = setup()
-    vi.mocked(leadAdhesionRepository.replaceDocument).mockImplementationOnce(async (input) => ({
-      document: { ...input, id: 'doc-new', createdAt: new Date() },
-      previous: {
-        ...input,
-        id: 'doc-old',
-        storagePath: 'org-01/lead-01/old.png',
-        createdAt: new Date(),
-      },
-    }))
 
     await upload.execute({ ...access, ...file })
+    await upload.execute({ ...access, ...file, name: 'Comprovante de residência' })
 
-    expect(storage.deleteFiles).toHaveBeenCalledWith({
-      bucket: 'lead-documents',
-      paths: ['org-01/lead-01/old.png'],
+    expect(leadAdhesionRepository.createDocument).toHaveBeenCalledTimes(2)
+    expect(storage.deleteFiles).not.toHaveBeenCalled()
+  })
+
+  it('names the file after the file name when no name is given', async () => {
+    const { upload } = setup()
+
+    expect(await upload.execute({ ...access, ...file, name: '  ' })).toMatchObject({
+      name: 'IMG_0042',
     })
   })
 
-  it('rejects unknown kinds, unsupported types and oversized files', async () => {
+  it('an old app sending a checklist kind gets that kind label as the name', async () => {
+    const { upload } = setup()
+
+    expect(
+      await upload.execute({ ...access, ...file, name: undefined, kind: 'proof_of_address' }),
+    ).toMatchObject({ kind: 'proof_of_address', name: 'Comprovante de residência' })
+  })
+
+  it('rejects unsupported types and oversized files', async () => {
     const { upload, storage } = setup()
 
-    await expect(upload.execute({ ...access, ...file, kind: 'rg' })).rejects.toBeInstanceOf(
-      ValidationError,
-    )
     await expect(
       upload.execute({ ...access, ...file, contentType: 'text/html' }),
     ).rejects.toBeInstanceOf(ValidationError)
@@ -260,10 +268,50 @@ describe('adhesion documents', () => {
 
   it('deletes the uploaded file when saving the record fails', async () => {
     const { upload, storage, leadAdhesionRepository } = setup()
-    vi.mocked(leadAdhesionRepository.replaceDocument).mockRejectedValueOnce(new Error('db down'))
+    vi.mocked(leadAdhesionRepository.createDocument).mockRejectedValueOnce(new Error('db down'))
 
     await expect(upload.execute({ ...access, ...file })).rejects.toThrow('db down')
     expect(storage.deleteFiles).toHaveBeenCalledTimes(1)
+  })
+
+  it('renames a file of the lead and logs it', async () => {
+    const { rename, leadAdhesionRepository, activityLog } = setup()
+    vi.mocked(leadAdhesionRepository.renameDocument).mockImplementationOnce(
+      async (leadId, id, name) => ({
+        id,
+        leadId,
+        organizationId: 'org-01',
+        kind: 'other',
+        name,
+        fileName: 'a.pdf',
+        storagePath: 'org-01/lead-01/a.pdf',
+        contentType: 'application/pdf',
+        sizeBytes: 1,
+        uploadedByUserId: null,
+        createdAt: new Date(),
+      }),
+    )
+
+    expect(
+      await rename.execute({ ...access, documentId: 'doc-1', name: '  Contrato   social ' }),
+    ).toMatchObject({ name: 'Contrato social' })
+    expect(leadAdhesionRepository.renameDocument).toHaveBeenCalledWith(
+      'lead-01',
+      'doc-1',
+      'Contrato social',
+    )
+    expect(activityLog.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'lead.document_renamed' }),
+    )
+  })
+
+  it('rejects an empty name and returns null for a file that is not from the lead', async () => {
+    const { rename } = setup()
+
+    await expect(
+      rename.execute({ ...access, documentId: 'doc-1', name: '   ' }),
+    ).rejects.toBeInstanceOf(ValidationError)
+    expect(await rename.execute({ ...access, documentId: 'doc-x', name: 'RG' })).toBeNull()
   })
 
   it('returns false when deleting a document that is not from the lead', async () => {

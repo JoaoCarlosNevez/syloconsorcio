@@ -153,8 +153,20 @@ export class SendAdhesionEmailUseCase {
           },
         ])
       }
-      attachments.push({ filename: document.fileName, contentType: document.contentType, data })
+      attachments.push({
+        filename: attachmentFileName(document.name, document.fileName),
+        contentType: document.contentType,
+        data,
+      })
     }
     return attachments
   }
+}
+
+/** "RG do cônjuge" + "IMG_0042.jpg" → "RG do cônjuge.jpg": a administradora
+ * vê o nome que o vendedor deu, não o da câmera. */
+export function attachmentFileName(name: string, fileName: string): string {
+  const extension = /\.([A-Za-z0-9]{1,5})$/.exec(fileName)?.[1]
+  const base = name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Documento'
+  return extension ? `${base}.${extension.toLowerCase()}` : base
 }

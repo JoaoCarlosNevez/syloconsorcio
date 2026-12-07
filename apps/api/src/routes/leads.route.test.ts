@@ -1585,7 +1585,8 @@ describe('/leads/:id/adhesion/documents', () => {
     id: '6f1c2c1e-6c1b-4a51-9a51-0c1b6a5e7d01',
     leadId: 'a0000000-0000-4000-8000-000000000001',
     organizationId: 'org-01',
-    kind: 'proof_of_address',
+    kind: 'other',
+    name: 'Comprovante de residência',
     fileName: 'conta-luz.pdf',
     storagePath: 'org-01/a0000000-0000-4000-8000-000000000001/proof_of_address-1.pdf',
     contentType: 'application/pdf',
@@ -1618,13 +1619,13 @@ describe('/leads/:id/adhesion/documents', () => {
     return { app, storage }
   }
 
-  function multipart(kind: string, contentType: string) {
+  function multipart(name: string, contentType: string) {
     const boundary = '----sylotest'
     const body = [
       `--${boundary}`,
-      'Content-Disposition: form-data; name="kind"',
+      'Content-Disposition: form-data; name="name"',
       '',
-      kind,
+      name,
       `--${boundary}`,
       'Content-Disposition: form-data; name="file"; filename="conta-luz.pdf"',
       `Content-Type: ${contentType}`,
@@ -1654,17 +1655,20 @@ describe('/leads/:id/adhesion/documents', () => {
     expect(document.storagePath).toBeUndefined()
   })
 
-  it('uploads a document to the private bucket', async () => {
-    const replaceDocument = vi.fn().mockResolvedValue({ document: DOCUMENT, previous: null })
-    const { app, storage } = buildDocsApp({ replaceDocument })
+  it('uploads a named document to the private bucket', async () => {
+    const createDocument = vi.fn().mockResolvedValue(DOCUMENT)
+    const { app, storage } = buildDocsApp({ createDocument })
 
     const response = await app.inject({
       method: 'POST',
       url: '/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents',
-      ...multipart('proof_of_address', 'application/pdf'),
+      ...multipart('Comprovante de residência', 'application/pdf'),
     })
 
     expect(response.statusCode).toBe(201)
+    expect(createDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'other', name: 'Comprovante de residência' }),
+    )
     expect(storage.uploadPrivateFile).toHaveBeenCalledWith(
       expect.objectContaining({ bucket: 'lead-documents', contentType: 'application/pdf' }),
     )
@@ -1672,16 +1676,51 @@ describe('/leads/:id/adhesion/documents', () => {
   })
 
   it('returns 400 for a file type that is not accepted', async () => {
-    const { app, storage } = buildDocsApp({ replaceDocument: vi.fn() })
+    const { app, storage } = buildDocsApp({ createDocument: vi.fn() })
 
     const response = await app.inject({
       method: 'POST',
       url: '/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents',
-      ...multipart('proof_of_address', 'text/html'),
+      ...multipart('RG', 'text/html'),
     })
 
     expect(response.statusCode).toBe(400)
     expect(storage.uploadPrivateFile).not.toHaveBeenCalled()
+  })
+
+  it('renames a document', async () => {
+    const renameDocument = vi.fn().mockResolvedValue({ ...DOCUMENT, name: 'Conta de luz' })
+    const { app } = buildDocsApp({ renameDocument })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents/${DOCUMENT.id}`,
+      headers: AUTH_HEADERS,
+      payload: { name: 'Conta de luz' },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().document).toMatchObject({ name: 'Conta de luz' })
+    expect(response.json().document.storagePath).toBeUndefined()
+    expect(renameDocument).toHaveBeenCalledWith(
+      'a0000000-0000-4000-8000-000000000001',
+      DOCUMENT.id,
+      'Conta de luz',
+    )
+  })
+
+  it('returns 400 for an empty name', async () => {
+    const { app } = buildDocsApp({ renameDocument: vi.fn() })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/leads/a0000000-0000-4000-8000-000000000001/adhesion/documents/${DOCUMENT.id}`,
+      headers: AUTH_HEADERS,
+      payload: { name: '  ' },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json().error).toBe('Dê um nome ao anexo.')
   })
 
   it('deletes a document and its file', async () => {
