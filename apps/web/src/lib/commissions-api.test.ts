@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canManageCommissions,
   canManageNetworkCommissions,
+  commissionStatusLabel,
   currentMonth,
   formatPayDate,
   showsCommissionsTab,
@@ -53,5 +54,13 @@ describe('who has the commissions tab', () => {
       canManageNetworkCommissions({ ...rep, role: 'ADMIN', permissions: ['commission.manage'] }),
     ).toBe(false)
     expect(canManageNetworkCommissions(null)).toBe(false)
+  })
+})
+
+describe('commissionStatusLabel', () => {
+  it('calls the paid representação commission received', () => {
+    expect(commissionStatusLabel({ kind: 'REPRESENTATION', status: 'PAID' })).toBe('Recebida')
+    expect(commissionStatusLabel({ kind: 'SUPERVISOR', status: 'PAID' })).toBe('Paga')
+    expect(commissionStatusLabel({ kind: 'REPRESENTATION', status: 'ESTIMATED' })).toBe('Prevista')
   })
 })

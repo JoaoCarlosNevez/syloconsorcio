@@ -1,12 +1,15 @@
 // ComissoesPage — /app/comissoes.
 //
-// "Minhas comissões" pra quem vende (Vendedor, Dono e Supervisor — ver
-// showsCommissionsTab); o Dono e o Supervisor (`commission.manage`) também
-// veem a equipe. O Master não vende: abre direto na visão Rede (as
-// Representações dele, GET /commissions/network). Nas visões Equipe e Rede dá
-// pra filtrar, confirmar o %, ajustar a data prevista e marcar como paga. Data e valor são PREVISÃO (normalmente a
-// sexta seguinte ao Ganho, valor = % × crédito da cota) — a tela deixa isso
-// claro em todo lugar.
+// Cada cota ganha gera até 3 comissões (níveis): do Vendedor, do Supervisor do
+// vendedor e da Representação (do Dono, a RECEBER da administradora).
+// "Minhas comissões": cada um vê a sua — o Vendedor as dele; o Supervisor as
+// de Supervisor (informa o próprio % até o Dono confirmar); o Dono as da
+// Representação (informa o %, confirma e marca como recebida). O Dono e o
+// Supervisor (`commission.manage`) também veem a equipe; o Master abre direto
+// na visão Rede (GET /commissions/network). Nas visões Equipe e Rede dá pra
+// filtrar, confirmar o %, ajustar a data prevista e marcar como paga. Data e
+// valor são PREVISÃO (normalmente a sexta seguinte ao Ganho, valor = % ×
+// crédito da cota) — a tela deixa isso claro em todo lugar.
 
 import { Badge, type BadgeVariant, Button, EmptyState, Skeleton, useToast } from '@sylocrm/ui'
 import { useState } from 'react'
@@ -18,20 +21,26 @@ import {
   useTeamCommissionsQuery,
   useUpdateCommission,
 } from '../../hooks/useCommissions'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import {
+  COMMISSION_KIND_LABELS,
   COMMISSION_STATUS_LABELS,
   type CommissionItem,
+  type CommissionKind,
   type CommissionList,
   type CommissionStatus,
   type UpdateCommissionPayload,
   canManageCommissions,
   canManageNetworkCommissions,
+  commissionStatusLabel,
   formatPayDate,
   showsCommissionsTab,
 } from '../../lib/commissions-api'
 import {
+  type CommissionViewer,
   commissionActions,
+  commissionRecipient,
   formatPercent,
   monthLabel,
   monthOptions,
@@ -51,6 +60,19 @@ const STATUS_BADGE: Record<CommissionStatus, BadgeVariant> = {
 }
 
 const STATUSES: CommissionStatus[] = ['ESTIMATED', 'CONFIRMED', 'PAID']
+
+/** O do Vendedor fica neutro (o nível mais comum). */
+const KIND_CLASS: Record<CommissionKind, string | undefined> = {
+  SELLER: undefined,
+  SUPERVISOR: styles.kindSupervisor,
+  REPRESENTATION: styles.kindRepresentation,
+}
+
+/** Edição aberta: tudo (% e data) ou só o % (o Supervisor, na dele). */
+interface Editing {
+  item: CommissionItem
+  percentOnly: boolean
+}
 
 function money(cents: number): string {
   return `R$ ${formatBRL(cents)}`
@@ -109,7 +131,16 @@ function CoinsIcon() {
 
 // ── Resumo ────────────────────────────────────────────────────────────────────
 
-function Summary({ data, month }: { data: CommissionList | undefined; month: string }) {
+function Summary({
+  data,
+  month,
+  receivable,
+}: {
+  data: CommissionList | undefined
+  month: string
+  /** O Dono em Minhas comissões: a da Representação é a receber. */
+  receivable: boolean
+}) {
   if (!data) {
     return (
       <div className={styles.summary}>
@@ -128,7 +159,7 @@ function Summary({ data, month }: { data: CommissionList | undefined; month: str
     <div className={styles.summary}>
       <div className={[styles.summaryCard, styles.summaryHighlight].join(' ')}>
         <span className={styles.summaryLabel}>
-          Previsão para {formatPayDate(totals.nextPayDate)}
+          {receivable ? 'A receber em' : 'Previsão para'} {formatPayDate(totals.nextPayDate)}
         </span>
         <strong className={styles.summaryValue}>{money(totals.nextPayDateCents)}</strong>
         <span className={styles.summaryHint}>Estimado, sujeito à confirmação</span>
@@ -141,10 +172,10 @@ function Summary({ data, month }: { data: CommissionList | undefined; month: str
       <div className={styles.summaryCard}>
         <span className={styles.summaryLabel}>Confirmadas</span>
         <strong className={styles.summaryValue}>{money(totals.confirmedCents)}</strong>
-        <span className={styles.summaryHint}>A pagar</span>
+        <span className={styles.summaryHint}>{receivable ? 'A receber' : 'A pagar'}</span>
       </div>
       <div className={styles.summaryCard}>
-        <span className={styles.summaryLabel}>Pagas</span>
+        <span className={styles.summaryLabel}>{receivable ? 'Recebidas' : 'Pagas'}</span>
         <strong className={styles.summaryValue}>{money(totals.paidCents)}</strong>
         <span className={styles.summaryHint}>
           {month ? `Em ${monthLabel(month)}` : 'Nos últimos 60 dias'}
@@ -161,29 +192,32 @@ type TableItem = CommissionItem & { organizationName?: string }
 
 interface TableProps {
   items: TableItem[]
-  showSeller: boolean
+  /** Coluna "Quem recebe" (visões Equipe e Rede). */
+  showRecipient: boolean
   /** Coluna Representação (visão Rede). */
   showOrganization: boolean
   /** Abre o lead no Comercial — não na Rede (o lead é de outra organização). */
   canOpenLead: boolean
-  canManage: boolean
+  viewer: CommissionViewer
   pendingId: string | null
   onOpenLead: (leadId: string) => void
   onUpdate: (item: CommissionItem, payload: UpdateCommissionPayload) => void
-  onEdit: (item: CommissionItem) => void
+  onEdit: (editing: Editing) => void
 }
 
 function CommissionTable({
   items,
-  showSeller,
+  showRecipient,
   showOrganization,
   canOpenLead,
-  canManage,
+  viewer,
   pendingId,
   onOpenLead,
   onUpdate,
   onEdit,
 }: TableProps) {
+  const rows = items.map((item) => ({ item, actions: commissionActions(item, viewer) }))
+  const hasActions = rows.some(({ actions }) => Object.values(actions).some(Boolean))
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -191,19 +225,19 @@ function CommissionTable({
           <tr>
             <th>Cliente / cota</th>
             {showOrganization && <th>Representação</th>}
-            {showSeller && <th>Vendedor</th>}
+            {showRecipient && <th>Quem recebe</th>}
             <th className={styles.numeric}>Crédito</th>
             <th className={styles.numeric}>%</th>
             <th className={styles.numeric}>Comissão estimada</th>
             <th>Pagamento previsto</th>
             <th>Status</th>
-            {canManage && <th className={styles.actionsHead}>Ações</th>}
+            {hasActions && <th className={styles.actionsHead}>Ações</th>}
           </tr>
         </thead>
         <tbody>
-          {items.map((item) => {
-            const actions = commissionActions(item, canManage)
+          {rows.map(({ item, actions }) => {
             const busy = pendingId === item.id
+            const representation = item.kind === 'REPRESENTATION'
             return (
               <tr key={item.id}>
                 <td>
@@ -219,23 +253,37 @@ function CommissionTable({
                     <span className={styles.leadName}>{item.leadName}</span>
                   )}
                   <span className={styles.quota}>{quotaDescription(item)}</span>
+                  <span className={styles.kindLine}>
+                    <span
+                      className={[styles.kind, KIND_CLASS[item.kind]].filter(Boolean).join(' ')}
+                    >
+                      {COMMISSION_KIND_LABELS[item.kind]}
+                    </span>
+                    {item.kind !== 'SELLER' && (
+                      <span className={styles.saleOf}>venda de {item.sellerName}</span>
+                    )}
+                  </span>
                 </td>
                 {showOrganization && <td>{item.organizationName ?? '—'}</td>}
-                {showSeller && <td>{item.sellerName}</td>}
+                {showRecipient && <td>{commissionRecipient(item) ?? 'Representação'}</td>}
                 <td className={styles.numeric}>{money(item.creditCents)}</td>
                 <td className={styles.numeric}>
                   {item.percent === null ? '—' : formatPercent(item.percent)}
                 </td>
                 <td className={styles.numeric}>
                   {item.amountCents === null ? (
-                    <span className={styles.missing}>Falta o %</span>
+                    <span className={styles.missing}>
+                      {actions.editPercent ? 'Falta o seu %' : 'Falta o %'}
+                    </span>
                   ) : (
                     money(item.amountCents)
                   )}
                 </td>
                 <td>
                   {item.status === 'PAID' && item.paidAt ? (
-                    <span className={styles.payDate}>Paga em {shortDate(item.paidAt)}</span>
+                    <span className={styles.payDate}>
+                      {representation ? 'Recebida' : 'Paga'} em {shortDate(item.paidAt)}
+                    </span>
                   ) : (
                     <>
                       <span className={styles.payDate}>{formatPayDate(item.expectedPayDate)}</span>
@@ -244,11 +292,9 @@ function CommissionTable({
                   )}
                 </td>
                 <td>
-                  <Badge variant={STATUS_BADGE[item.status]}>
-                    {COMMISSION_STATUS_LABELS[item.status]}
-                  </Badge>
+                  <Badge variant={STATUS_BADGE[item.status]}>{commissionStatusLabel(item)}</Badge>
                 </td>
-                {canManage && (
+                {hasActions && (
                   <td className={styles.actions}>
                     {actions.confirm && (
                       <Button
@@ -267,7 +313,7 @@ function CommissionTable({
                         disabled={busy}
                         onClick={() => onUpdate(item, { status: 'PAID' })}
                       >
-                        Marcar paga
+                        {representation ? 'Marcar recebida' : 'Marcar paga'}
                       </Button>
                     )}
                     {actions.undoPay && (
@@ -277,7 +323,7 @@ function CommissionTable({
                         disabled={busy}
                         onClick={() => onUpdate(item, { status: 'CONFIRMED' })}
                       >
-                        Desfazer pagamento
+                        {representation ? 'Desfazer recebimento' : 'Desfazer pagamento'}
                       </Button>
                     )}
                     {actions.edit && (
@@ -285,9 +331,19 @@ function CommissionTable({
                         size="sm"
                         variant="ghost"
                         disabled={busy}
-                        onClick={() => onEdit(item)}
+                        onClick={() => onEdit({ item, percentOnly: false })}
                       >
                         Editar
+                      </Button>
+                    )}
+                    {actions.editPercent && (
+                      <Button
+                        size="sm"
+                        variant={item.percent === null ? 'primary' : 'ghost'}
+                        disabled={busy}
+                        onClick={() => onEdit({ item, percentOnly: true })}
+                      >
+                        {item.percent === null ? 'Informar %' : 'Editar %'}
                       </Button>
                     )}
                   </td>
@@ -319,6 +375,7 @@ export function ComissoesPage() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const { membership } = useActiveOrganization()
+  const { data: currentUser } = useCurrentUser()
   const organizationId = membership?.organizationId ?? null
   const canManage = canManageCommissions(membership)
   const isNetwork = canManageNetworkCommissions(membership)
@@ -330,7 +387,7 @@ export function ComissoesPage() {
   const [sellerUserId, setSellerUserId] = useState('')
   const [representationId, setRepresentationId] = useState('')
   const [status, setStatus] = useState<CommissionStatus | ''>('')
-  const [editing, setEditing] = useState<CommissionItem | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
 
   // O Master só tem a visão Rede. Dono e Supervisor alternam Minhas/Equipe.
@@ -352,6 +409,15 @@ export function ComissoesPage() {
     isNetwork && allowed,
   )
   const update = useUpdateCommission(organizationId)
+  const isOwner = membership?.role === 'ADMIN'
+  const isSupervisor = membership?.role === 'MANAGER'
+  // Em Minhas comissões o Dono vê as da Representação: a receber.
+  const ownerMine = isOwner && !manageView && !isNetwork
+  const viewer: CommissionViewer = {
+    canManage: manageView,
+    isOwner,
+    userId: currentUser?.id ?? null,
+  }
 
   const active = isNetwork ? network : teamView ? team : mine
   const items: TableItem[] = active.data ? sortCommissions<TableItem>(active.data.items) : []
@@ -367,11 +433,16 @@ export function ComissoesPage() {
       { id: item.id, payload },
       {
         onSuccess: () => {
+          const representation = item.kind === 'REPRESENTATION'
           const title =
             payload.status === 'PAID'
-              ? 'Comissão marcada como paga.'
+              ? representation
+                ? 'Comissão marcada como recebida.'
+                : 'Comissão marcada como paga.'
               : payload.status === 'CONFIRMED' && item.status === 'PAID'
-                ? 'Pagamento desfeito.'
+                ? representation
+                  ? 'Recebimento desfeito.'
+                  : 'Pagamento desfeito.'
                 : payload.status === 'CONFIRMED'
                   ? 'Comissão confirmada.'
                   : 'Comissão atualizada.'
@@ -405,7 +476,9 @@ export function ComissoesPage() {
                   : 'Minhas comissões'}
             </h1>
             <p className={styles.subtitle}>
-              Previsão de pagamento por cota vendida — valores estimados, sujeitos à confirmação.
+              {ownerMine
+                ? 'Previsão por cota vendida, a receber da administradora — valores estimados, sujeitos à confirmação.'
+                : 'Previsão de pagamento por cota vendida — valores estimados, sujeitos à confirmação.'}
             </p>
           </div>
           {canManage && !isNetwork && (
@@ -497,7 +570,7 @@ export function ComissoesPage() {
           </div>
         ) : (
           <>
-            <Summary data={active.data} month={month} />
+            <Summary data={active.data} month={month} receivable={ownerMine} />
 
             {missingCount > 0 && (
               <div className={styles.warning}>
@@ -507,8 +580,12 @@ export function ComissoesPage() {
                     ? '1 cota está sem % de comissão'
                     : `${missingCount} cotas estão sem % de comissão`}
                   {manageView
-                    ? ' — preencha em Editar ou peça ao vendedor para informar na ficha de adesão.'
-                    : ' — preencha o campo Comissão (%) na ficha de adesão do lead.'}
+                    ? ' — preencha em Editar ou peça a quem recebe para informar o %.'
+                    : ownerMine
+                      ? ' — informe o % da Representação em Editar.'
+                      : isSupervisor
+                        ? ' — informe o seu % em "Informar %" (nas de vendedor, na ficha de adesão do lead).'
+                        : ' — preencha o campo Comissão (%) na ficha de adesão do lead.'}
                 </span>
               </div>
             )}
@@ -524,10 +601,10 @@ export function ComissoesPage() {
             ) : (
               <CommissionTable
                 items={items}
-                showSeller={manageView}
+                showRecipient={manageView}
                 showOrganization={isNetwork}
                 canOpenLead={!isNetwork}
-                canManage={manageView}
+                viewer={viewer}
                 pendingId={pendingId}
                 onOpenLead={(leadId) =>
                   navigate('/app/comercial', { state: { openLeadId: leadId } })
@@ -539,20 +616,28 @@ export function ComissoesPage() {
 
             <p className={styles.footnote}>
               <InfoIcon />
-              As datas e os valores são uma previsão: a comissão costuma ser paga na sexta-feira
-              seguinte ao Ganho, pelo valor cheio (% × crédito da cota), depois da confirmação do
-              Dono ou do Supervisor.
+              <span>
+                As datas e os valores são uma previsão: a comissão costuma ser paga na sexta-feira
+                seguinte ao Ganho, pelo valor cheio (% × crédito da cota). A do vendedor é
+                confirmada pelo Dono ou pelo Supervisor; a do Supervisor, só pelo Dono.
+                {ownerMine &&
+                  ' A da Representação é a receber da administradora: você informa o %, confirma e marca como recebida.'}
+                {isSupervisor &&
+                  !manageView &&
+                  ' Na sua comissão de Supervisor você informa o %; depois que o Dono confirmar, só ele altera.'}
+              </span>
             </p>
           </>
         )}
       </div>
 
       <CommissionEditModal
-        item={editing}
-        saving={editing !== null && pendingId === editing.id}
+        item={editing?.item ?? null}
+        percentOnly={editing?.percentOnly ?? false}
+        saving={editing !== null && pendingId === editing.item.id}
         onClose={() => setEditing(null)}
         onSave={(payload) => {
-          if (editing) runUpdate(editing, payload, () => setEditing(null))
+          if (editing) runUpdate(editing.item, payload, () => setEditing(null))
         }}
       />
     </AppLayout>

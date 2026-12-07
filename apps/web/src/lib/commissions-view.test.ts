@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CommissionItem } from './commissions-api'
 import {
   commissionActions,
+  commissionRecipient,
   formatPercent,
   monthLabel,
   monthOptions,
@@ -12,6 +13,9 @@ import {
 function item(overrides: Partial<CommissionItem> = {}): CommissionItem {
   return {
     id: 'c1',
+    kind: 'SELLER',
+    beneficiaryUserId: 'u1',
+    beneficiaryName: 'Ana',
     leadId: 'l1',
     leadName: 'Maria',
     quotaPosition: 0,
@@ -30,31 +34,81 @@ function item(overrides: Partial<CommissionItem> = {}): CommissionItem {
   }
 }
 
+const SELLER_VIEW = { canManage: false, isOwner: false, userId: 'u1' }
+const MANAGER = { canManage: true, isOwner: false, userId: 'u9' }
+const OWNER_MINE = { canManage: false, isOwner: true, userId: 'u0' }
+
 describe('commissionActions', () => {
-  it('gives nothing to who cannot manage', () => {
-    expect(Object.values(commissionActions(item(), false)).some(Boolean)).toBe(false)
+  it('gives nothing to the seller', () => {
+    expect(Object.values(commissionActions(item(), SELLER_VIEW)).some(Boolean)).toBe(false)
   })
 
   it('confirms only with a percent and pays only with a value', () => {
-    expect(commissionActions(item(), true)).toEqual({
+    expect(commissionActions(item(), MANAGER)).toEqual({
       confirm: true,
       pay: true,
       undoPay: false,
       edit: true,
+      editPercent: false,
     })
-    const missing = commissionActions(item({ percent: null, amountCents: null }), true)
+    const missing = commissionActions(item({ percent: null, amountCents: null }), MANAGER)
     expect(missing.confirm).toBe(false)
     expect(missing.pay).toBe(false)
     expect(missing.edit).toBe(true)
   })
 
   it('lets a paid commission go back, but not be edited', () => {
-    expect(commissionActions(item({ status: 'PAID' }), true)).toEqual({
+    expect(commissionActions(item({ status: 'PAID' }), MANAGER)).toEqual({
       confirm: false,
       pay: false,
       undoPay: true,
       edit: false,
+      editPercent: false,
     })
+  })
+
+  it('lets the owner run the representação commission from his own list', () => {
+    const representation = item({
+      kind: 'REPRESENTATION',
+      beneficiaryUserId: null,
+      beneficiaryName: null,
+    })
+    expect(commissionActions(representation, OWNER_MINE)).toMatchObject({
+      confirm: true,
+      pay: true,
+      edit: true,
+    })
+    expect(commissionActions(representation, SELLER_VIEW).edit).toBe(false)
+  })
+
+  it('lets the supervisor only set his own percent until it is confirmed', () => {
+    const supervisor = item({
+      kind: 'SUPERVISOR',
+      beneficiaryUserId: 'u5',
+      beneficiaryName: 'Bruno',
+      percent: null,
+      amountCents: null,
+    })
+    const self = { canManage: false, isOwner: false, userId: 'u5' }
+    expect(commissionActions(supervisor, self)).toEqual({
+      confirm: false,
+      pay: false,
+      undoPay: false,
+      edit: false,
+      editPercent: true,
+    })
+    expect(commissionActions({ ...supervisor, status: 'CONFIRMED' }, self).editPercent).toBe(false)
+    expect(commissionActions(supervisor, { ...self, userId: 'u6' }).editPercent).toBe(false)
+  })
+})
+
+describe('commissionRecipient', () => {
+  it('names who receives each level', () => {
+    expect(commissionRecipient(item())).toBe('Ana')
+    expect(commissionRecipient(item({ kind: 'SUPERVISOR', beneficiaryName: 'Bruno' }))).toBe(
+      'Bruno',
+    )
+    expect(commissionRecipient(item({ kind: 'REPRESENTATION', beneficiaryName: null }))).toBeNull()
   })
 })
 

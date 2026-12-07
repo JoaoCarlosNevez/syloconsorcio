@@ -12,8 +12,19 @@ import { mobileProfile } from './mobile-profile'
 
 export type CommissionStatus = 'ESTIMATED' | 'CONFIRMED' | 'PAID'
 
+/** Nível da comissão de uma cota ganha:
+ * - SELLER: do vendedor (o % mora na ficha de adesão);
+ * - SUPERVISOR: do Supervisor do vendedor (ele informa o %, o Dono confirma e paga);
+ * - REPRESENTATION: da Representação, do Dono — dinheiro A RECEBER da
+ *   administradora (PAID = "Recebida"). */
+export type CommissionKind = 'SELLER' | 'SUPERVISOR' | 'REPRESENTATION'
+
 export interface CommissionItem {
   id: string
+  kind: CommissionKind
+  /** Quem recebe; null na REPRESENTATION. */
+  beneficiaryUserId: string | null
+  beneficiaryName: string | null
   /** Lead do Comercial que foi ganho. */
   leadId: string
   leadName: string
@@ -21,6 +32,7 @@ export interface CommissionItem {
   quotaPosition: number
   /** Ex: "Porto · Grupo 1234"; null quando a ficha não tem esses dados. */
   quotaLabel: string | null
+  /** O vendedor DA VENDA (em todos os níveis). */
   sellerUserId: string
   sellerName: string
   creditCents: number
@@ -113,6 +125,18 @@ export const COMMISSION_STATUS_LABELS: Record<CommissionStatus, string> = {
   ESTIMATED: 'Prevista',
   CONFIRMED: 'Confirmada',
   PAID: 'Paga',
+}
+
+export const COMMISSION_KIND_LABELS: Record<CommissionKind, string> = {
+  SELLER: 'Vendedor',
+  SUPERVISOR: 'Supervisor',
+  REPRESENTATION: 'Representação',
+}
+
+/** Rótulo do status: na REPRESENTATION o PAID é "Recebida" (é a receber). */
+export function commissionStatusLabel(item: Pick<CommissionItem, 'kind' | 'status'>): string {
+  if (item.kind === 'REPRESENTATION' && item.status === 'PAID') return 'Recebida'
+  return COMMISSION_STATUS_LABELS[item.status]
 }
 
 type ProfileFields = Pick<MembershipSummary, 'organizationType' | 'role' | 'permissions'>

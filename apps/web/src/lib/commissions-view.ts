@@ -5,25 +5,72 @@ import type { CommissionItem, CommissionStatus } from './commissions-api'
 export interface CommissionActions {
   /** Confirmar o % (só quando já tem %). */
   confirm: boolean
-  /** Marcar como paga (precisa ter valor). */
+  /** Marcar como paga — ou recebida, na Representação (precisa ter valor). */
   pay: boolean
-  /** Voltar uma paga para confirmada. */
+  /** Voltar uma paga (recebida) para confirmada. */
   undoPay: boolean
   /** Editar % e data prevista. */
   edit: boolean
+  /** Informar só o % — o Supervisor, na comissão dele, até o Dono confirmar. */
+  editPercent: boolean
 }
 
-const NONE: CommissionActions = { confirm: false, pay: false, undoPay: false, edit: false }
+const NONE: CommissionActions = {
+  confirm: false,
+  pay: false,
+  undoPay: false,
+  edit: false,
+  editPercent: false,
+}
 
-/** O que o Dono e o Supervisor podem fazer na comissão. Vendedor só vê. */
-export function commissionActions(item: CommissionItem, canManage: boolean): CommissionActions {
-  if (!canManage) return NONE
+/** Quem está olhando a comissão. */
+export interface CommissionViewer {
+  /** Visão da equipe (o Dono ou o Supervisor) ou da rede (o Master). */
+  canManage: boolean
+  /** O Dono: cuida da comissão da Representação. */
+  isOwner: boolean
+  userId: string | null
+}
+
+function fullActions(item: CommissionItem): CommissionActions {
   return {
     confirm: item.status === 'ESTIMATED' && item.percent !== null,
     pay: item.status !== 'PAID' && item.amountCents !== null,
     undoPay: item.status === 'PAID',
     edit: item.status !== 'PAID',
+    editPercent: false,
   }
+}
+
+/** O que dá pra fazer na comissão:
+ * - na visão da equipe ou da rede: tudo;
+ * - o Dono, na da Representação: tudo (marca como recebida);
+ * - o Supervisor, na comissão dele: só informar o %, enquanto não confirmada
+ *   (o Dono confirma, remarca e paga);
+ * - o Vendedor só vê. */
+export function commissionActions(
+  item: CommissionItem,
+  viewer: CommissionViewer,
+): CommissionActions {
+  if (viewer.canManage) return fullActions(item)
+  if (item.kind === 'REPRESENTATION' && viewer.isOwner) return fullActions(item)
+  if (
+    item.kind === 'SUPERVISOR' &&
+    viewer.userId !== null &&
+    item.beneficiaryUserId === viewer.userId &&
+    item.status === 'ESTIMATED'
+  ) {
+    return { ...NONE, editPercent: true }
+  }
+  return NONE
+}
+
+/** Quem recebe: o Supervisor ou o vendedor; na Representação, null. */
+export function commissionRecipient(
+  item: Pick<CommissionItem, 'kind' | 'beneficiaryName' | 'sellerName'>,
+): string | null {
+  if (item.kind === 'REPRESENTATION') return null
+  return item.beneficiaryName ?? item.sellerName
 }
 
 /** "Porto · Grupo 1234", ou "Cota 2" quando a ficha não tem esses dados. */
