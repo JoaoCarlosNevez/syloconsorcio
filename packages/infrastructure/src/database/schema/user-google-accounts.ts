@@ -1,5 +1,9 @@
 // Schema: user_google_accounts
 //
+// DESATIVADA (2026-12): o envio da ficha passou a sair pelo próprio CRM
+// (Resend). A tabela continua no banco (vazia) e o schema fica aqui só pra
+// o drizzle-kit não gerar um DROP; nenhum código lê ou grava nela.
+//
 // Conta Google que o usuário conectou pra mandar e-mail pelo Gmail dele
 // (ficha de adesão pra administradora). Uma por usuário — vale em todas as
 // organizações dele. Só o escopo gmail.send: o CRM não lê a caixa de entrada.

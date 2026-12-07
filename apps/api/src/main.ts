@@ -6,7 +6,6 @@
 // It creates the concrete adapters and injects them into the app factory.
 
 import 'dotenv/config'
-import { createHmac } from 'node:crypto'
 import {
   DispatchPushNotificationsUseCase,
   GeneratePostSalePaymentTasksUseCase,
@@ -23,7 +22,6 @@ import {
   DrizzleCommissionRepository,
   DrizzleEngagementRepository,
   DrizzleFunnelRepository,
-  DrizzleGoogleAccountRepository,
   DrizzleLeadAdhesionRepository,
   DrizzleLeadChecklistRepository,
   DrizzleLeadProposalRepository,
@@ -39,11 +37,9 @@ import {
   DrizzleStreakRepository,
   DrizzleTaskRepository,
   DrizzleUserRepository,
-  GoogleGmailGateway,
-  HmacOAuthStateSigner,
+  ResendMailSender,
   SupabaseAuthAdapter,
   SupabaseStorageAdapter,
-  TokenCipher,
   WebPushSender,
   createDatabase,
   pingDatabase,
@@ -115,30 +111,10 @@ const pushSender =
 const pushActionTokens =
   pushSender && env.VAPID_PRIVATE_KEY ? new HmacPushActionTokens(env.VAPID_PRIVATE_KEY) : null
 
-// Envio pelo Gmail do usuário — só com as credenciais do Google e a chave que
-// criptografa o token no banco.
-const gmail =
-  database &&
-  env.GOOGLE_CLIENT_ID &&
-  env.GOOGLE_CLIENT_SECRET &&
-  env.GOOGLE_REDIRECT_URI &&
-  env.TOKEN_ENCRYPTION_KEY
-    ? {
-        accounts: new DrizzleGoogleAccountRepository(
-          database,
-          new TokenCipher(env.TOKEN_ENCRYPTION_KEY),
-        ),
-        gateway: new GoogleGmailGateway({
-          clientId: env.GOOGLE_CLIENT_ID,
-          clientSecret: env.GOOGLE_CLIENT_SECRET,
-          redirectUri: env.GOOGLE_REDIRECT_URI,
-        }),
-        // Segredo do state derivado da chave (não reaproveita a chave crua).
-        stateSigner: new HmacOAuthStateSigner(
-          createHmac('sha256', env.TOKEN_ENCRYPTION_KEY).update('oauth-state').digest('base64'),
-        ),
-      }
-    : null
+// Envio da ficha de adesão pelo próprio CRM — só com a chave do Resend.
+const mailSender = env.RESEND_API_KEY
+  ? new ResendMailSender({ apiKey: env.RESEND_API_KEY, fromAddress: env.MAIL_FROM_ADDRESS })
+  : null
 
 const storageProvider =
   env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY
@@ -177,7 +153,7 @@ const app = buildApp({
   pushActionTokens,
   // 3s: o healthcheck do Swarm desiste em 5s.
   checkDatabase: database ? () => pingDatabase(database, 3000) : undefined,
-  gmail,
+  mailSender,
 })
 
 // Fila de Leads: passa adiante os leads que ninguém aceitou no prazo. O

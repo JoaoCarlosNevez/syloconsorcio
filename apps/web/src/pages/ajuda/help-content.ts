@@ -682,24 +682,33 @@ export const HELP_MANUAL: readonly HelpSection[] = [
       {
         id: 'enviar-ficha',
         title: 'Enviar a ficha para a administradora',
-        keywords: ['gmail', 'e-mail', 'enviar ficha', 'copiar ficha', 'portal'],
+        keywords: [
+          'e-mail',
+          'enviar ficha',
+          'copiar ficha',
+          'portal',
+          'anexos',
+          'gmail',
+          'outlook',
+        ],
         blocks: [
           {
             kind: 'steps',
-            title: 'Pelo seu Gmail (recomendado):',
             steps: [
-              { text: 'Conecte o seu Gmail uma vez em **Configurações → E-mail (Gmail)**.' },
               {
-                text: 'Na aba **Adesão**, clique em **Enviar pelo Gmail** e confirme em **Enviar**.',
+                text: 'Na aba **Adesão**, clique em **Enviar pra administradora** e confirme em **Enviar**.',
               },
               {
-                text: 'O e-mail sai do seu Gmail, com todos os documentos anexados, e fica nos seus **Enviados**.',
+                text: 'O SyloCRM envia a ficha com todos os documentos anexados, com o seu nome no remetente.',
+              },
+              {
+                text: 'Você recebe uma **cópia** no seu e-mail, e a **resposta** da administradora chega direto pra você — funciona com Gmail, Outlook ou qualquer outro.',
               },
             ],
           },
           {
             kind: 'paragraph',
-            text: 'Sem o Gmail conectado, o botão vira **Enviar pra administradora**: ele abre o seu programa de e-mail com a ficha escrita — aí você anexa os documentos à mão.',
+            text: 'O envio fica registrado no histórico do lead. Se os documentos passarem de uns 28 MB, o SyloCRM avisa: aí envie pelo seu e-mail e anexe à mão.',
           },
           {
             kind: 'tip',
@@ -1764,28 +1773,6 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'paragraph',
             text: 'O e-mail não pode ser trocado por você — fale com o gestor da sua equipe.',
-          },
-        ],
-      },
-      {
-        id: 'gmail',
-        title: 'Conectar o Gmail',
-        audience: LEADS,
-        keywords: ['gmail', 'google', 'e-mail', 'conectar'],
-        blocks: [
-          {
-            kind: 'steps',
-            steps: [
-              { text: 'Vá em **Configurações → E-mail (Gmail)**.' },
-              {
-                text: 'Clique em **Conectar Gmail** e autorize o SyloCRM a enviar e-mails em seu nome.',
-              },
-              { text: 'Pronto: aparece **Conectado** com o seu e-mail. **Desconectar** desfaz.' },
-            ],
-          },
-          {
-            kind: 'paragraph',
-            text: 'Com o Gmail conectado, a ficha de adesão sai do seu e-mail, com os documentos anexados.',
           },
         ],
       },

@@ -9,8 +9,8 @@
 import { Modal, Skeleton, useToast } from '@sylocrm/ui'
 import { useEffect, useState } from 'react'
 import type { CardData } from '../../data/kanban-mock'
+import { useAdhesionEmailStatus, useSendAdhesionEmail } from '../../hooks/useAdhesionEmail'
 import { useAdministratorsQuery } from '../../hooks/useAdministrators'
-import { useGoogleMailStatus, useSendAdhesionEmail } from '../../hooks/useGoogleMail'
 import {
   useAdhesionDocumentsQuery,
   useLeadAdhesionQuery,
@@ -46,7 +46,6 @@ import {
 } from '../../lib/adhesion-checklist'
 import { adhesionEmailContent, buildAdhesionEmail } from '../../lib/adhesion-email'
 import { type Administrator, findAdministrator } from '../../lib/administrators-api'
-import { ApiError } from '../../lib/api-client'
 import { canManageCommissions } from '../../lib/commissions-api'
 import {
   formatBRL,
@@ -181,7 +180,7 @@ export function AdhesionTab({
   const [activeQuota, setActiveQuota] = useState(0)
   const administratorsQuery = useAdministratorsQuery(organizationId)
   const administrators = administratorsQuery.data?.items ?? []
-  const gmailStatus = useGoogleMailStatus()
+  const emailStatus = useAdhesionEmailStatus()
   const sendEmail = useSendAdhesionEmail(organizationId, card.id)
   const [confirmingSend, setConfirmingSend] = useState<Administrator | null>(null)
 
@@ -347,15 +346,15 @@ export function AdhesionTab({
   function handleSendEmail() {
     const target = resolveAdministrator()
     if (!target) return
-    // Gmail conectado: confirma e envia pelo servidor, com os documentos.
-    if (gmailStatus.data?.connected) {
+    // Envio pelo CRM ligado: confirma e envia pelo servidor, com os documentos.
+    if (emailStatus.data?.available) {
       setConfirmingSend(target)
       return
     }
     void openMailto(target)
   }
 
-  /** Sem Gmail conectado: abre o programa de e-mail do usuário. */
+  /** Sem envio pelo CRM: abre o programa de e-mail do usuário. */
   async function openMailto(target: Administrator) {
     if (!form) return
     const text = adhesionText(form, { organizationName, sellerName })
@@ -386,8 +385,8 @@ export function AdhesionTab({
     })
   }
 
-  /** Gmail conectado: o servidor manda pela conta do usuário, com os anexos. */
-  function sendThroughGmail(target: Administrator) {
+  /** O servidor manda pelo CRM, com os anexos; a resposta vem pro usuário. */
+  function sendThroughCrm(target: Administrator) {
     if (!form) return
     const content = adhesionEmailContent({
       clientName: card.name,
@@ -402,21 +401,11 @@ export function AdhesionTab({
           toast({
             type: 'success',
             title: `Ficha enviada pra ${result.administratorName}`,
-            description: `Pelo seu Gmail (${result.from}), com ${result.attachments} documento(s). Está na sua pasta Enviados.`,
+            description: `Com ${result.attachments} documento(s). Uma cópia foi pro seu e-mail (${result.replyTo}) e a resposta da administradora chega lá.`,
           })
         },
         onError: (error) => {
           setConfirmingSend(null)
-          if (error instanceof ApiError && error.code === 'GMAIL_NOT_CONNECTED') {
-            toast({
-              type: 'warning',
-              title: 'Sua conexão com o Gmail expirou',
-              description:
-                'Conecte de novo em Configurações → E-mail (Gmail). Abrindo seu e-mail pra enviar agora.',
-            })
-            void openMailto(target)
-            return
-          }
           toast({
             type: 'error',
             title: 'A ficha não foi enviada',
@@ -796,14 +785,9 @@ export function AdhesionTab({
           className={styles.copyBtn}
           onClick={handleSendEmail}
           disabled={sendEmail.isPending}
-          title={
-            gmailStatus.data?.available && !gmailStatus.data.connected
-              ? 'Conecte seu Gmail em Configurações → E-mail (Gmail) pra enviar com os documentos anexados'
-              : undefined
-          }
         >
           <MailIcon />
-          {gmailStatus.data?.connected ? 'Enviar pelo Gmail' : 'Enviar pra administradora'}
+          Enviar pra administradora
         </button>
         <button
           type="button"
@@ -819,7 +803,7 @@ export function AdhesionTab({
         <Modal
           open
           onClose={() => setConfirmingSend(null)}
-          title="Enviar a ficha pelo Gmail?"
+          title="Enviar a ficha pra administradora?"
           size="sm"
           footer={
             <div className={styles.confirmActions}>
@@ -834,7 +818,7 @@ export function AdhesionTab({
               <button
                 type="button"
                 className={styles.saveBtn}
-                onClick={() => sendThroughGmail(confirmingSend)}
+                onClick={() => sendThroughCrm(confirmingSend)}
                 disabled={sendEmail.isPending}
               >
                 {sendEmail.isPending ? 'Enviando…' : 'Enviar'}
@@ -843,9 +827,9 @@ export function AdhesionTab({
           }
         >
           <p className={styles.confirmText}>
-            Vai pelo seu Gmail (<b>{gmailStatus.data?.email}</b>) pra <b>{confirmingSend.name}</b> (
-            {confirmingSend.emails.join(', ')}), com a ficha de {card.name} e{' '}
-            {documentsQuery.data?.documents.length ?? 0} documento(s) anexado(s).
+            Vai pelo SyloCRM pra <b>{confirmingSend.name}</b> ({confirmingSend.emails.join(', ')}),
+            com a ficha de {card.name} e {documentsQuery.data?.documents.length ?? 0} documento(s)
+            anexado(s). Você recebe uma cópia, e a resposta da administradora vai pro seu e-mail.
           </p>
         </Modal>
       )}

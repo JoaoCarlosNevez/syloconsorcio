@@ -15,7 +15,7 @@ export interface AdhesionEmail {
   bodyTruncated: boolean
 }
 
-/** Assunto e corpo do e-mail da ficha (Gmail pela API ou mailto:). */
+/** Assunto e corpo do e-mail da ficha (envio pelo CRM ou mailto:). */
 export function adhesionEmailContent(input: {
   clientName: string
   organizationName: string

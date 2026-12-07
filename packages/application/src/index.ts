@@ -488,23 +488,15 @@ export {
   normalizeAdministrator,
 } from './administrators/administrator.use-cases'
 
-// Envio pelo Gmail do usuário (login com Google)
+// Envio da ficha de adesão pelo próprio CRM (Resend)
+export type { IMailSender, MailAttachment, OutgoingMail } from './ports/mail.ports'
 export {
-  GmailNotConnectedError,
-  type GoogleAccountRecord,
-  type IGmailGateway,
-  type IGoogleAccountRepository,
-  type IOAuthStateSigner,
-  type MailAttachment,
-  type OAuthStateClaims,
-  type OutgoingMail,
-} from './ports/gmail.ports'
-export {
-  GMAIL_MAX_ATTACHMENTS_BYTES,
-  GmailUseCases,
+  MAIL_MAX_ATTACHMENTS_BYTES,
+  SendAdhesionEmailUseCase,
+  senderDisplayName,
   type SendAdhesionEmailInput,
   type SendAdhesionEmailResult,
-} from './google/gmail.use-cases'
+} from './leads/send-adhesion-email.use-case'
 
 export { COMMISSION_STATUSES } from './ports/commission.repository'
 export type {

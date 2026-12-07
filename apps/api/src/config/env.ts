@@ -49,15 +49,13 @@ const envSchema = z.object({
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default('mailto:contato@sylocrm.com.br'),
 
-  // Envio pelo Gmail do usuário (login com Google, escopo gmail.send). Sem as
-  // quatro, o recurso fica desligado e o front abre o e-mail do usuário.
-  // GOOGLE_REDIRECT_URI = https://<esta API>/integrations/google/callback,
-  // igual ao cadastrado no Google Cloud. TOKEN_ENCRYPTION_KEY: 32 bytes em
-  // base64 (`openssl rand -base64 32`) — criptografa o token do Google no banco.
-  GOOGLE_CLIENT_ID: unsetIfEmpty(z.string().optional()),
-  GOOGLE_CLIENT_SECRET: unsetIfEmpty(z.string().optional()),
-  GOOGLE_REDIRECT_URI: unsetIfEmpty(z.string().url().optional()),
-  TOKEN_ENCRYPTION_KEY: unsetIfEmpty(z.string().optional()),
+  // Envio da ficha de adesão pelo CRM (Resend). Sem a chave, o recurso fica
+  // desligado e o front abre o e-mail do usuário. MAIL_FROM_ADDRESS precisa
+  // ser de um domínio verificado no Resend.
+  RESEND_API_KEY: unsetIfEmpty(z.string().optional()),
+  MAIL_FROM_ADDRESS: unsetIfEmpty(z.string().email().optional()).transform(
+    (value) => value ?? 'fichas@sylocrm.com.br',
+  ),
 
   // Observability — optional, activates Sentry when present
   SENTRY_DSN: z.string().url().optional(),

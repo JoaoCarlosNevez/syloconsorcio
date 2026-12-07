@@ -151,7 +151,7 @@ export function describeActivity(
     case 'lead.adhesion_updated':
       return `atualizou a ficha de adesão do lead ${label}`
     case 'lead.adhesion_emailed':
-      return `enviou a ficha de adesão do lead ${label} pra ${str(m, 'administrator') ?? 'a administradora'} pelo Gmail${str(m, 'from') ? ` (${str(m, 'from')})` : ''}`
+      return `enviou a ficha de adesão do lead ${label} pra ${str(m, 'administrator') ?? 'a administradora'} por e-mail`
     case 'lead.installment_paid':
       return `confirmou o pagamento da parcela de ${str(entry.metadata, 'month') ?? 'mês'} do lead ${label}`
     case 'lead.installment_late':

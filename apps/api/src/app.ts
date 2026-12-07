@@ -19,17 +19,15 @@ import type {
   ICommissionRepository,
   IEngagementRepository,
   IFunnelRepository,
-  IGmailGateway,
-  IGoogleAccountRepository,
   ILeadAdhesionRepository,
   ILeadChecklistRepository,
   ILeadProposalRepository,
   ILeadQueueRepository,
   ILeadRepository,
+  IMailSender,
   IManagementDashboardRepository,
   IMembershipRepository,
   INotificationRepository,
-  IOAuthStateSigner,
   IOrganizationRepository,
   IPostSalePaymentRepository,
   IPushActionTokens,
@@ -44,14 +42,15 @@ import {
   ChatUseCases,
   CreateTaskUseCase,
   DEFAULT_LEAD_QUEUE_TIMEOUT_MINUTES,
-  GmailUseCases,
   NO_OP_ACTIVITY_LOG,
   NO_OP_NOTIFICATIONS,
+  SendAdhesionEmailUseCase,
 } from '@sylocrm/application'
 import Fastify from 'fastify'
 import { env } from './config/env'
 import { registerUuidParamGuard } from './lib/uuid-params'
 import { activityRoute } from './routes/activity.route'
+import { adhesionEmailRoute } from './routes/adhesion-email.route'
 import { administratorsRoute } from './routes/administrators.route'
 import { apiKeysRoute } from './routes/api-keys.route'
 import { authRoute } from './routes/auth.route'
@@ -59,7 +58,6 @@ import { chatRoute } from './routes/chat.route'
 import { commissionsRoute } from './routes/commissions.route'
 import { dashboardRoute } from './routes/dashboard.route'
 import { funnelsRoute } from './routes/funnels.route'
-import { googleMailRoute } from './routes/google-mail.route'
 import { healthRoute } from './routes/health.route'
 import { leadQueueRoute } from './routes/lead-queue.route'
 import { leadsRoute } from './routes/leads.route'
@@ -106,12 +104,8 @@ export interface BuildAppDeps {
   chatRepository: IChatRepository
   /** Administradoras de consórcio da organização. */
   administratorRepository: IAdministratorRepository
-  /** Envio pelo Gmail do usuário; null = Google não configurado. */
-  gmail: {
-    accounts: IGoogleAccountRepository
-    gateway: IGmailGateway
-    stateSigner: IOAuthStateSigner
-  } | null
+  /** Envio de e-mail pelo CRM (ficha de adesão); null = não configurado. */
+  mailSender: IMailSender | null
 }
 
 /** Sem banco: nenhuma conversa existe e nada é gravado. */
@@ -396,7 +390,7 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     vapidPublicKey: deps?.vapidPublicKey ?? null,
     pushActionTokens: deps?.pushActionTokens ?? null,
     chatRepository: deps?.chatRepository ?? NO_OP_CHAT_REPOSITORY,
-    gmail: deps?.gmail ?? null,
+    mailSender: deps?.mailSender ?? null,
     administratorRepository: deps?.administratorRepository ?? {
       list: async () => [],
       create: async () => {
@@ -586,17 +580,15 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     notificationRepository: resolvedDeps.notificationRepository,
   })
 
-  app.register(googleMailRoute, {
+  app.register(adhesionEmailRoute, {
     authProvider: resolvedDeps.authProvider,
     membershipRepository: resolvedDeps.membershipRepository,
     organizationRepository: resolvedDeps.organizationRepository,
     userRepository: resolvedDeps.userRepository,
-    allowedReturnOrigins: env.CORS_ORIGIN.split(','),
-    gmail: resolvedDeps.gmail
-      ? new GmailUseCases(
-          resolvedDeps.gmail.accounts,
-          resolvedDeps.gmail.gateway,
-          resolvedDeps.gmail.stateSigner,
+    sendAdhesionEmail: resolvedDeps.mailSender
+      ? new SendAdhesionEmailUseCase(
+          resolvedDeps.mailSender,
+          resolvedDeps.userRepository,
           resolvedDeps.leadRepository,
           resolvedDeps.organizationRepository,
           resolvedDeps.administratorRepository,
