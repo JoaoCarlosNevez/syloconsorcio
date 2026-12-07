@@ -4,7 +4,11 @@
 //           filtro por vendedor (o Supervisor só vê o time dele) e status
 //   rede    o Master: todas as Representações da rede, com filtro por
 //           Representação, vendedor e status
-// Dono, Supervisor e Master confirmam o %, ajustam a data e marcam como paga.
+// Níveis: em "minhas" o vendedor vê as de vendedor; o Supervisor, as de
+// Supervisor (informa só o próprio %, enquanto estimativa); o Dono, as da
+// Representação (a receber da administradora). O Dono e o Master confirmam,
+// ajustam a data e marcam como paga (recebida, na Representação); o Supervisor
+// faz isso nas de vendedor do time dele.
 // Os valores são previsão: o pagamento costuma sair na sexta seguinte ao Ganho.
 
 import { useCallback, useState } from 'react'
@@ -21,8 +25,10 @@ import {
   canManageNetworkCommissions,
 } from '../lib/commissions-api'
 import {
+  type CommissionAccess,
   type CommissionPeriod,
   type CommissionView,
+  commissionAccess,
   monthKey,
   periodMonth,
   resolveCommissionView,
@@ -109,14 +115,25 @@ export function useMobileCommissions() {
     : []
   const items: MobileCommissionItem[] = list.data?.items ?? []
 
+  const role = membership?.role ?? null
+  const access = useCallback(
+    (item: Pick<MobileCommissionItem, 'kind' | 'status'>): CommissionAccess =>
+      commissionAccess(item, { role, canManage, isMaster }),
+    [role, canManage, isMaster],
+  )
+
   const save = useCallback(
     (id: string, payload: UpdateCommissionPayload) => update.mutateAsync({ id, payload }),
     [update],
   )
 
   return {
-    /** Confirma, ajusta e marca como paga: Dono, Supervisor e Master. */
-    canManage: canManage || isMaster,
+    /** O que o usuário pode fazer em cada comissão (ver commissionAccess). */
+    access,
+    /** "Minhas" do Dono: a Representação, dinheiro a receber. */
+    isReceivable: view === 'minhas' && role === 'ADMIN',
+    /** "Minhas" do Supervisor: ele informa o próprio %, o Dono confirma. */
+    isSupervisorMine: view === 'minhas' && role === 'MANAGER',
     /** Dono e Supervisor trocam entre as próprias e a equipe. */
     canSwitchView: canManage && !isMaster,
     view,

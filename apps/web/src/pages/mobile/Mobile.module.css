@@ -1458,3 +1458,25 @@ select.input,
 .missingList li::marker {
   color: var(--color-error-text);
 }
+
+/* Nível da comissão (Vendedor, Supervisor, Representação) e de quem é. */
+.kindLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 3px;
+}
+
+.kindPeople {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Detalhe da comissão em bloco: corta com reticências antes do valor. */
+.commissionDetail {
+  display: block;
+}

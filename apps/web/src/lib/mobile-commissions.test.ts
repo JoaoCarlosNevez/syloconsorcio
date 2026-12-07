@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { CommissionItem } from './commissions-api'
 import {
+  commissionAccess,
   commissionAmount,
   commissionDetail,
+  commissionPeople,
   estimateCommissionCents,
   groupCommissions,
+  missingPercentNote,
   monthKey,
   monthName,
   nextStatusActions,
+  paidSectionTitle,
   periodMonth,
   previousMonthKey,
   quotaCreditCents,
@@ -17,6 +21,9 @@ import {
 function item(overrides: Partial<CommissionItem>): CommissionItem {
   return {
     id: 'c1',
+    kind: 'SELLER',
+    beneficiaryUserId: 'u1',
+    beneficiaryName: 'Ana',
     leadId: 'l1',
     leadName: 'Maria',
     quotaPosition: 0,
@@ -118,6 +125,74 @@ describe('texts', () => {
     expect(nextStatusActions('ESTIMATED').map((a) => a.status)).toEqual(['CONFIRMED'])
     expect(nextStatusActions('CONFIRMED').map((a) => a.status)).toEqual(['PAID', 'ESTIMATED'])
     expect(nextStatusActions('PAID').map((a) => a.status)).toEqual(['CONFIRMED'])
+  })
+
+  it('says received instead of paid on the Representação', () => {
+    expect(nextStatusActions('CONFIRMED', 'REPRESENTATION')[0]?.label).toBe('Marcar como recebida')
+    expect(nextStatusActions('PAID', 'REPRESENTATION')[0]?.label).toBe('Desfazer recebimento')
+    expect(paidSectionTitle([item({ kind: 'REPRESENTATION' })])).toBe('Recebidas')
+    expect(paidSectionTitle([item({}), item({ kind: 'REPRESENTATION' })])).toBe('Pagas e recebidas')
+    expect(paidSectionTitle([item({})])).toBe('Pagas')
+  })
+
+  it('asks the Supervisor for their own percent', () => {
+    expect(commissionAmount({ amountCents: null }, true)).toBe('Falta o seu %')
+  })
+
+  it('names who gets it and whose sale it was', () => {
+    const supervisor = item({ kind: 'SUPERVISOR', beneficiaryName: 'Carla', sellerName: 'Bia' })
+    expect(commissionPeople(supervisor, true)).toBe('Carla · venda de Bia')
+    expect(commissionPeople(supervisor, false)).toBe('venda de Bia')
+    expect(commissionPeople(item({ kind: 'REPRESENTATION', beneficiaryName: null }), true)).toBe(
+      'venda de Ana',
+    )
+    expect(commissionPeople(item({}), true)).toBe('Ana')
+    expect(commissionPeople(item({}), false)).toBeNull()
+  })
+})
+
+describe('commissionAccess', () => {
+  const owner = { role: 'ADMIN' as const, canManage: true, isMaster: false }
+  const supervisor = { role: 'MANAGER' as const, canManage: true, isMaster: false }
+  const seller = { role: 'SELLER' as const, canManage: false, isMaster: false }
+
+  it('lets the Dono do everything on every level', () => {
+    for (const kind of ['SELLER', 'SUPERVISOR', 'REPRESENTATION'] as const) {
+      expect(commissionAccess({ kind, status: 'CONFIRMED' }, owner)).toBe('full')
+    }
+  })
+
+  it('lets the Supervisor set only their own percent while it is an estimate', () => {
+    expect(commissionAccess({ kind: 'SUPERVISOR', status: 'ESTIMATED' }, supervisor)).toBe(
+      'percent',
+    )
+    expect(commissionAccess({ kind: 'SUPERVISOR', status: 'CONFIRMED' }, supervisor)).toBe('locked')
+    expect(commissionAccess({ kind: 'SELLER', status: 'ESTIMATED' }, supervisor)).toBe('full')
+  })
+
+  it('sends the seller to the adhesion form', () => {
+    expect(commissionAccess({ kind: 'SELLER', status: 'ESTIMATED' }, seller)).toBe('form')
+  })
+})
+
+describe('missingPercentNote', () => {
+  const supervisor = { role: 'MANAGER' as const, canManage: true, isMaster: false }
+  const access = (i: Parameters<typeof commissionAccess>[0]) => commissionAccess(i, supervisor)
+
+  it('says nothing when every commission has a percent', () => {
+    expect(missingPercentNote([item({})], access)).toBeNull()
+  })
+
+  it('points the Supervisor to their own percent', () => {
+    expect(missingPercentNote([item({ kind: 'SUPERVISOR', percent: null })], access)).toMatch(
+      /^Falta o seu % em 1 comissão/,
+    )
+  })
+
+  it('points the seller percent to the adhesion form', () => {
+    expect(missingPercentNote([item({ percent: null }), item({ percent: null })], access)).toBe(
+      '2 comissões sem o % — o do vendedor se preenche na ficha de adesão.',
+    )
   })
 })
 

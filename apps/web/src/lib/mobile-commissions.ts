@@ -1,7 +1,10 @@
 // Comissões no celular (/m/comissoes): o período escolhido nas fichas,
 // o agrupamento por sexta prevista e os textos de cada linha. Tudo aqui é
-// previsão — quem confirma é o Dono ou o Supervisor (ver lib/commissions-api.ts).
+// previsão. Cada cota ganha gera até três níveis (ver lib/commissions-api.ts):
+// a do vendedor (o Dono ou o Supervisor confirma), a do Supervisor (ele informa
+// o %, o Dono confirma) e a da Representação (do Dono, a receber).
 
+import type { MembershipSummary } from '../hooks/useOrganization'
 import type { CommissionItem, CommissionStatus, NetworkCommissionItem } from './commissions-api'
 import { formatMoney } from './mobile'
 
@@ -122,21 +125,73 @@ export function commissionDetail(item: CommissionItem | NetworkCommissionItem): 
   return parts.join(' · ')
 }
 
-/** Valor da comissão ("Falta o %" quando ainda não tem). */
-export function commissionAmount(item: Pick<CommissionItem, 'amountCents'>): string {
-  return item.amountCents === null ? 'Falta o %' : formatMoney(item.amountCents)
+/** Valor da comissão ("Falta o %" quando ainda não tem; "Falta o seu %"
+ * quando quem tem de informar é quem está vendo — o Supervisor). */
+export function commissionAmount(
+  item: Pick<CommissionItem, 'amountCents'>,
+  ownPercent = false,
+): string {
+  if (item.amountCents !== null) return formatMoney(item.amountCents)
+  return ownPercent ? 'Falta o seu %' : 'Falta o %'
 }
 
-/** Próximo passo do Dono ou do Supervisor pra cada status. */
+/** Quem recebe e de qual venda: o vendedor na dele; o Supervisor e a
+ * Representação dizem de quem foi a venda. */
+export function commissionPeople(
+  item: Pick<CommissionItem, 'kind' | 'sellerName' | 'beneficiaryName'>,
+  showBeneficiary: boolean,
+): string | null {
+  if (item.kind === 'SELLER') return showBeneficiary ? item.sellerName : null
+  const sale = `venda de ${item.sellerName}`
+  if (item.kind === 'SUPERVISOR' && showBeneficiary && item.beneficiaryName) {
+    return `${item.beneficiaryName} · ${sale}`
+  }
+  return sale
+}
+
+/** O que quem está vendo faz numa comissão:
+ *  full     o Dono e o Master: %, data, confirmar e pagar/receber
+ *           (o Supervisor também, nas de vendedor do time dele);
+ *  percent  o Supervisor na própria comissão de Supervisor, ainda estimativa:
+ *           só o %;
+ *  locked   a do Supervisor já confirmada: só o Dono muda;
+ *  form     o vendedor: o % fica na ficha de adesão. */
+export type CommissionAccess = 'full' | 'percent' | 'locked' | 'form'
+
+export function commissionAccess(
+  item: Pick<CommissionItem, 'kind' | 'status'>,
+  viewer: {
+    role: MembershipSummary['role'] | null
+    canManage: boolean
+    isMaster: boolean
+  },
+): CommissionAccess {
+  if (viewer.isMaster || viewer.role === 'ADMIN') return 'full'
+  if (item.kind === 'SUPERVISOR') return item.status === 'ESTIMATED' ? 'percent' : 'locked'
+  if (item.kind === 'SELLER' && viewer.canManage) return 'full'
+  return 'form'
+}
+
+/** Próximo passo pra cada status. Na Representação o PAID é "Recebida"
+ * (dinheiro a receber da administradora). */
 export function nextStatusActions(
   status: CommissionStatus,
+  kind: CommissionItem['kind'] = 'SELLER',
 ): { status: CommissionStatus; label: string; done: string; primary: boolean }[] {
+  const received = kind === 'REPRESENTATION'
   if (status === 'ESTIMATED') {
     return [{ status: 'CONFIRMED', label: 'Confirmar', done: 'Comissão confirmada', primary: true }]
   }
   if (status === 'CONFIRMED') {
     return [
-      { status: 'PAID', label: 'Marcar como paga', done: 'Comissão paga', primary: true },
+      received
+        ? {
+            status: 'PAID',
+            label: 'Marcar como recebida',
+            done: 'Comissão recebida',
+            primary: true,
+          }
+        : { status: 'PAID', label: 'Marcar como paga', done: 'Comissão paga', primary: true },
       {
         status: 'ESTIMATED',
         label: 'Voltar pra prevista',
@@ -148,11 +203,39 @@ export function nextStatusActions(
   return [
     {
       status: 'CONFIRMED',
-      label: 'Desfazer pagamento',
-      done: 'Pagamento desfeito',
+      label: received ? 'Desfazer recebimento' : 'Desfazer pagamento',
+      done: received ? 'Recebimento desfeito' : 'Pagamento desfeito',
       primary: false,
     },
   ]
+}
+
+/** Título da seção das pagas: "Recebidas" se só tiver da Representação. */
+export function paidSectionTitle(items: Pick<CommissionItem, 'kind'>[]): string {
+  const representation = items.filter((item) => item.kind === 'REPRESENTATION').length
+  if (representation === 0) return 'Pagas'
+  return representation === items.length ? 'Recebidas' : 'Pagas e recebidas'
+}
+
+/** Aviso das comissões sem %: diz onde cada uma se preenche. */
+export function missingPercentNote(
+  items: Pick<CommissionItem, 'kind' | 'percent' | 'status'>[],
+  access: (item: Pick<CommissionItem, 'kind' | 'status'>) => CommissionAccess,
+): string | null {
+  const missing = items.filter((item) => item.percent === null)
+  if (missing.length === 0) return null
+  const own = missing.filter((item) => access(item) === 'percent').length
+  const onForm = missing.filter((item) => item.kind === 'SELLER').length
+  const count = (n: number) => (n === 1 ? '1 comissão' : `${n} comissões`)
+  if (own === missing.length) {
+    return own === 1
+      ? 'Falta o seu % em 1 comissão de Supervisor — toque nela pra informar.'
+      : `Falta o seu % em ${own} comissões de Supervisor — toque nelas pra informar.`
+  }
+  if (onForm === missing.length) {
+    return `${count(missing.length)} sem o % — o do vendedor se preenche na ficha de adesão.`
+  }
+  return `${count(missing.length)} sem o % — o do vendedor se preenche na ficha de adesão; o do Supervisor e o da Representação, tocando na comissão.`
 }
 
 /** Crédito da cota pra estimar a comissão: o valor do bem da cota na ficha;
