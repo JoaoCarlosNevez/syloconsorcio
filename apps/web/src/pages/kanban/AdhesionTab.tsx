@@ -207,8 +207,7 @@ export function AdhesionTab({
     )
   }
 
-  const uploadedKinds = new Set((documentsQuery.data?.documents ?? []).map((d) => d.kind))
-  const progress = adhesionProgress(form, uploadedKinds)
+  const progress = adhesionProgress(form)
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
   const activeMembers = members.filter((m) => m.status === 'ACTIVE')
   const sellerName =
@@ -765,7 +764,7 @@ export function AdhesionTab({
       ))}
 
       <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>Documentos</h3>
+        <h3 className={styles.sectionTitle}>Anexos</h3>
         <AdhesionDocuments organizationId={organizationId} leadId={card.id} />
       </section>
 

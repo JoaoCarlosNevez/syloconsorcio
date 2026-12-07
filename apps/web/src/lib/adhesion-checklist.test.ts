@@ -9,6 +9,7 @@ import {
   adhesionProgress,
   adhesionText,
   buildAdhesionForm,
+  documentBaseName,
   emptyQuota,
   formatPercentInput,
   formatZipCode,
@@ -35,13 +36,6 @@ const CARD = {
   incomeCents: 8_000_00,
   maritalStatus: 'Solteiro(a)',
 } as CardData
-
-const ALL_DOCS = new Set([
-  'identity_document',
-  'email_print',
-  'proof_of_address',
-  'handwritten_letter',
-] as const)
 
 function filledQuota(overrides: Partial<QuotaForm> = {}): QuotaForm {
   return {
@@ -104,8 +98,8 @@ describe('adhesionProgress', () => {
   it('counts the required items and lists the missing ones', () => {
     const progress = adhesionProgress(buildAdhesionForm(CARD, null, null))
 
-    // 10 da venda/pessoais + 6 da cota + 3 documentos.
-    expect(progress.total).toBe(19)
+    // 10 da venda/pessoais + 6 da cota; os anexos não contam.
+    expect(progress.total).toBe(16)
     expect(progress.missing).toEqual([
       'Administradora / intermediação',
       'Tabela / plano',
@@ -115,32 +109,28 @@ describe('adhesionProgress', () => {
       'Naturalidade',
       'Endereço',
       'CEP atualizado',
-      'Documento de identificação com foto',
-      'Print do e-mail',
-      'Comprovante de residência',
     ])
   })
 
   it('requires the plan fields of every quota, naming the quota', () => {
     const progress = adhesionProgress(
       filledForm({ quotas: [filledQuota(), filledQuota({ planTable: '', groupCode: '5678' })] }),
-      ALL_DOCS,
     )
 
-    expect(progress.total).toBe(25)
+    expect(progress.total).toBe(22)
     expect(progress.missing).toEqual(['Cota 2: Tabela / plano'])
   })
 
   it('requires the spouse for married clients', () => {
-    const progress = adhesionProgress(filledForm({ maritalStatus: 'Casado(a)' }), ALL_DOCS)
+    const progress = adhesionProgress(filledForm({ maritalStatus: 'Casado(a)' }))
 
     expect(progress.missing).toEqual(['Cônjuge'])
   })
 
   it('is complete when every required item is filled', () => {
-    expect(adhesionProgress(filledForm(), ALL_DOCS)).toMatchObject({
-      done: 19,
-      total: 19,
+    expect(adhesionProgress(filledForm())).toMatchObject({
+      done: 16,
+      total: 16,
       missing: [],
     })
   })
@@ -368,9 +358,19 @@ describe('commission percent', () => {
 
   it('is optional and stays out of the adhesion text', () => {
     const form = filledForm({ quotas: [filledQuota({ commissionPercent: '2' })] })
-    expect(adhesionProgress(form, ALL_DOCS).missing).toEqual([])
+    expect(adhesionProgress(form).missing).toEqual([])
     expect(adhesionText(form, { organizationName: 'Sylo', sellerName: 'Ana' })).not.toContain(
       'Comissão',
     )
+  })
+})
+
+describe('documentBaseName', () => {
+  it('drops the extension to suggest the attachment name', () => {
+    expect(documentBaseName('RG frente.pdf')).toBe('RG frente')
+    expect(documentBaseName('comprovante.luz.jpeg')).toBe('comprovante.luz')
+    expect(documentBaseName('.env')).toBe('.env')
+    expect(documentBaseName('semextensao')).toBe('semextensao')
+    expect(documentBaseName(`${'a'.repeat(130)}.pdf`)).toHaveLength(120)
   })
 })

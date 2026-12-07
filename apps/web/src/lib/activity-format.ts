@@ -108,7 +108,16 @@ const DOCUMENT_LABELS: Record<string, string> = {
   handwritten_letter: 'a carta a punho',
 }
 
-function documentLabel(metadata: Record<string, unknown> | null | undefined): string {
+function documentName(metadata: Record<string, unknown> | null | undefined): string {
+  return typeof metadata?.name === 'string' ? metadata.name.trim() : ''
+}
+
+/** O anexo pelo nome que a pessoa deu (o anexo "RG do cônjuge"); nos eventos
+ * antigos, sem nome, pelo tipo fixo de antes. `noun` false tira o "o anexo"
+ * (pra "anexou "RG do cônjuge"", não "anexou o anexo…"). */
+function documentLabel(metadata: Record<string, unknown> | null | undefined, noun = true): string {
+  const name = documentName(metadata)
+  if (name) return noun ? `o anexo "${name}"` : `"${name}"`
   const kind = typeof metadata?.kind === 'string' ? metadata.kind : ''
   return DOCUMENT_LABELS[kind] ?? 'um documento'
 }
@@ -161,7 +170,9 @@ export function describeActivity(
     case 'lead.checklist_unchecked':
       return `desmarcou "${str(entry.metadata, 'label') ?? 'item'}" no checklist do lead ${label}`
     case 'lead.document_uploaded':
-      return `anexou ${documentLabel(entry.metadata)} ao lead ${label}`
+      return `anexou ${documentLabel(entry.metadata, false)} ao lead ${label}`
+    case 'lead.document_renamed':
+      return `renomeou ${documentLabel(entry.metadata)} do lead ${label}`
     case 'lead.document_deleted':
       return `removeu ${documentLabel(entry.metadata)} do lead ${label}`
     case 'lead.proposal_created':

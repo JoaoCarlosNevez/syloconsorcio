@@ -305,6 +305,78 @@
   flex-shrink: 0;
 }
 
+.documentsFooter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+/* ── Nome do anexo (janela) ─────────────────────────────────────────────── */
+
+.nameForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nameFile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.nameField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.nameError {
+  font-weight: 400;
+  color: var(--color-error-text);
+}
+
+.nameChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nameChip {
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nameChip:hover {
+  background: #f8fafc;
+}
+
+.nameChipActive {
+  border-color: var(--color-accent-border-badge);
+  background: var(--color-accent-subtle);
+  color: #0b1c30;
+}
+
+.nameChip:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .documentNote {
   margin: 0;
   font-size: 11px;

@@ -626,7 +626,16 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         id: 'preencher-ficha',
         title: 'Preencher a ficha de adesão',
         audience: EDIT_LEADS,
-        keywords: ['adesão', 'administradora', 'grupo', 'cota', 'documentos', 'checklist'],
+        keywords: [
+          'adesão',
+          'administradora',
+          'grupo',
+          'cota',
+          'documentos',
+          'anexos',
+          'renomear anexo',
+          'checklist',
+        ],
         blocks: [
           {
             kind: 'steps',
@@ -643,14 +652,14 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Em **Dados pessoais**, preencha os dados do cliente. Digitando o **CEP atualizado**, o endereço é completado sozinho.',
               },
               {
-                text: 'Em **Documentos**, anexe a identidade com foto, o print do e-mail e o comprovante de residência (PDF ou foto, até 10 MB cada).',
+                text: 'Em **Anexos**, clique em **Anexar arquivo**, escolha o arquivo e dê um nome a ele (ex.: "RG do cônjuge") — ou toque num atalho como **RG / CNH**, **CPF** ou **Comprovante de residência**. Anexe quantos a administradora pedir (PDF ou foto, até 10 MB cada); dá pra **Renomear** e **Apagar** depois.',
               },
               { text: 'Clique em **Salvar ficha**.' },
             ],
           },
           {
             kind: 'tip',
-            text: 'O cartão **Checklist da adesão** no topo mostra quantos itens obrigatórios faltam. Quando completa, aparece **Pronto pra adesão**.',
+            text: 'O cartão **Checklist da adesão** no topo mostra quantos campos obrigatórios faltam. Quando completa, aparece **Pronto pra adesão**. Os anexos são livres: não entram nessa conta.',
           },
           {
             kind: 'paragraph',

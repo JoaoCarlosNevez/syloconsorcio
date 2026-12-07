@@ -10,7 +10,6 @@ import type { CardData } from '../data/kanban-mock'
 import { ApiError } from './api-client'
 import { centsToMoneyInput, formatBRL, parseValueToCents } from './lead-adapters'
 import type {
-  AdhesionDocumentKind,
   AdhesionQuota,
   AdhesionQuotaFields,
   LeadAdhesion,
@@ -143,38 +142,26 @@ export const PAYMENT_METHOD_OPTIONS = [
   'PIX',
 ] as const
 
-/** Anexos da ficha — um arquivo por tipo. */
-export const ADHESION_DOCUMENTS: {
-  kind: AdhesionDocumentKind
-  label: string
-  hint: string
-  required: boolean
-}[] = [
-  {
-    kind: 'identity_document',
-    label: 'Documento de identificação com foto',
-    hint: 'RG, CNH ou outro documento oficial com foto (frente e verso)',
-    required: true,
-  },
-  {
-    kind: 'email_print',
-    label: 'Print do e-mail',
-    hint: 'Print da caixa de entrada do e-mail do cliente',
-    required: true,
-  },
-  {
-    kind: 'proof_of_address',
-    label: 'Comprovante de residência',
-    hint: 'Conta de luz, água, internet… recente',
-    required: true,
-  },
-  {
-    kind: 'handwritten_letter',
-    label: 'Carta a punho',
-    hint: 'Quando a administradora pedir',
-    required: false,
-  },
-]
+/** Atalhos de nome pros anexos da ficha (os anexos são livres e nomeados;
+ * não contam no progresso nem travam o Ganho). */
+export const ADHESION_DOCUMENT_NAME_SUGGESTIONS = [
+  'RG / CNH',
+  'CPF',
+  'Comprovante de residência',
+  'Print do e-mail',
+  'Carta a punho',
+  'Contrato social',
+] as const
+
+/** Máximo do nome de um anexo (a API corta no mesmo tamanho). */
+export const ADHESION_DOCUMENT_NAME_MAX = 120
+
+/** "RG frente.pdf" → "RG frente": nome sugerido ao anexar. */
+export function documentBaseName(fileName: string): string {
+  const dot = fileName.lastIndexOf('.')
+  const base = dot > 0 ? fileName.slice(0, dot) : fileName
+  return base.trim().slice(0, ADHESION_DOCUMENT_NAME_MAX)
+}
 
 export function isFilled(form: AdhesionForm, key: AdhesionFieldKey): boolean {
   return form[key].trim() !== ''
@@ -215,20 +202,13 @@ function missingFields(form: AdhesionForm): string[] {
   ]
 }
 
-/** Progresso: campos obrigatórios + obrigatórios de cada cota + anexos. */
-export function adhesionProgress(
-  form: AdhesionForm,
-  uploadedKinds: ReadonlySet<AdhesionDocumentKind> = new Set(),
-): AdhesionProgress {
+/** Progresso: campos obrigatórios + obrigatórios de cada cota. Os anexos são
+ * livres e não contam. */
+export function adhesionProgress(form: AdhesionForm): AdhesionProgress {
   const required = ADHESION_ITEMS.filter((item) => item.required(form))
   const requiredQuota = QUOTA_ITEMS.filter((item) => item.required)
-  const requiredDocuments = ADHESION_DOCUMENTS.filter((doc) => doc.required)
-  const missing = [
-    ...missingFields(form),
-    ...requiredDocuments.filter((doc) => !uploadedKinds.has(doc.kind)).map((doc) => doc.label),
-  ]
-  const total =
-    required.length + requiredQuota.length * form.quotas.length + requiredDocuments.length
+  const missing = missingFields(form)
+  const total = required.length + requiredQuota.length * form.quotas.length
   return { done: total - missing.length, total, missing }
 }
 

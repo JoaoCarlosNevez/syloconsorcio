@@ -258,16 +258,16 @@ export function getLeadAdhesion(
   })
 }
 
-export type AdhesionDocumentKind =
-  | 'identity_document'
-  | 'email_print'
-  | 'proof_of_address'
-  | 'handwritten_letter'
-
+/** Anexo da ficha: livre, com o nome que a pessoa deu (ex: "RG do cônjuge").
+ * Quantos quiser por lead. */
 export interface AdhesionDocument {
   id: string
   leadId: string
-  kind: AdhesionDocumentKind
+  /** Sempre preenchido (nos antigos, o rótulo do tipo). É o que a tela mostra. */
+  name: string
+  /** 'other' nos novos; os antigos guardam o tipo fixo de antes
+   * (identity_document, email_print…). A tela não usa. */
+  kind: string
   fileName: string
   contentType: string
   sizeBytes: number
@@ -286,19 +286,35 @@ export function listAdhesionDocuments(
   })
 }
 
+/** Acrescenta um anexo (não substitui). Nome vazio → a API usa o nome do
+ * arquivo sem extensão. */
 export function uploadAdhesionDocument(
   organizationId: string,
   leadId: string,
-  kind: AdhesionDocumentKind,
+  name: string,
   file: File,
 ): Promise<{ document: AdhesionDocument }> {
-  // "kind" antes do arquivo: a API lê os campos que chegam antes dele.
+  // "name" antes do arquivo: a API lê os campos que chegam antes dele.
   const formData = new FormData()
-  formData.append('kind', kind)
+  formData.append('name', name.trim())
   formData.append('file', file)
   return apiClient.post<{ document: AdhesionDocument }>(
     `/leads/${leadId}/adhesion/documents`,
     formData,
+    { organizationId },
+  )
+}
+
+/** Renomeia um anexo. Nome vazio → 400; a API corta em 120 caracteres. */
+export function renameAdhesionDocument(
+  organizationId: string,
+  leadId: string,
+  documentId: string,
+  name: string,
+): Promise<{ document: AdhesionDocument }> {
+  return apiClient.patch<{ document: AdhesionDocument }>(
+    `/leads/${leadId}/adhesion/documents/${documentId}`,
+    { name: name.trim() },
     { organizationId },
   )
 }

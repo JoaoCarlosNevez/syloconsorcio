@@ -160,4 +160,32 @@ describe('describeActivity — documentos da ficha', () => {
     )
     expect(text).toContain('anexou o comprovante de residência ao lead')
   })
+
+  it('prefers the name the user gave the attachment', () => {
+    const uploaded = describeActivity(
+      entry({
+        action: 'lead.document_uploaded',
+        entityType: 'lead',
+        entityId: 'lead-01',
+        entityLabel: 'Maria',
+        metadata: { kind: 'other', name: 'RG do cônjuge' },
+      }),
+      memberName,
+    )
+    expect(uploaded).toContain('anexou "RG do cônjuge" ao lead')
+  })
+
+  it('describes a renamed attachment', () => {
+    const text = describeActivity(
+      entry({
+        action: 'lead.document_renamed',
+        entityType: 'lead',
+        entityId: 'lead-01',
+        entityLabel: 'Maria',
+        metadata: { kind: 'other', name: 'Contrato social' },
+      }),
+      memberName,
+    )
+    expect(text).toContain('renomeou o anexo "Contrato social" do lead')
+  })
 })

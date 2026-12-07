@@ -3,7 +3,6 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  type AdhesionDocumentKind,
   type CreateLeadPayload,
   type CreateLeadProposalPayload,
   type LeadAdhesionFields,
@@ -26,6 +25,7 @@ import {
   listAdhesionDocuments,
   listLeadProposals,
   listLeads,
+  renameAdhesionDocument,
   saveLeadAdhesion,
   setLeadChecklistItem,
   shareLeadProposal,
@@ -183,8 +183,21 @@ export function useAdhesionDocumentsQuery(organizationId: string | null, leadId:
 export function useUploadAdhesionDocument(organizationId: string | null, leadId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ kind, file }: { kind: AdhesionDocumentKind; file: File }) =>
-      uploadAdhesionDocument(organizationId as string, leadId, kind, file),
+    mutationFn: ({ name, file }: { name: string; file: File }) =>
+      uploadAdhesionDocument(organizationId as string, leadId, name, file),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: adhesionDocumentsQueryKey(organizationId, leadId),
+      })
+    },
+  })
+}
+
+export function useRenameAdhesionDocument(organizationId: string | null, leadId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ documentId, name }: { documentId: string; name: string }) =>
+      renameAdhesionDocument(organizationId as string, leadId, documentId, name),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: adhesionDocumentsQueryKey(organizationId, leadId),

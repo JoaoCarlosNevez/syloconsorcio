@@ -1,32 +1,50 @@
-// AdhesionDocuments — anexos da ficha de adesão: print do e-mail, comprovante
-// de residência e carta a punho (opcional). Um arquivo por tipo: enviar outro
-// substitui. Os arquivos ficam num bucket privado; o "Ver" abre um link
-// temporário gerado pela API.
+// AdhesionDocuments — anexos da ficha de adesão: livres e nomeados. O vendedor
+// anexa quantos arquivos quiser e dá um nome a cada um ("RG do cônjuge",
+// "Contrato social"…); dá pra renomear e apagar. Os anexos não contam no
+// progresso da ficha nem travam o Ganho. Os arquivos ficam num bucket privado;
+// o "Abrir" usa um link temporário gerado pela API.
 
-import { Skeleton, useToast } from '@sylocrm/ui'
+import { Button, Modal, Skeleton, useToast } from '@sylocrm/ui'
 import { useRef, useState } from 'react'
 import {
   useAdhesionDocumentsQuery,
   useDeleteAdhesionDocument,
+  useRenameAdhesionDocument,
   useUploadAdhesionDocument,
 } from '../../hooks/useLeads'
-import { ADHESION_DOCUMENTS } from '../../lib/adhesion-checklist'
-import type { AdhesionDocumentKind } from '../../lib/leads-api'
+import {
+  ADHESION_DOCUMENT_NAME_MAX,
+  ADHESION_DOCUMENT_NAME_SUGGESTIONS,
+  documentBaseName,
+} from '../../lib/adhesion-checklist'
+import type { AdhesionDocument } from '../../lib/leads-api'
 import styles from './AdhesionTab.module.css'
 
 const ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif'
 const MAX_BYTES = 10 * 1024 * 1024
 
-function formatSize(bytes: number): string {
+export function formatDocumentSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
 }
 
-function FileIcon() {
+export function formatDocumentDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+function errorDescription(error: unknown): string | undefined {
+  return error instanceof Error ? error.message : undefined
+}
+
+export function FileIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -61,6 +79,11 @@ function UploadIcon() {
   )
 }
 
+/** Janela do nome: ao anexar (com o arquivo escolhido) ou ao renomear. */
+type NameDraft =
+  | { mode: 'upload'; file: File; name: string }
+  | { mode: 'rename'; document: AdhesionDocument; name: string }
+
 export function AdhesionDocuments({
   organizationId,
   leadId,
@@ -70,30 +93,42 @@ export function AdhesionDocuments({
 }) {
   const { data, isLoading } = useAdhesionDocumentsQuery(organizationId, leadId)
   const upload = useUploadAdhesionDocument(organizationId, leadId)
+  const rename = useRenameAdhesionDocument(organizationId, leadId)
   const remove = useDeleteAdhesionDocument(organizationId, leadId)
   const { toast } = useToast()
-  const inputs = useRef<Partial<Record<AdhesionDocumentKind, HTMLInputElement | null>>>({})
-  const [uploadingKind, setUploadingKind] = useState<AdhesionDocumentKind | null>(null)
+  const input = useRef<HTMLInputElement | null>(null)
+  const [draft, setDraft] = useState<NameDraft | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
-  async function handleFile(kind: AdhesionDocumentKind, file: File | undefined) {
+  const saving = upload.isPending || rename.isPending
+  const draftName = draft?.name.trim() ?? ''
+
+  function handlePick(file: File | undefined) {
     if (!file) return
     if (file.size > MAX_BYTES) {
       toast({ type: 'warning', title: 'Arquivo grande demais', description: 'Envie até 10 MB.' })
       return
     }
-    setUploadingKind(kind)
+    setDraft({ mode: 'upload', file, name: documentBaseName(file.name) })
+  }
+
+  async function handleConfirm() {
+    if (!draft || !draftName) return
     try {
-      await upload.mutateAsync({ kind, file })
-      toast({ type: 'success', title: 'Documento anexado' })
+      if (draft.mode === 'upload') {
+        await upload.mutateAsync({ name: draftName, file: draft.file })
+        toast({ type: 'success', title: 'Arquivo anexado' })
+      } else {
+        await rename.mutateAsync({ documentId: draft.document.id, name: draftName })
+        toast({ type: 'success', title: 'Anexo renomeado' })
+      }
+      setDraft(null)
     } catch (error) {
       toast({
         type: 'error',
-        title: 'Não foi possível anexar',
-        description: error instanceof Error ? error.message : undefined,
+        title: draft.mode === 'upload' ? 'Não foi possível anexar' : 'Não foi possível renomear',
+        description: errorDescription(error),
       })
-    } finally {
-      setUploadingKind(null)
     }
   }
 
@@ -104,8 +139,8 @@ export function AdhesionDocuments({
     } catch (error) {
       toast({
         type: 'error',
-        title: 'Não foi possível remover',
-        description: error instanceof Error ? error.message : undefined,
+        title: 'Não foi possível apagar',
+        description: errorDescription(error),
       })
     }
   }
@@ -113,9 +148,8 @@ export function AdhesionDocuments({
   if (isLoading) {
     return (
       <div className={styles.documents}>
-        {ADHESION_DOCUMENTS.map((doc) => (
-          <Skeleton key={doc.kind} width="100%" height={56} />
-        ))}
+        <Skeleton width="100%" height={56} />
+        <Skeleton width="100%" height={56} />
       </div>
     )
   }
@@ -124,54 +158,28 @@ export function AdhesionDocuments({
 
   return (
     <div className={styles.documents}>
-      {ADHESION_DOCUMENTS.map((doc) => {
-        const current = documents.find((d) => d.kind === doc.kind)
-        const isUploading = uploadingKind === doc.kind
-        return (
-          <div key={doc.kind} className={styles.documentRow}>
-            <span
-              className={
-                current
-                  ? styles.checkDone
-                  : doc.required
-                    ? styles.checkMissing
-                    : styles.checkOptional
-              }
-              aria-hidden="true"
-            >
-              {current && (
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              )}
+      {documents.length === 0 ? (
+        <p className={styles.attachmentsEmpty}>
+          Nenhum anexo ainda. Anexe os documentos que a administradora pedir.
+        </p>
+      ) : (
+        documents.map((document) => (
+          <div key={document.id} className={styles.documentRow}>
+            <span className={styles.attachmentIcon}>
+              <FileIcon />
             </span>
             <div className={styles.documentInfo}>
-              <span className={styles.documentLabel}>
-                {doc.label}
-                {!doc.required && <span className={styles.optional}>(opcional)</span>}
-              </span>
-              {current ? (
-                <span className={styles.documentFile}>
-                  <FileIcon />
-                  <span className={styles.documentName}>{current.fileName}</span>
-                  <span className={styles.documentSize}>{formatSize(current.sizeBytes)}</span>
+              <span className={styles.documentLabel}>{document.name}</span>
+              <span className={styles.documentFile}>
+                <span className={styles.documentName}>{document.fileName}</span>
+                <span className={styles.documentSize}>
+                  {formatDocumentSize(document.sizeBytes)} ·{' '}
+                  {formatDocumentDate(document.createdAt)}
                 </span>
-              ) : (
-                <span className={styles.documentHint}>{doc.hint}</span>
-              )}
+              </span>
             </div>
             <div className={styles.documentActions}>
-              {current && confirmingId === current.id ? (
+              {confirmingId === document.id ? (
                 <>
                   <button
                     type="button"
@@ -183,64 +191,137 @@ export function AdhesionDocuments({
                   <button
                     type="button"
                     className={styles.dangerBtn}
-                    onClick={() => handleDelete(current.id)}
+                    onClick={() => handleDelete(document.id)}
                     disabled={remove.isPending}
                   >
-                    {remove.isPending ? 'Removendo…' : 'Remover'}
+                    {remove.isPending ? 'Apagando…' : 'Apagar'}
                   </button>
                 </>
               ) : (
                 <>
-                  {current?.url && (
+                  {document.url && (
                     <a
                       className={styles.linkBtn}
-                      href={current.url}
+                      href={document.url}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Ver
+                      Abrir
                     </a>
-                  )}
-                  {current && (
-                    <button
-                      type="button"
-                      className={styles.linkBtn}
-                      onClick={() => setConfirmingId(current.id)}
-                    >
-                      Remover
-                    </button>
                   )}
                   <button
                     type="button"
-                    className={styles.uploadBtn}
-                    onClick={() => inputs.current[doc.kind]?.click()}
-                    disabled={isUploading}
+                    className={styles.linkBtn}
+                    onClick={() => setDraft({ mode: 'rename', document, name: document.name })}
                   >
-                    <UploadIcon />
-                    {isUploading ? 'Enviando…' : current ? 'Trocar' : 'Anexar'}
+                    Renomear
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.linkBtn}
+                    onClick={() => setConfirmingId(document.id)}
+                  >
+                    Apagar
                   </button>
                 </>
               )}
-              <input
-                ref={(el) => {
-                  inputs.current[doc.kind] = el
-                }}
-                type="file"
-                accept={ACCEPT}
-                hidden
-                onChange={(e) => {
-                  void handleFile(doc.kind, e.target.files?.[0])
-                  // Permite escolher o mesmo arquivo de novo depois.
-                  e.target.value = ''
-                }}
-              />
             </div>
           </div>
-        )
-      })}
-      <p className={styles.documentNote}>
-        PDF ou foto, até 10 MB. Arquivos privados — só quem vê o lead consegue abrir.
-      </p>
+        ))
+      )}
+
+      <div className={styles.documentsFooter}>
+        <button
+          type="button"
+          className={styles.uploadBtn}
+          onClick={() => input.current?.click()}
+          disabled={upload.isPending}
+        >
+          <UploadIcon />
+          {upload.isPending ? 'Enviando…' : 'Anexar arquivo'}
+        </button>
+        <p className={styles.documentNote}>
+          PDF ou foto (JPG, PNG, WEBP, HEIC), até 10 MB. Arquivos privados — só quem vê o lead
+          consegue abrir.
+        </p>
+        <input
+          ref={input}
+          type="file"
+          accept={ACCEPT}
+          hidden
+          onChange={(e) => {
+            handlePick(e.target.files?.[0])
+            // Permite escolher o mesmo arquivo de novo depois.
+            e.target.value = ''
+          }}
+        />
+      </div>
+
+      <Modal
+        open={draft !== null}
+        onClose={() => {
+          if (!saving) setDraft(null)
+        }}
+        title={draft?.mode === 'rename' ? 'Renomear anexo' : 'Nome do anexo'}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDraft(null)} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button onClick={handleConfirm} loading={saving} disabled={!draftName}>
+              {draft?.mode === 'rename' ? 'Salvar' : 'Anexar'}
+            </Button>
+          </>
+        }
+      >
+        {draft && (
+          <form
+            className={styles.nameForm}
+            onSubmit={(e) => {
+              e.preventDefault()
+              void handleConfirm()
+            }}
+          >
+            {draft.mode === 'upload' && (
+              <p className={styles.nameFile}>
+                <FileIcon />
+                <span className={styles.documentName}>{draft.file.name}</span>
+                <span className={styles.documentSize}>{formatDocumentSize(draft.file.size)}</span>
+              </p>
+            )}
+            <label className={styles.nameField}>
+              <span>Nome do anexo</span>
+              <input
+                className={styles.input}
+                value={draft.name}
+                maxLength={ADHESION_DOCUMENT_NAME_MAX}
+                placeholder="Ex: RG do cônjuge"
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                aria-invalid={!draftName}
+              />
+              {!draftName && <small className={styles.nameError}>Dê um nome ao anexo.</small>}
+            </label>
+            <div className={styles.nameChips}>
+              {ADHESION_DOCUMENT_NAME_SUGGESTIONS.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  className={
+                    draft.name === suggestion
+                      ? `${styles.nameChip} ${styles.nameChipActive}`
+                      : styles.nameChip
+                  }
+                  aria-pressed={draft.name === suggestion}
+                  onClick={() => setDraft({ ...draft, name: suggestion })}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   )
 }
