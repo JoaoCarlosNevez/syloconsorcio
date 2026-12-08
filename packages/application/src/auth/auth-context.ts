@@ -33,7 +33,7 @@ export interface MembershipContext {
   /** Papel do usuário nesta organização específica */
   role: Role
   /** Patente do usuário nesta organização (Configurações → Equipe) */
-  tier: MemberTier
+  tier: MemberTier | null
   /** Setores do usuário nesta organização — recebe as tarefas mandadas pra eles. */
   sectors: readonly MemberSector[]
   /** Alcance de dados calculado a partir do tipo da org + role */

@@ -17,7 +17,7 @@ export interface TeamMember {
   /** Meta de vendas na organização, em centavos de crédito. null = sem meta. */
   salesGoalCents: number | null
   /** Patente do membro na organização. */
-  tier: Tier
+  tier: Tier | null
   /** Supervisor do Vendedor (só o Dono define); null = sem supervisor. */
   supervisorUserId: string | null
   /** Setores do membro (recebe as tarefas mandadas pro setor). */
@@ -64,7 +64,7 @@ export function updateTeamMemberSalesGoal(
 export function updateTeamMemberTier(
   organizationId: string,
   userId: string,
-  tier: Tier,
+  tier: Tier | null,
 ): Promise<void> {
   return apiClient.put<void>(`/team/members/${userId}/tier`, { tier }, { organizationId })
 }

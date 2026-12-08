@@ -25,7 +25,7 @@ export interface UserMembership {
   role: Role
   status: 'ACTIVE' | 'INVITED' | 'SUSPENDED'
   /** Patente do usuário nesta organização. */
-  tier: MemberTier
+  tier: MemberTier | null
   /** Setores do usuário nesta organização (Configurações → Equipe). */
   sectors: MemberSector[]
 }
@@ -41,7 +41,7 @@ export interface TeamMember {
   /** Meta de vendas na organização, em centavos de crédito. null = sem meta. */
   salesGoalCents: number | null
   /** Patente do membro na organização. */
-  tier: MemberTier
+  tier: MemberTier | null
   /** Supervisor do Vendedor (Configurações → Equipe); null = sem supervisor. */
   supervisorUserId: string | null
   /** Setores do membro na organização (Configurações → Equipe). */
@@ -121,7 +121,8 @@ export interface IMembershipRepository {
   ): Promise<void>
 
   /** Define a patente do membro na organização — Configurações → Equipe. */
-  updateTier(userId: string, organizationId: string, tier: MemberTier): Promise<void>
+  /** tier null = "Sem nível". */
+  updateTier(userId: string, organizationId: string, tier: MemberTier | null): Promise<void>
 
   /** Define os setores do membro na organização — Configurações → Equipe. */
   updateSectors(userId: string, organizationId: string, sectors: MemberSector[]): Promise<void>

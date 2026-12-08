@@ -122,7 +122,7 @@ export function useUpdateTeamMemberSectors(organizationId: string | null) {
 export function useUpdateTeamMemberTier(organizationId: string | null) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ userId, tier }: { userId: string; tier: Tier }) =>
+    mutationFn: ({ userId, tier }: { userId: string; tier: Tier | null }) =>
       updateTeamMemberTier(organizationId as string, userId, tier),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team', 'members', organizationId] })

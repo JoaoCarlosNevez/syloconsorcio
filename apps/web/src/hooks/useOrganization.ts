@@ -24,7 +24,7 @@ export interface MembershipSummary {
   organizationSecondaryColor: string | null
   role: 'ADMIN' | 'MANAGER' | 'BACKOFFICE' | 'SELLER'
   /** Patente do usuário nesta organização (Configurações → Equipe). */
-  tier: Tier
+  tier: Tier | null
   dataScope: 'own' | 'representation' | 'master' | 'incorporadora'
   permissions: string[]
 }

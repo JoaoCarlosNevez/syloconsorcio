@@ -29,7 +29,7 @@ export interface ActivityRankingEntry {
   userId: string
   name: string
   avatarUrl: string | null
-  tier: MemberTier
+  tier: MemberTier | null
   calls: number
   visits: number
   total: number

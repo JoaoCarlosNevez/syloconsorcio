@@ -10,13 +10,16 @@ const TIER_ART: Partial<Record<Tier, string>> = {
   diamante: '/tier-bg-diamante.webp',
 }
 
+/** Rótulo de quem não tem patente (tier null), em Configurações → Equipe. */
+export const NO_TIER_LABEL = 'Sem nível'
+
 const NEUTRAL_GRADIENT = 'linear-gradient(135deg, #e2e8f0, #94a3b8)'
 
 /** A patente do membro, ou null quando o papel não tem patente — só o
  * Dono não tem (espelha roleHasTier do domínio). */
 export function visibleTier(member: {
   role: 'ADMIN' | 'MANAGER' | 'BACKOFFICE' | 'SELLER'
-  tier: Tier
+  tier: Tier | null
 }): Tier | null {
   return member.role === 'ADMIN' ? null : member.tier
 }

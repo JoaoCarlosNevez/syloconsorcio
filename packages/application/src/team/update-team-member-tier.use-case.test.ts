@@ -13,7 +13,12 @@ function setup() {
   } as unknown as IMembershipRepository
   const activityLog: IActivityLogRepository = { record: vi.fn(), list: vi.fn() }
   const useCase = new UpdateTeamMemberTierUseCase(membershipRepository, activityLog)
-  const run = (actorRole: Role, targetRole: Role, actorIsPlatformAdmin = false) =>
+  const run = (
+    actorRole: Role,
+    targetRole: Role,
+    actorIsPlatformAdmin = false,
+    tier: MemberTier | null = MemberTier.OURO,
+  ) =>
     useCase.execute({
       actorUserId: 'actor',
       actorRole,
@@ -21,7 +26,7 @@ function setup() {
       targetUserId: 'target',
       targetRole,
       organizationId: 'org-01',
-      tier: MemberTier.OURO,
+      tier,
     })
   return { run, membershipRepository }
 }
@@ -52,5 +57,11 @@ describe('UpdateTeamMemberTierUseCase', () => {
   it('refuses a tier for the owner, even for the platform admin', async () => {
     const { run } = setup()
     await expect(run(Role.ADMIN, Role.ADMIN, true)).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  it('lets the one above leave the member without a tier ("Sem nível")', async () => {
+    const { run, membershipRepository } = setup()
+    await run(Role.ADMIN, Role.SELLER, false, null)
+    expect(membershipRepository.updateTier).toHaveBeenCalledWith('target', 'org-01', null)
   })
 })

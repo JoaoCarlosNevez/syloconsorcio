@@ -1,4 +1,5 @@
-// UpdateTeamMemberTierUseCase — define a patente (Bronze → Diamante) de um
+// UpdateTeamMemberTierUseCase — define a patente (Bronze → Diamante, ou null =
+// "Sem nível") de um
 // membro da organização (Configurações → Equipe). Mesma hierarquia de
 // UpdateTeamMemberSalesGoalUseCase: só quem está acima define a patente de quem
 // está abaixo (canGrantRole) — o Dono define a de Supervisores,
@@ -25,7 +26,8 @@ export interface UpdateTeamMemberTierInput {
   targetUserId: string
   targetRole: Role
   organizationId: string
-  tier: MemberTier
+  /** null = "Sem nível". */
+  tier: MemberTier | null
 }
 
 export class UpdateTeamMemberTierUseCase implements UseCase<UpdateTeamMemberTierInput, void> {

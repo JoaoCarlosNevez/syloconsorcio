@@ -56,7 +56,7 @@ import type { NotificationType } from '../../lib/notifications-api'
 import { formatGoalInput, goalInputToCents } from '../../lib/sales-goals'
 import { SECTORS, SECTOR_LABEL, type Sector } from '../../lib/sectors'
 import type { InvitableRole, TeamMember } from '../../lib/team-api'
-import { visibleTier } from '../../lib/tier-art'
+import { NO_TIER_LABEL, visibleTier } from '../../lib/tier-art'
 import { buildWelcomeMessage, copyLabel } from '../../lib/welcome-message'
 import { AdministradorasSection } from './AdministradorasSection'
 import styles from './ConfigPage.module.css'
@@ -831,10 +831,12 @@ function EquipeView() {
                       </span>
                     </td>
                     <td className={styles.td}>
-                      {visibleTier(member) ? (
+                      {member.tier && visibleTier(member) ? (
                         <TierBadge tier={member.tier} />
                       ) : (
-                        <span className={styles.goalEmpty}>—</span>
+                        <span className={styles.goalEmpty}>
+                          {member.role === 'ADMIN' ? '—' : NO_TIER_LABEL}
+                        </span>
                       )}
                     </td>
                     <td className={styles.td}>
@@ -2869,7 +2871,7 @@ function MemberDetailModal({
   const [goal, setGoal] = useState(
     member.salesGoalCents !== null ? formatGoalInput(String(member.salesGoalCents / 100)) : '',
   )
-  const [tier, setTier] = useState<Tier>(member.tier)
+  const [tier, setTier] = useState<Tier | null>(member.tier)
   // O Dono não tem patente — pra ele o seletor nem aparece.
   const hasTier = visibleTier(member) !== null
   const [formError, setFormError] = useState('')
@@ -2951,7 +2953,9 @@ function MemberDetailModal({
               : tierChanged && goalChanged
                 ? `Patente e meta de ${displayName} atualizadas.`
                 : tierChanged
-                  ? `${displayName} agora é ${TIER_LABELS[tier]}.`
+                  ? tier
+                    ? `${displayName} agora é ${TIER_LABELS[tier]}.`
+                    : `${displayName} agora está ${NO_TIER_LABEL.toLowerCase()}.`
                   : salesGoalCents === null
                     ? `Meta de ${displayName} removida.`
                     : `Meta de ${displayName} atualizada.`,
@@ -2975,7 +2979,7 @@ function MemberDetailModal({
               src={member.avatarUrl ?? undefined}
               initials={initialsForMember(member)}
               size="md"
-              tier={hasTier ? tier : undefined}
+              tier={hasTier ? (tier ?? undefined) : undefined}
             />
             <div className={styles.memberDetailInfo}>
               <div className={styles.modalTitle}>{member.name ?? '—'}</div>
@@ -3079,6 +3083,15 @@ function MemberDetailModal({
               <fieldset className={`${styles.formRow} ${styles.tierFieldset}`}>
                 <legend className={`${styles.formLabel} ${styles.tierLegend}`}>Patente</legend>
                 <div className={styles.tierPicker}>
+                  <button
+                    type="button"
+                    aria-pressed={tier === null}
+                    className={`${styles.tierOption} ${tier === null ? styles.tierOptionSelected : ''} ${tier === null ? styles.tierOptionNone : ''}`}
+                    onClick={() => setTier(null)}
+                    disabled={!canEdit}
+                  >
+                    {NO_TIER_LABEL}
+                  </button>
                   {TIERS.map((option) => {
                     const selected = option === tier
                     return (
@@ -3111,7 +3124,7 @@ function MemberDetailModal({
                 </div>
                 <span className={styles.formHint}>
                   {canEdit
-                    ? 'Define a cor do anel ao redor da foto e o nível exibido no perfil do membro.'
+                    ? 'Define a cor do anel ao redor da foto e o nível exibido no perfil do membro. Em "Sem nível", o membro fica sem anel colorido e sem selo.'
                     : 'Só quem está acima deste membro na hierarquia pode alterar a patente.'}
                 </span>
               </fieldset>

@@ -35,7 +35,7 @@ export interface SalesRankingEntry {
   userId: string
   name: string
   avatarUrl: string | null
-  tier: MemberTier
+  tier: MemberTier | null
   /** Ganhos no período escolhido. */
   wonCount: number
   wonCents: number

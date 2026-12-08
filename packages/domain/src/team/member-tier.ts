@@ -5,6 +5,8 @@
 // A ordem abaixo é a da progressão: Bronze é o nível inicial, Diamante o topo.
 // Vendedor, Administrativo e Supervisor têm patente (ver roleHasTier); o Dono
 // não, porque ninguém na organização está acima dele pra definir a dele.
+// Quem está acima também pode deixar o membro "Sem nível" (tier null): sem
+// anel colorido nem selo, como o Dono.
 
 import { Role } from '../auth/role'
 

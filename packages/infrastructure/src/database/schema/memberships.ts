@@ -47,7 +47,8 @@ export const organizationMemberships = pgTable(
     personalGoalCents: bigint('personal_goal_cents', { mode: 'number' }),
     // Patente do membro nesta organização, definida pelo gestor em
     // Configurações → Equipe. Todo mundo começa em Bronze.
-    tier: memberTierEnum('tier').notNull().default('bronze'),
+    // null = "Sem nível" (sem anel colorido nem selo). Quem entra começa em Bronze.
+    tier: memberTierEnum('tier').default('bronze'),
     // Supervisor do Vendedor nesta organização (Configurações → Equipe, só o
     // Dono define). O time de um Supervisor = os Vendedores que apontam pra
     // ele; o Supervisor com time só enxerga os leads e tarefas do time (ver

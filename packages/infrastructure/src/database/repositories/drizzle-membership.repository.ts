@@ -50,7 +50,7 @@ function toUserMembership(row: {
   organizationIsWhiteLabel: boolean
   role: string
   status: string
-  tier: MemberTier
+  tier: MemberTier | null
   sectors: string[]
 }): UserMembership {
   const branding = row.organizationBranding as OrganizationBranding | null
@@ -352,7 +352,7 @@ export class DrizzleMembershipRepository implements IMembershipRepository {
     return rows.map((row) => row.userId)
   }
 
-  async updateTier(userId: string, organizationId: string, tier: MemberTier): Promise<void> {
+  async updateTier(userId: string, organizationId: string, tier: MemberTier | null): Promise<void> {
     await this.db
       .update(organizationMemberships)
       .set({ tier, updatedAt: new Date() })

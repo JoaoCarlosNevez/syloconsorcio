@@ -393,7 +393,7 @@ function SellerHome() {
               <div className={styles.profileInfo}>
                 <div className={styles.profileNameRow}>
                   <h1 className={styles.profileName}>{displayName}</h1>
-                  {visibleTier(membership) && (
+                  {membership.tier && visibleTier(membership) && (
                     <span
                       className={styles.tierPill}
                       style={{ background: tierRingGradient(visibleTier(membership)) }}

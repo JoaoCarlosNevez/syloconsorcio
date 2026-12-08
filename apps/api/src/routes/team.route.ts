@@ -127,7 +127,8 @@ const updateMemberSectorsSchema = z.object({
 })
 
 const updateMemberTierSchema = z.object({
-  tier: z.enum(MEMBER_TIERS as [MemberTier, ...MemberTier[]]),
+  // null = "Sem nível".
+  tier: z.enum(MEMBER_TIERS as [MemberTier, ...MemberTier[]]).nullable(),
 })
 
 const updatePersonalGoalSchema = z.object({

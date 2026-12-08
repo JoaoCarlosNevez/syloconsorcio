@@ -1344,6 +1344,15 @@ button.breadcrumbCurrent:hover {
   color: var(--tier-accent);
 }
 
+/* "Sem nível": neutro, sem cor de patente. */
+.tierOption:not(.tierOptionSelected) {
+  --tier-accent: var(--color-text-muted);
+}
+
+.tierOptionNone.tierOptionSelected {
+  background: var(--color-text-muted);
+}
+
 .tierOption:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
