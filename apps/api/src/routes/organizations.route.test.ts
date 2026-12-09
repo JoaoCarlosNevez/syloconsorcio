@@ -130,6 +130,7 @@ function buildFunnelRepository(): IFunnelRepository {
         name: input.name,
         isDefault: true,
         duplicateToFunnelId: null,
+        isActive: true,
         kind: 'SALES' as const,
         stages: [],
         createdAt: new Date(),

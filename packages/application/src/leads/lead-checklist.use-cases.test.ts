@@ -37,6 +37,7 @@ function funnel(kind: FunnelRecord['kind'], stages: string[]): FunnelRecord {
     name: kind,
     isDefault: false,
     duplicateToFunnelId: null,
+    isActive: true,
     kind,
     stages: stages.map((name, position) => ({
       id: `stage-${position}`,

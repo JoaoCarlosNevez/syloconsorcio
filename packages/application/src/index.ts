@@ -208,7 +208,9 @@ export {
   POST_SALE_FUNNEL_STAGES,
   assertCanChangeLeadsInFunnel,
   ensureSystemFunnel,
-  hasFixedStages,
+  canDeactivateFunnel,
+  winTargetFunnel,
+  INACTIVE_FUNNEL_MESSAGE,
   nextFunnelKindOnWin,
 } from './funnels/system-funnels'
 export { isSalesFunnelKind } from './ports/funnel.repository'

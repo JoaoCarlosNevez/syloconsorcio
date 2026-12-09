@@ -13,6 +13,7 @@ const SAMPLE_FUNNEL: FunnelRecord = {
   name: 'Padrão',
   isDefault: true,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [
     { id: 'stage-1', funnelId: 'funnel-01', name: 'Lead', color: '#000', position: 0 },
@@ -114,14 +115,30 @@ describe('UpdateFunnelUseCase', () => {
     expect(funnelRepository.update).not.toHaveBeenCalled()
   })
 
-  it('does not change anything in the fixed ADM funnel', async () => {
+  it('lets the owner rename, edit the stages of and turn off the ADM funnel', async () => {
     const adm: FunnelRecord = { ...OTHER_FUNNEL, id: 'funnel-adm', name: 'ADM', kind: 'BACKOFFICE' }
     const funnelRepository = buildFunnelRepository({ findById: vi.fn().mockResolvedValue(adm) })
     const useCase = new UpdateFunnelUseCase(funnelRepository)
 
+    const changes = {
+      name: 'Backoffice',
+      stages: adm.stages.map((stage) => ({ id: stage.id, name: `${stage.name}!` })),
+      isActive: false,
+    }
+    await useCase.execute({ id: 'funnel-adm', organizationId: ORG_ID, changes })
+    expect(funnelRepository.update).toHaveBeenCalledWith('funnel-adm', ORG_ID, changes)
+  })
+
+  it('never turns off the Comercial or an extra sales funnel', async () => {
+    const commercial: FunnelRecord = { ...OTHER_FUNNEL, kind: 'COMMERCIAL' }
+    const funnelRepository = buildFunnelRepository({
+      findById: vi.fn().mockResolvedValue(commercial),
+    })
+    const useCase = new UpdateFunnelUseCase(funnelRepository)
+
     await expect(
-      useCase.execute({ id: 'funnel-adm', organizationId: ORG_ID, changes: { name: 'Pós' } }),
-    ).rejects.toThrow('Este funil é fixo')
+      useCase.execute({ id: commercial.id, organizationId: ORG_ID, changes: { isActive: false } }),
+    ).rejects.toThrow('Só o ADM e o Pós-venda')
     expect(funnelRepository.update).not.toHaveBeenCalled()
   })
 

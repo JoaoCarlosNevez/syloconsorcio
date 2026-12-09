@@ -72,6 +72,7 @@ const SAMPLE_FUNNEL = {
   name: 'Padrão',
   isDefault: true,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [
     { id: FIRST_STAGE_ID, funnelId: FUNNEL_ID, name: 'Lead', color: '#000', position: 0 },
@@ -87,6 +88,7 @@ const TARGET_FUNNEL = {
   name: 'ADM',
   isDefault: false,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'BACKOFFICE' as const,
   stages: [
     {
@@ -452,6 +454,45 @@ describe('UpdateLeadUseCase', () => {
       expect(leadRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({ funnelId: 'funnel-pos', stageId: 'stage-pos-first' }),
       )
+    })
+
+    it('skips a turned-off ADM: the Comercial win goes straight to the Pós-venda', async () => {
+      const postSale = {
+        ...TARGET_FUNNEL,
+        id: 'funnel-pos',
+        name: 'Pós-venda',
+        kind: 'POST_SALE' as const,
+        stages: [{ ...TARGET_FUNNEL.stages[0], id: 'stage-pos-first', funnelId: 'funnel-pos' }],
+      }
+      const { useCase, leadRepository, funnelRepository } = setupWon({
+        funnels: [SAMPLE_FUNNEL, { ...TARGET_FUNNEL, isActive: false }, postSale],
+      })
+      const wonIn = vi.mocked(funnelRepository.findById).getMockImplementation()
+      vi.mocked(funnelRepository.findById).mockImplementation(async (id, org) =>
+        id === 'funnel-pos' ? (postSale as never) : (wonIn?.(id, org) ?? null),
+      )
+
+      await useCase.execute(markWon)
+
+      expect(leadRepository.create).toHaveBeenCalledTimes(1)
+      expect(leadRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ funnelId: 'funnel-pos', stageId: 'stage-pos-first' }),
+      )
+    })
+
+    it('copies nothing when the ADM and the Pós-venda are both off', async () => {
+      const postSale = { ...TARGET_FUNNEL, id: 'funnel-pos', kind: 'POST_SALE' as const }
+      const { useCase, leadRepository } = setupWon({
+        funnels: [
+          SAMPLE_FUNNEL,
+          { ...TARGET_FUNNEL, isActive: false },
+          { ...postSale, isActive: false },
+        ],
+      })
+
+      await useCase.execute(markWon)
+
+      expect(leadRepository.create).not.toHaveBeenCalled()
     })
 
     it('does not copy a lead won in the Pós-venda funnel (end of the line)', async () => {

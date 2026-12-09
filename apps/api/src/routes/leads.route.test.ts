@@ -137,6 +137,7 @@ const SAMPLE_FUNNEL = {
   name: 'Padrão',
   isDefault: true,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [
     { id: LEAD_STAGE_ID, funnelId: FUNNEL_ID, name: 'Lead', color: '#94a3b8', position: 0 },
@@ -159,6 +160,7 @@ const TARGET_FUNNEL = {
   name: 'Instalação',
   isDefault: false,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [
     { id: TARGET_STAGE_ID, funnelId: TARGET_FUNNEL_ID, name: 'Novo', color: '#000', position: 0 },

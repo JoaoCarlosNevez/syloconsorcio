@@ -19,6 +19,7 @@ const SAMPLE_FUNNEL: FunnelRecord = {
   name: 'Padrão',
   isDefault: true,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [{ id: FIRST_STAGE_ID, funnelId: FUNNEL_ID, name: 'Lead', color: '#000', position: 0 }],
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -106,6 +107,19 @@ describe('CreateLeadUseCase', () => {
     await expect(
       useCase.execute({ ...VALID_INPUT, actorRole: Role.BACKOFFICE }),
     ).resolves.toBeDefined()
+  })
+
+  it('does not create a lead in a turned-off funnel', async () => {
+    const leadRepository = buildLeadRepository()
+    const funnelRepository = buildFunnelRepository({
+      findById: vi
+        .fn()
+        .mockResolvedValue({ ...SAMPLE_FUNNEL, kind: 'BACKOFFICE', isActive: false }),
+    })
+    const useCase = new CreateLeadUseCase(leadRepository, funnelRepository)
+
+    await expect(useCase.execute(VALID_INPUT)).rejects.toThrow('desligado')
+    expect(leadRepository.create).not.toHaveBeenCalled()
   })
 
   it('rejects when a lead with the same phone already exists in the organization', async () => {

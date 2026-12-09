@@ -20,7 +20,8 @@ export interface FunnelStageRecord {
 
 /** Funis do sistema, um de cada por organização (ver funnels/system-funnels.ts):
  * COMMERCIAL = o funil Comercial (padrão; nome fixo, etapas editáveis);
- * BACKOFFICE = o ADM (etapas fixas); POST_SALE = o Pós-venda (etapas fixas).
+ * BACKOFFICE = o ADM; POST_SALE = o Pós-venda (nome e etapas editáveis, e
+ * o Dono pode desligar).
  * SALES = funis de vendas extras, criados pela organização. */
 export type FunnelKind = 'COMMERCIAL' | 'SALES' | 'BACKOFFICE' | 'POST_SALE'
 
@@ -38,6 +39,9 @@ export interface FunnelRecord {
    * Não é mais usado: o Ganho de um funil de vendas sempre vai pro ADM. */
   duplicateToFunnelId: string | null
   kind: FunnelKind
+  /** false = desligado pelo Dono (só ADM e Pós-venda): some do menu e o Ganho
+   * pula ele. Os cards continuam guardados. */
+  isActive: boolean
   /** Sempre ordenados por position asc. */
   stages: FunnelStageRecord[]
   createdAt: Date
@@ -74,6 +78,8 @@ export interface UpdateFunnelInput {
   /** Presente e não-undefined = altera o gatilho ("passar o bastão"); null desativa.
    * Validado no use case: precisa existir na mesma org e não pode ser o próprio funil. */
   duplicateToFunnelId?: string | null
+  /** Liga/desliga o ADM ou o Pós-venda (validado no use case). */
+  isActive?: boolean
 }
 
 export interface IFunnelRepository {

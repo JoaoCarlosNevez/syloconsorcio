@@ -64,6 +64,7 @@ const SOURCE_FUNNEL: FunnelRecord = {
   name: 'Vendas',
   isDefault: true,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [
     {
@@ -84,6 +85,7 @@ const TARGET_FUNNEL: FunnelRecord = {
   name: 'Instalação',
   isDefault: false,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [
     {

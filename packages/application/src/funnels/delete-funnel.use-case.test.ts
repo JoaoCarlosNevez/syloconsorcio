@@ -13,6 +13,7 @@ const DEFAULT_FUNNEL: FunnelRecord = {
   name: 'Padrão',
   isDefault: true,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [],
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -25,6 +26,7 @@ const OTHER_FUNNEL: FunnelRecord = {
   name: 'Imobiliário',
   isDefault: false,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [],
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -63,7 +65,7 @@ describe('DeleteFunnelUseCase', () => {
       const useCase = new DeleteFunnelUseCase(funnelRepository)
 
       await expect(useCase.execute({ id: 'funnel-other', organizationId: ORG_ID })).rejects.toThrow(
-        'Este funil é fixo',
+        'Este funil é do sistema',
       )
     },
   )
@@ -75,7 +77,7 @@ describe('DeleteFunnelUseCase', () => {
     const useCase = new DeleteFunnelUseCase(funnelRepository)
 
     await expect(useCase.execute({ id: 'funnel-other', organizationId: ORG_ID })).rejects.toThrow(
-      'Este funil é fixo',
+      'Este funil é do sistema',
     )
     expect(funnelRepository.delete).not.toHaveBeenCalled()
   })

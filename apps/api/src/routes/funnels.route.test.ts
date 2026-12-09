@@ -60,6 +60,7 @@ const SAMPLE_FUNNEL: FunnelRecord = {
   name: 'Padrão',
   isDefault: true,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
   stages: [
     { id: STAGE_1_ID, funnelId: FUNNEL_ID, name: 'Lead', color: '#94a3b8', position: 0 },
@@ -75,6 +76,7 @@ const OTHER_FUNNEL: FunnelRecord = {
   name: 'Imobiliário',
   isDefault: false,
   duplicateToFunnelId: null,
+  isActive: true,
   kind: 'SALES' as const,
 }
 
@@ -292,7 +294,7 @@ describe('PATCH /funnels/:id', () => {
     expect(funnelRepository.update).not.toHaveBeenCalled()
   })
 
-  it('returns 400 when editing the fixed ADM funnel', async () => {
+  it('lets the owner turn the ADM funnel off', async () => {
     const funnelRepository = buildFunnelRepository({
       findById: vi.fn().mockResolvedValue({ ...SAMPLE_FUNNEL, kind: 'BACKOFFICE' as const }),
     })
@@ -302,7 +304,26 @@ describe('PATCH /funnels/:id', () => {
       method: 'PATCH',
       url: `/funnels/${FUNNEL_ID}`,
       headers: AUTH_HEADERS,
-      payload: { name: 'Pós-venda' },
+      payload: { isActive: false },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(funnelRepository.update).toHaveBeenCalledWith(FUNNEL_ID, expect.any(String), {
+      isActive: false,
+    })
+  })
+
+  it('returns 400 when turning the Comercial funnel off', async () => {
+    const funnelRepository = buildFunnelRepository({
+      findById: vi.fn().mockResolvedValue({ ...SAMPLE_FUNNEL, kind: 'COMMERCIAL' as const }),
+    })
+    const app = buildTestApp({ membership: ADMIN_MEMBERSHIP, funnelRepository })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/funnels/${FUNNEL_ID}`,
+      headers: AUTH_HEADERS,
+      payload: { isActive: false },
     })
 
     expect(response.statusCode).toBe(400)

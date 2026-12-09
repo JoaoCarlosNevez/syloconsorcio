@@ -156,6 +156,7 @@ describe('UpdateLeadUseCase — Ganho exige a ficha', () => {
       name: 'Funil',
       isDefault: true,
       duplicateToFunnelId: null,
+      isActive: true,
       kind,
       stages: [
         { id: 'stage-last', funnelId: 'funnel-01', name: 'Fim', color: '#000', position: 0 },

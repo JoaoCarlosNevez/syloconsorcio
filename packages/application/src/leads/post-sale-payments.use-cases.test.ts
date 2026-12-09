@@ -123,6 +123,7 @@ describe('AnswerInstallmentPaymentUseCase', () => {
     name: 'Pós-venda',
     isDefault: false,
     duplicateToFunnelId: null,
+    isActive: true,
     kind: 'POST_SALE',
     stages: STAGES.map((name, position) => ({
       id: `s${position}`,

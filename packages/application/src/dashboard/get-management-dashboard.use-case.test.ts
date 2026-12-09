@@ -29,6 +29,7 @@ function funnel(id: string, kind: 'SALES' | 'BACKOFFICE', stages: string[], isDe
     name: kind === 'BACKOFFICE' ? 'ADM' : id,
     isDefault,
     duplicateToFunnelId: null,
+    isActive: true,
     kind,
     stages: stages.map((name, position) => ({
       id: `${id}-${name}`,

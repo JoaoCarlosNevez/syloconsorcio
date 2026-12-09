@@ -4,11 +4,17 @@
 //   Comercial (COMMERCIAL) → ADM (BACKOFFICE) → Pós-venda (POST_SALE)
 //
 // - Comercial: o funil padrão. Não renomeia, não exclui, não deixa de ser o
-//   padrão; as etapas o Dono ajusta.
-// - ADM e Pós-venda: etapas fixas — não renomeia, não edita, não exclui.
+//   padrão, não desliga; as etapas o Dono ajusta.
+// - ADM e Pós-venda: o Dono renomeia e ajusta as etapas (vêm com as de
+//   fábrica abaixo) e pode desligar (isActive). Não exclui.
 // - Ganho no Comercial (ou num funil de vendas extra) copia o lead pro ADM;
-//   Ganho no ADM ("Efetivado") copia pro Pós-venda. As cópias levam a ficha
-//   de adesão e os documentos e mantêm o vendedor como responsável.
+//   Ganho no ADM ("Efetivado") copia pro Pós-venda. Funil desligado é pulado
+//   (ADM desligado: o Ganho no Comercial vai direto pro Pós-venda). As cópias
+//   levam a ficha de adesão e os documentos e mantêm o vendedor como
+//   responsável.
+// - As automações por nome de etapa (checklist levando pra "Efetivado",
+//   parcela atrasada pra "Atrasado") só agem enquanto existir uma etapa com
+//   esse nome — renomear desliga a automação sem quebrar nada.
 //
 // Funil ADM:
 // Quando um lead de um funil de vendas é marcado como Ganho, uma cópia dele
@@ -82,10 +88,33 @@ export function nextFunnelKindOnWin(kind: FunnelKind): 'BACKOFFICE' | 'POST_SALE
   return null
 }
 
-/** Etapas travadas (ADM e Pós-venda). */
-export function hasFixedStages(kind: FunnelKind): boolean {
+/** Funis do sistema que o Dono pode desligar (ADM e Pós-venda). */
+export function canDeactivateFunnel(kind: FunnelKind): boolean {
   return kind === 'BACKOFFICE' || kind === 'POST_SALE'
 }
+
+/** Pra onde vai a cópia do lead ganho num funil deste tipo, pulando os
+ * funis desligados (null = fim da linha). Cria o funil do sistema se ainda
+ * não existir (nasce ligado). */
+export async function winTargetFunnel(
+  funnelRepository: IFunnelRepository,
+  organizationId: string,
+  wonKind: FunnelKind,
+): Promise<FunnelRecord | null> {
+  const funnels = await funnelRepository.listByOrganization(organizationId)
+  let next = nextFunnelKindOnWin(wonKind)
+  while (next) {
+    const kind = next
+    const existing = funnels.find((funnel) => funnel.kind === kind)
+    if (!existing) return ensureSystemFunnel(funnelRepository, organizationId, kind)
+    if (existing.isActive !== false) return existing
+    next = nextFunnelKindOnWin(kind)
+  }
+  return null
+}
+
+export const INACTIVE_FUNNEL_MESSAGE =
+  'Este funil está desligado — religue em Configurações → Funis.'
 
 /** Vendedor só acompanha o funil ADM — não move, edita, exclui nem cria. */
 export function assertCanChangeLeadsInFunnel(
@@ -99,4 +128,4 @@ export function assertCanChangeLeadsInFunnel(
   }
 }
 
-export const FIXED_FUNNEL_MESSAGE = 'Este funil é fixo — não dá pra alterar nem excluir.'
+export const FIXED_FUNNEL_MESSAGE = 'Este funil é do sistema — não dá pra excluir.'

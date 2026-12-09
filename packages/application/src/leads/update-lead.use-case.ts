@@ -37,11 +37,7 @@ import { ValidationError } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
 import { syncLeadCommissions } from '../commissions/commission.use-cases'
 import { checklistFor } from '../funnels/funnel-checklists'
-import {
-  assertCanChangeLeadsInFunnel,
-  ensureSystemFunnel,
-  nextFunnelKindOnWin,
-} from '../funnels/system-funnels'
+import { assertCanChangeLeadsInFunnel, winTargetFunnel } from '../funnels/system-funnels'
 import {
   type ActivityMetadata,
   type IActivityLogRepository,
@@ -49,7 +45,11 @@ import {
   type NewActivityEntry,
 } from '../ports/activity-log.repository'
 import type { ICommissionRepository } from '../ports/commission.repository'
-import type { FunnelRecord, IFunnelRepository } from '../ports/funnel.repository'
+import {
+  type FunnelRecord,
+  type IFunnelRepository,
+  isSalesFunnelKind,
+} from '../ports/funnel.repository'
 import type { ILeadAdhesionRepository } from '../ports/lead-adhesion.repository'
 import type { ILeadChecklistRepository } from '../ports/lead-checklist.repository'
 import type { ILeadRepository, LeadRecord, UpdateLeadInput } from '../ports/lead.repository'
@@ -215,20 +215,22 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
     if (before) await this.recordActivity(input.userId, before, updated, input.changes)
 
     // Só no Ganho de verdade (não reenvio de won: true num lead já ganho).
-    const nextKind = wonFunnel ? nextFunnelKindOnWin(wonFunnel.kind) : null
-    if (isMarkingWon && !before?.wonAt && updated.wonAt && wonFunnel && nextKind) {
-      const targetFunnel = await ensureSystemFunnel(
-        this.funnelRepository,
-        updated.organizationId,
-        nextKind,
-      )
+    const isNewWin = isMarkingWon && !before?.wonAt && updated.wonAt && wonFunnel
+    const isSale = Boolean(wonFunnel && isSalesFunnelKind(wonFunnel.kind))
+    // Pula funil desligado (ADM desligado: o Ganho vai direto pro Pós-venda).
+    const targetFunnel =
+      isNewWin && wonFunnel
+        ? await winTargetFunnel(this.funnelRepository, updated.organizationId, wonFunnel.kind)
+        : null
+    if (isNewWin && wonFunnel && (targetFunnel || (isSale && this.commissionRepository))) {
       const adhesion = this.adhesionCopy
         ? await this.adhesionCopy.leadAdhesionRepository.findByLead(updated.id)
         : null
       // Venda com várias cotas: um card por cota (cada uma é digitada, paga
       // e contemplada separado). Com uma cota (ou sem ficha), um card só.
       const quotas = adhesion?.quotas ?? []
-      if (nextKind === 'BACKOFFICE' && this.commissionRepository) {
+      // A comissão nasce na venda — mesmo com o ADM desligado.
+      if (isSale && this.commissionRepository) {
         await syncLeadCommissions(this.commissionRepository, {
           lead: updated,
           quotas,
@@ -239,48 +241,50 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
       }
       const perQuota = quotas.length > 1
       const copies = perQuota ? quotas.map((quota, index) => ({ quota, index })) : [null]
-      for (const item of copies) {
-        const overrides = item
-          ? {
-              name: `${updated.name} — Cota ${item.index + 1}/${quotas.length}${
-                item.quota.groupCode ? ` · Grupo ${item.quota.groupCode}` : ''
-              }`,
-              valueCents: item.quota.assetValueCents ?? updated.valueCents,
-              quotaCount: 1,
-            }
-          : {}
-        const copy = await duplicateLeadRecord(
-          this.leadRepository,
-          this.funnelRepository,
-          updated,
-          wonFunnel.name,
-          targetFunnel.id,
-          overrides,
-        )
-        if (this.adhesionCopy) {
-          await copyLeadAdhesion(
-            this.adhesionCopy.leadAdhesionRepository,
-            this.adhesionCopy.storage,
+      if (targetFunnel) {
+        for (const item of copies) {
+          const overrides = item
+            ? {
+                name: `${updated.name} — Cota ${item.index + 1}/${quotas.length}${
+                  item.quota.groupCode ? ` · Grupo ${item.quota.groupCode}` : ''
+                }`,
+                valueCents: item.quota.assetValueCents ?? updated.valueCents,
+                quotaCount: 1,
+              }
+            : {}
+          const copy = await duplicateLeadRecord(
+            this.leadRepository,
+            this.funnelRepository,
             updated,
-            copy,
-            input.userId,
-            item ? item.index : undefined,
+            wonFunnel.name,
+            targetFunnel.id,
+            overrides,
           )
+          if (this.adhesionCopy) {
+            await copyLeadAdhesion(
+              this.adhesionCopy.leadAdhesionRepository,
+              this.adhesionCopy.storage,
+              updated,
+              copy,
+              input.userId,
+              item ? item.index : undefined,
+            )
+          }
+          await this.activityLog.record({
+            organizationId: updated.organizationId,
+            actorUserId: null,
+            action: 'lead.duplicated',
+            entityType: 'lead',
+            entityId: copy.id,
+            entityLabel: copy.name,
+            metadata: {
+              fromFunnelName: wonFunnel.name,
+              toFunnelName: targetFunnel.name,
+              automatic: true,
+              ...(item ? { quota: item.index + 1, quotaTotal: quotas.length } : {}),
+            },
+          })
         }
-        await this.activityLog.record({
-          organizationId: updated.organizationId,
-          actorUserId: null,
-          action: 'lead.duplicated',
-          entityType: 'lead',
-          entityId: copy.id,
-          entityLabel: copy.name,
-          metadata: {
-            fromFunnelName: wonFunnel.name,
-            toFunnelName: targetFunnel.name,
-            automatic: true,
-            ...(item ? { quota: item.index + 1, quotaTotal: quotas.length } : {}),
-          },
-        })
       }
     }
 

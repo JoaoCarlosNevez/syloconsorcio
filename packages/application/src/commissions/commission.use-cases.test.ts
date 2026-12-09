@@ -734,6 +734,7 @@ describe('UpdateLeadUseCase → comissões', () => {
     name: 'Comercial',
     isDefault: true,
     duplicateToFunnelId: null,
+    isActive: true,
     kind: 'COMMERCIAL' as const,
     stages: [
       { id: 'stage-last', funnelId: 'funnel-sales', name: 'Fechado', color: '#000', position: 0 },

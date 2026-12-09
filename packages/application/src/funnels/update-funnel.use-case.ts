@@ -3,8 +3,9 @@
 // Guarda: não deixa remover (omitir da lista `stages`) um estágio que ainda
 // tem leads — o usuário precisa mover os leads antes.
 //
-// Funis fixos (ver system-funnels.ts): ADM e Pós-venda não mudam em nada; o
-// Comercial só muda as etapas (nome fixo, sempre o padrão). E o
+// Funis do sistema (ver system-funnels.ts): o Comercial só muda as etapas
+// (nome fixo, sempre o padrão, sempre ligado); ADM e Pós-venda mudam nome e
+// etapas e podem ser desligados (isActive) — nunca viram o padrão. E o
 // gatilho "passar o bastão" (duplicateToFunnelId) não pode mais ser ligado —
 // o Ganho de um funil de vendas já vai sozinho pro ADM; só desligar (null).
 
@@ -13,7 +14,7 @@ import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activi
 import type { FunnelRecord, IFunnelRepository, UpdateFunnelInput } from '../ports/funnel.repository'
 import type { UseCase } from '../ports/use-case'
 
-import { FIXED_FUNNEL_MESSAGE, hasFixedStages } from './system-funnels'
+import { canDeactivateFunnel } from './system-funnels'
 export interface UpdateFunnelUseCaseInput {
   id: string
   organizationId: string
@@ -31,8 +32,10 @@ export class UpdateFunnelUseCase implements UseCase<UpdateFunnelUseCaseInput, Fu
     const current = await this.funnelRepository.findById(input.id, input.organizationId)
     if (!current) return null
 
-    if (hasFixedStages(current.kind)) {
-      throw new ValidationError([{ field: 'id', message: FIXED_FUNNEL_MESSAGE }])
+    if (input.changes.isActive !== undefined && !canDeactivateFunnel(current.kind)) {
+      throw new ValidationError([
+        { field: 'isActive', message: 'Só o ADM e o Pós-venda podem ser desligados.' },
+      ])
     }
     // Comercial: só as etapas mudam — o nome é fixo e ele é sempre o padrão.
     if (current.kind === 'COMMERCIAL') {

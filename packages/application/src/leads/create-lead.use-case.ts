@@ -11,7 +11,7 @@
 // é o mesmo negócio sendo encaminhado de propósito pra outro setor/funil.
 
 import { type Role, ValidationError } from '@sylocrm/domain'
-import { assertCanChangeLeadsInFunnel } from '../funnels/system-funnels'
+import { INACTIVE_FUNNEL_MESSAGE, assertCanChangeLeadsInFunnel } from '../funnels/system-funnels'
 import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activity-log.repository'
 import type { IFunnelRepository } from '../ports/funnel.repository'
 import type { ILeadRepository, LeadRecord } from '../ports/lead.repository'
@@ -47,6 +47,9 @@ export class CreateLeadUseCase implements UseCase<CreateLeadInput, LeadRecord> {
     const funnel = await this.funnelRepository.findById(input.funnelId, input.organizationId)
     if (!funnel) {
       throw new ValidationError([{ field: 'funnelId', message: 'Funil não encontrado.' }])
+    }
+    if (funnel.isActive === false) {
+      throw new ValidationError([{ field: 'funnelId', message: INACTIVE_FUNNEL_MESSAGE }])
     }
     if (input.actorRole) assertCanChangeLeadsInFunnel(funnel, { role: input.actorRole })
     const firstStage = funnel.stages[0]

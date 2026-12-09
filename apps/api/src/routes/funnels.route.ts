@@ -58,6 +58,8 @@ const updateFunnelSchema = z.object({
   isDefault: z.boolean().optional(),
   stages: z.array(stageInputSchema).optional(),
   duplicateToFunnelId: z.string().uuid().nullable().optional(),
+  /** Liga/desliga o ADM ou o Pós-venda. */
+  isActive: z.boolean().optional(),
 })
 
 function validationErrorResponse(fieldErrors: Record<string, string[] | undefined>) {

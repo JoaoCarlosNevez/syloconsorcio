@@ -24,6 +24,7 @@ const FUNNEL_COLUMNS = {
   isDefault: funnels.isDefault,
   duplicateToFunnelId: funnels.duplicateToFunnelId,
   kind: funnels.kind,
+  isActive: funnels.isActive,
   createdAt: funnels.createdAt,
   updatedAt: funnels.updatedAt,
 } as const
@@ -146,7 +147,8 @@ export class DrizzleFunnelRepository implements IFunnelRepository {
       if (
         input.name !== undefined ||
         input.isDefault !== undefined ||
-        input.duplicateToFunnelId !== undefined
+        input.duplicateToFunnelId !== undefined ||
+        input.isActive !== undefined
       ) {
         await tx
           .update(funnels)
@@ -156,6 +158,7 @@ export class DrizzleFunnelRepository implements IFunnelRepository {
             ...(input.duplicateToFunnelId !== undefined
               ? { duplicateToFunnelId: input.duplicateToFunnelId }
               : {}),
+            ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
             updatedAt: new Date(),
           })
           .where(eq(funnels.id, id))

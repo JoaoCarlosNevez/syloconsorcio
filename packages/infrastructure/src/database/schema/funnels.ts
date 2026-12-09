@@ -19,6 +19,10 @@
 // etapas fixas — e 'SALES' (funis de venda extras, configuráveis). Um de cada
 // tipo do sistema por organização (índice único parcial). Ver
 // application/src/funnels/system-funnels.ts.
+//
+// isActive: o Dono pode desligar o ADM e o Pós-venda — some do menu e o Ganho
+// passa a pular esse funil. Nada é apagado: religar traz os cards de volta.
+// Comercial e funis extras são sempre ativos.
 
 import { sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
@@ -41,6 +45,7 @@ export const funnels = pgTable(
       .$type<'COMMERCIAL' | 'SALES' | 'BACKOFFICE' | 'POST_SALE'>()
       .notNull()
       .default('SALES'),
+    isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
