@@ -298,14 +298,23 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).toContain('comissoes/minhas')
   })
 
-  it('Administrativo: distribui leads mas não gerencia equipe nem reabre perdidos', () => {
+  it('Administrativo: fica no ADM — distribui lá, mas não gerencia equipe nem reabre perdidos', () => {
     const ids = topicIds(filterManual(HELP_MANUAL, BACKOFFICE))
-    expect(ids).toContain('comercial/distribuir')
+    expect(ids).toEqual(expect.arrayContaining(['adm/ficha-adm', 'adm/operar']))
+    expect(ids).not.toContain('adm/acompanhar')
     expect(ids).not.toContain('configuracoes/equipe')
     expect(ids).not.toContain('ganho-perdido/reabrir')
     // tem patente (definida pelo Dono), mas não define a de ninguém
     expect(ids).toContain('patentes/sua-patente')
     expect(ids).not.toContain('patentes/definir-patente')
+  })
+
+  it('Administrativo: não vê Comercial, Pós-venda, Ranking nem proposta', () => {
+    const sections = sectionIds(filterManual(HELP_MANUAL, BACKOFFICE))
+    expect(sections).toContain('adm')
+    for (const s of ['comercial', 'pos-venda', 'ranking', 'proposta', 'ganho-perdido']) {
+      expect(sections).not.toContain(s)
+    }
   })
 
   it('Administrativo: não tem comissões em lugar nenhum do manual', () => {

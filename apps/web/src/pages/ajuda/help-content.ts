@@ -34,6 +34,12 @@ const SELLS: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['net
 /** Comissões: todo mundo menos o Administrativo (regra de showsCommissionsTab). */
 const COMMISSIONS: HelpAudience = { anyOf: [SELLS, NETWORK] }
 const OWNER_SETTINGS: HelpAudience = { all: ['organization.update'] }
+/** Todos menos o Administrativo, que fica só no ADM (role-access.ts + lead-scope.ts):
+ * sem Comercial, Pós-venda, Ranking e Comissões. */
+const NOT_BACKOFFICE: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'] }
+/** Comercial e Pós-venda: quem trabalha com leads, menos o Administrativo. */
+const SALES_FUNNELS: HelpAudience = { all: ['lead.read'], roles: ['SELLER', 'MANAGER', 'ADMIN'] }
+const BACKOFFICE: HelpAudience = { roles: ['BACKOFFICE'] }
 
 export const HELP_MANUAL: readonly HelpSection[] = [
   // ── Primeiros passos ───────────────────────────────────────────────────────
@@ -79,7 +85,11 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               { text: '**Início** — o resumo do seu dia ou da sua equipe.' },
               {
                 text: '**Comercial**, **ADM** e **Pós-venda** — os funis de clientes.',
-                audience: LEADS,
+                audience: SALES_FUNNELS,
+              },
+              {
+                text: '**ADM** — o funil das cotas vendidas, onde você confere e efetiva cada uma.',
+                audience: BACKOFFICE,
               },
               {
                 text: '**Tarefas** e **Chat** — o que fazer e a conversa com a equipe.',
@@ -90,7 +100,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: SELLS,
               },
               { text: '**Comissões** — as comissões da rede.', audience: NETWORK },
-              { text: '**Ranking** — o pódio de vendas e a corrida de ligações e visitas.' },
+              {
+                text: '**Ranking** — o pódio de vendas e a corrida de ligações e visitas.',
+                audience: NOT_BACKOFFICE,
+              },
               { text: '**Configurações** — a sua conta e, para gestores, a organização.' },
               { text: '**Ajuda** — este manual.' },
             ],
@@ -98,6 +111,11 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'paragraph',
             text: 'No pé do menu ficam o botão **Sair**, o sininho de notificações e o seu cartão — clique nele para abrir o seu **Perfil**.',
+          },
+          {
+            kind: 'paragraph',
+            audience: LEADS,
+            text: 'O **ADM** e o **Pós-venda** podem ter outro nome na sua organização, e somem do menu quando o Dono desliga o funil.',
           },
           {
             kind: 'tip',
@@ -150,9 +168,11 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               organizationTypes: ['REPRESENTACAO', 'INCORPORADORA'],
             },
             items: [
-              { text: 'Vê os leads de toda a representação e escolhe o responsável por eles.' },
               {
-                text: 'Opera os funis **ADM** e **Pós-venda**: confere documentos, efetiva cotas e acompanha os pagamentos.',
+                text: 'Trabalha no funil **ADM**: confere documentos, efetiva as cotas vendidas e escolhe o responsável por cada cliente.',
+              },
+              {
+                text: 'Não acessa o Comercial, o Pós-venda, o Ranking nem as Comissões — nem no computador, nem no celular.',
               },
               { text: 'Cria tarefas para qualquer pessoa ou para a fila de um setor.' },
               { text: 'Não gerencia equipe nem configurações da organização.' },
@@ -286,7 +306,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     title: 'Comercial: funil e leads',
     summary: 'Onde a venda acontece: cadastrar, organizar e acompanhar cada lead.',
     icon: 'funnel',
-    audience: LEADS,
+    audience: SALES_FUNNELS,
     topics: [
       {
         id: 'visao-geral',
@@ -557,7 +577,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     title: 'Simulação e proposta',
     summary: 'Monte a simulação, gere o PDF e mande o link da proposta ao cliente.',
     icon: 'proposal',
-    audience: LEADS,
+    audience: SALES_FUNNELS,
     topics: [
       {
         id: 'simular',
@@ -699,6 +719,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           'anexos',
           'gmail',
           'outlook',
+          'cópia',
         ],
         blocks: [
           {
@@ -714,6 +735,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Você recebe uma **cópia** no seu e-mail, e a **resposta** da administradora chega direto pra você — funciona com Gmail, Outlook ou qualquer outro.',
               },
             ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'Se o Dono cadastrou **E-mails da equipe em cópia** (em **Configurações → Administradoras**), eles também recebem cópia de toda ficha enviada.',
           },
           {
             kind: 'paragraph',
@@ -738,7 +763,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     title: 'Ganho e Perdido',
     summary: 'Como fechar a venda, registrar uma perda e o que acontece depois.',
     icon: 'won',
-    audience: EDIT_LEADS,
+    audience: { all: ['lead.update'], roles: ['SELLER', 'MANAGER', 'ADMIN'] },
     topics: [
       {
         id: 'ganho',
@@ -758,10 +783,15 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             title: 'O que acontece em seguida:',
             items: [
               {
-                text: 'Uma cópia do cliente vai para o funil **ADM**, na etapa **Conferência de documentos**, levando a ficha de adesão e os documentos. Você continua como responsável.',
+                text: 'Uma cópia do cliente vai para a primeira etapa do funil **ADM**, levando a ficha de adesão e os documentos. Você continua como responsável.',
               },
               { text: 'Se a ficha tem várias cotas, cada cota vira um cartão no ADM.' },
-              { text: 'Cada cota gera uma comissão prevista para o vendedor.' },
+              {
+                text: 'Se o Dono desligou o ADM, a cópia vai direto para o **Pós-venda**; com os dois desligados, nenhuma cópia é criada.',
+              },
+              {
+                text: 'Cada cota gera uma comissão prevista para o vendedor — mesmo com o ADM ou o Pós-venda desligado.',
+              },
               { text: 'A venda conta para a meta e para o ranking do mês.' },
             ],
           },
@@ -827,11 +857,15 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         blocks: [
           {
             kind: 'paragraph',
-            text: 'Toda venda ganha no Comercial cai sozinha no ADM. As etapas são: **Conferência de documentos**, **Enviado**, **Checado**, **Pendência** e **Efetivado**.',
+            text: 'Toda venda ganha no Comercial cai sozinha no ADM. As etapas de fábrica são: **Conferência de documentos**, **Enviado**, **Checado**, **Pendência** e **Efetivado** — o Dono pode renomear o funil e ajustar as etapas.',
           },
           {
             kind: 'paragraph',
             text: 'Enquanto ninguém ganhou uma venda, o ADM aparece vazio — ele é criado na primeira venda.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'Se o Dono desligar o ADM, ele some do menu e a aba mostra o aviso de funil desligado. Os cartões que já estavam lá ficam guardados e voltam quando ele for religado.',
           },
         ],
       },
@@ -856,6 +890,36 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         ],
       },
       {
+        id: 'ficha-adm',
+        title: 'A ficha do cliente no ADM',
+        audience: BACKOFFICE,
+        keywords: ['ficha', 'responsável', 'histórico', 'busca', 'cliente'],
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: 'Você vê os clientes do ADM de toda a representação. Clique num cartão para abrir a ficha: ela tem as abas **Ficha de Qualificação**, **Simulações**, **Adesão**, **Anexos**, **Chat** e **Checklist**.',
+          },
+          {
+            kind: 'list',
+            items: [
+              {
+                text: 'Busque um cliente em **Buscar por nome ou telefone...**.',
+              },
+              {
+                text: 'Na **Ficha de Qualificação**, troque o **Responsável** pelo cliente, se precisar.',
+                audience: ASSIGN,
+              },
+              {
+                text: 'No **Histórico**, à direita, veja tudo o que aconteceu e deixe comentários para a equipe.',
+              },
+              {
+                text: 'Use **Mandar pra alguém** ou a aba **Chat** para falar com o vendedor sobre o cliente.',
+              },
+            ],
+          },
+        ],
+      },
+      {
         id: 'operar',
         title: 'Conferir e efetivar uma cota',
         audience: ADM_OPERATORS,
@@ -869,9 +933,13 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Marque os itens conforme avança: **Documentos conferidos**, **Proposta digitada na administradora** (o cartão vai para **Enviado**), **Boleto da 1ª parcela enviado ao cliente** e **Grupo e cota informados (efetivada)** (o cartão vai para **Efetivado**).',
               },
               {
-                text: 'Com tudo marcado, clique em **Marcar como Ganho**. O cliente segue para o **Pós-venda**.',
+                text: 'Com tudo marcado, clique em **Marcar como Ganho**. O cliente segue para o **Pós-venda** (se ele estiver ligado).',
               },
             ],
+          },
+          {
+            kind: 'warning',
+            text: 'O checklist move o cartão pelo **nome** da etapa. Se o Dono renomear ou remover as etapas **Enviado** ou **Efetivado**, os itens continuam valendo, mas o cartão deixa de andar sozinho — mova à mão.',
           },
           {
             kind: 'tip',
@@ -892,7 +960,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     title: 'Pós-venda',
     summary: 'Acompanhe o cliente depois da efetivação: boas-vindas, boletos e contemplação.',
     icon: 'postSale',
-    audience: LEADS,
+    audience: SALES_FUNNELS,
     topics: [
       {
         id: 'como-funciona',
@@ -901,7 +969,11 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         blocks: [
           {
             kind: 'paragraph',
-            text: 'Quando uma cota é efetivada no ADM, o cliente entra no Pós-venda. As etapas são: **Boas-vindas**, **Aguardando 1º boleto**, **Em dia**, **Atrasado** e **Contemplado**.',
+            text: 'Quando uma cota é efetivada no ADM, o cliente entra no Pós-venda. As etapas de fábrica são: **Boas-vindas**, **Aguardando 1º boleto**, **Em dia**, **Atrasado** e **Contemplado** — o Dono pode renomear o funil e ajustar as etapas.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'Se o Dono desligar o Pós-venda, ele some do menu e os cartões ficam guardados até ele ser religado.',
           },
           {
             kind: 'list',
@@ -914,6 +986,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               },
               { text: '**Contemplado** — vai para **Contemplado**.' },
             ],
+          },
+          {
+            kind: 'warning',
+            text: 'O checklist e as parcelas movem o cartão pelo **nome** da etapa. Se o Dono renomear ou remover **Aguardando 1º boleto**, **Em dia**, **Atrasado** ou **Contemplado**, o cartão deixa de andar sozinho — e, sem a etapa **Atrasado**, o painel deixa de contar a inadimplência.',
           },
         ],
       },
@@ -1103,7 +1179,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     title: 'Ranking e corrida',
     summary: 'O pódio de vendas e a corrida de ligações e visitas.',
     icon: 'ranking',
-    audience: { none: ['network.read'] },
+    audience: { none: ['network.read'], roles: ['SELLER', 'MANAGER', 'ADMIN'] },
     topics: [
       {
         id: 'como-funciona',
@@ -1321,7 +1397,11 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
-            text: 'A ordem é: **Bronze**, **Prata**, **Ouro**, **Platina** e **Diamante**. O XP não muda a patente sozinho — ninguém define a própria patente; quem sobe é quem está acima de você.',
+            text: 'A ordem é: **Bronze**, **Prata**, **Ouro**, **Platina** e **Diamante**. Quem entra na equipe começa em Bronze. O XP não muda a patente sozinho — ninguém define a própria patente; quem sobe é quem está acima de você.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'Se você estiver em **Sem nível**, fica sem anel colorido e sem selo.',
           },
         ],
       },
@@ -1335,7 +1415,9 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             kind: 'steps',
             steps: [
               { text: 'Vá em **Configurações → Equipe** e clique na pessoa.' },
-              { text: 'Escolha a **Patente** e clique em **Salvar**.' },
+              {
+                text: 'Escolha a **Patente** — de **Bronze** a **Diamante**, ou **Sem nível** para deixar a pessoa sem anel colorido e sem selo — e clique em **Salvar**.',
+              },
             ],
           },
           {
@@ -1660,7 +1742,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: { all: ['reports.read'], none: ['network.read'] },
               },
               {
-                text: '**Hoje** — quantos clientes há em cada etapa do ADM e do Pós-venda, os parados e as tarefas do dia.',
+                text: '**Hoje** — quantos clientes há em cada etapa do ADM, os parados e as tarefas do dia.',
                 audience: { roles: ['BACKOFFICE'] },
               },
               {
@@ -1672,8 +1754,12 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: NO_ASSIGN,
               },
               {
-                text: '**Leads** / **Funis** — os leads de todos os funis, com filtro por funil e por vendedor.',
-                audience: ASSIGN,
+                text: '**Leads** — os leads de todos os funis, com filtro por funil e por vendedor.',
+                audience: { all: ['lead.assign'], roles: ['MANAGER', 'ADMIN'] },
+              },
+              {
+                text: '**Funis** — os clientes do ADM, com busca e filtro de etapa.',
+                audience: BACKOFFICE,
               },
               {
                 text: '**Tarefas** — atrasadas, hoje, amanhã, depois e a fila do setor.',
@@ -1849,7 +1935,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: { all: ['team.role_update'] },
               },
               {
-                text: '**Patente** (todos menos o Dono; o Supervisor define só a dos Vendedores).',
+                text: '**Patente** (todos menos o Dono; o Supervisor define só a dos Vendedores). **Sem nível** deixa a pessoa sem anel e sem selo.',
                 audience: { all: ['team.tier_update'] },
               },
               { text: '**Meta de vendas** em R$.', audience: { all: ['team.goal_update'] } },
@@ -1898,18 +1984,46 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         id: 'funis',
         title: 'Funis e etapas',
         audience: OWNER_SETTINGS,
-        keywords: ['funil', 'etapas', 'estágios', 'novo funil'],
+        keywords: ['funil', 'etapas', 'estágios', 'novo funil', 'desligar', 'ligar', 'renomear'],
         blocks: [
           {
             kind: 'steps',
-            title: 'Editar as etapas do funil:',
+            title: 'Editar um funil:',
             steps: [
               { text: 'Em **Configurações → Organização**, desça até **Funis**.' },
-              { text: 'Clique em **Editar** no funil.' },
               {
-                text: 'Arraste para reordenar, renomeie, escolha a cor, use **Adicionar Estágio** ou o × para remover (só etapas sem leads).',
+                text: 'Clique em **Editar** no funil — vale para todos, inclusive o ADM e o Pós-venda.',
+              },
+              {
+                text: 'Mude o nome do funil (o Comercial tem nome fixo), arraste para reordenar as etapas, renomeie, escolha a cor, use **Adicionar Estágio** ou o × para remover (só etapas sem leads).',
               },
               { text: 'Clique em **Salvar**.' },
+            ],
+          },
+          {
+            kind: 'warning',
+            text: 'O checklist do ADM e do Pós-venda move o cartão pelo **nome** da etapa (no ADM: **Enviado** e **Efetivado**; no Pós-venda: **Aguardando 1º boleto**, **Em dia**, **Atrasado** e **Contemplado**). Se você renomear ou remover essas etapas, nada quebra, mas o cartão deixa de andar sozinho — e, sem **Atrasado**, o painel deixa de contar a inadimplência.',
+          },
+          {
+            kind: 'steps',
+            title: 'Desligar ou ligar o ADM ou o Pós-venda:',
+            steps: [
+              { text: 'Na linha do funil, clique em **Desligar**.' },
+              {
+                text: 'O funil some do menu de todos, a aba mostra o aviso de funil desligado e não dá para criar lead nele. Os cartões ficam guardados.',
+              },
+              { text: 'Para voltar, clique em **Ligar**. Os cartões reaparecem como estavam.' },
+            ],
+          },
+          {
+            kind: 'list',
+            title: 'Com um funil desligado, o Ganho pula ele:',
+            items: [
+              {
+                text: 'ADM desligado: o Ganho no Comercial manda o cliente direto para o Pós-venda.',
+              },
+              { text: 'ADM e Pós-venda desligados: o Ganho não cria cópia em lugar nenhum.' },
+              { text: 'As comissões continuam nascendo na venda, como sempre.' },
             ],
           },
           {
@@ -1922,7 +2036,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
-            text: 'O ADM e o Pós-venda têm etapas fixas e não podem ser editados. O funil Comercial não pode ser renomeado nem excluído.',
+            text: 'O funil Comercial não pode ser renomeado, desligado nem excluído. O ADM e o Pós-venda podem ser desligados, mas não excluídos.',
           },
         ],
       },
@@ -1930,7 +2044,15 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         id: 'administradoras',
         title: 'Administradoras',
         audience: OWNER_SETTINGS,
-        keywords: ['administradora', 'porto', 'embracon', 'e-mail da administradora'],
+        keywords: [
+          'administradora',
+          'porto',
+          'embracon',
+          'e-mail da administradora',
+          'cópia',
+          'cc',
+          'e-mails da equipe',
+        ],
         blocks: [
           {
             kind: 'steps',
@@ -1944,6 +2066,19 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'paragraph',
             text: 'As administradoras cadastradas aparecem como sugestão na ficha de adesão e são o destino do envio da ficha.',
+          },
+          {
+            kind: 'steps',
+            title: 'Mandar cópia das fichas para a equipe:',
+            steps: [
+              {
+                text: 'Na mesma tela, no cartão **E-mails da equipe em cópia**, preencha até 10 e-mails (separe por vírgula).',
+              },
+              { text: 'Clique em **Salvar**.' },
+              {
+                text: 'A partir daí, toda ficha enviada para a administradora vai em cópia para esses e-mails, além de quem enviou. Deixe vazio para só quem enviou receber a cópia.',
+              },
+            ],
           },
         ],
       },
@@ -2099,7 +2234,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
       {
         id: 'nao-vejo-lead',
         title: 'Não estou vendo um lead que deveria ver',
-        audience: LEADS,
+        audience: SALES_FUNNELS,
         blocks: [
           {
             kind: 'list',
