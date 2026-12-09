@@ -8,11 +8,15 @@
 //   MASTER         → a organização ativa + todas as suas Representações
 //   INCORPORADORA  → a organização ativa + todos os Masters + todas as Representações deles
 //
+// O Administrativo (Role.BACKOFFICE) só enxerga leads do funil ADM — nada do
+// Comercial, dos funis de vendas extras nem do Pós-venda.
+//
 // A hierarquia tem no máximo 3 níveis (AGENTS.md §6), então a resolução é feita
 // com duas buscas diretas — não é necessária uma CTE recursiva genérica.
 
-import { DataScope } from '@sylocrm/domain'
+import { DataScope, Role } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
+import type { FunnelKind } from '../ports/funnel.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 
 export interface LeadScope {
@@ -21,9 +25,26 @@ export interface LeadScope {
   /** Supervisor com time: só leads/tarefas atribuídos a estes usuários (o
    * time + o próprio supervisor) ou sem responsável (a distribuir). */
   teamUserIds?: string[]
+  /** Só leads de funis destes tipos (Administrativo: só o ADM). */
+  funnelKinds?: FunnelKind[]
+}
+
+/** Funis que o papel enxerga (ausente = todos). */
+export function funnelKindsForRole(role: Role): FunnelKind[] | undefined {
+  return role === Role.BACKOFFICE ? ['BACKOFFICE'] : undefined
 }
 
 export async function resolveLeadScope(
+  membership: MembershipContext,
+  userId: string,
+  organizationRepository: IOrganizationRepository,
+): Promise<LeadScope> {
+  const scope = await resolveOrganizationScope(membership, userId, organizationRepository)
+  const funnelKinds = funnelKindsForRole(membership.role)
+  return funnelKinds ? { ...scope, funnelKinds } : scope
+}
+
+async function resolveOrganizationScope(
   membership: MembershipContext,
   userId: string,
   organizationRepository: IOrganizationRepository,

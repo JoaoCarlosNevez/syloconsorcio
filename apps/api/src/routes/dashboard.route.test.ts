@@ -216,6 +216,15 @@ describe('GET /dashboard/ranking', () => {
     expect(bad.statusCode).toBe(400)
   })
 
+  it('keeps the Administrativo out of both rankings', async () => {
+    const { app } = buildTestApp({ ...SELLER_MEMBERSHIP, role: Role.BACKOFFICE })
+
+    for (const url of ['/dashboard/ranking', '/dashboard/ranking/activities']) {
+      const response = await app.inject({ method: 'GET', url, headers: AUTH_HEADERS })
+      expect(response.statusCode).toBe(403)
+    }
+  })
+
   it('returns 401 without a token', async () => {
     const { app } = buildTestApp(SELLER_MEMBERSHIP)
 

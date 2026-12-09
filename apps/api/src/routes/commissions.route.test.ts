@@ -187,6 +187,23 @@ describe('commissionsRoute', () => {
     expect(response.statusCode).toBe(400)
   })
 
+  it('keeps the Administrativo out of the commissions', async () => {
+    const { app } = setup({ ...SELLER_MEMBERSHIP, role: Role.BACKOFFICE })
+    const mine = await app.inject({
+      method: 'GET',
+      url: '/commissions/mine',
+      headers: AUTH_HEADERS,
+    })
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: '/commissions/00000000-0000-4000-8000-000000000001',
+      headers: AUTH_HEADERS,
+      payload: { status: 'PAID' },
+    })
+    expect(mine.statusCode).toBe(403)
+    expect(patch.statusCode).toBe(403)
+  })
+
   it('GET /commissions is forbidden to sellers and open to supervisors', async () => {
     expect(
       (

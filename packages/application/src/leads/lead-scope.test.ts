@@ -37,4 +37,14 @@ describe('resolveLeadScope', () => {
 
     expect(scope).toEqual({ organizationIds: ['org-01'] })
   })
+
+  it('keeps the Administrativo inside the ADM funnel', async () => {
+    const scope = await resolveLeadScope(
+      { ...MANAGER, role: Role.BACKOFFICE },
+      'dani',
+      organizationRepository,
+    )
+
+    expect(scope).toEqual({ organizationIds: ['org-01'], funnelKinds: ['BACKOFFICE'] })
+  })
 })

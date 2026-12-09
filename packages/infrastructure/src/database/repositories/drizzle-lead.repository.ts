@@ -97,6 +97,12 @@ function buildScopeConditions(scope: LeadScopeFilter) {
     const team = or(inArray(leads.assignedUserId, scope.teamUserIds), isNull(leads.assignedUserId))
     if (team) conditions.push(team)
   }
+  // Administrativo: só leads de funis destes tipos (o ADM).
+  if (scope.funnelKinds) {
+    conditions.push(
+      sql`${leads.funnelId} in (select ${funnels.id} from ${funnels} where ${inArray(funnels.kind, scope.funnelKinds)})`,
+    )
+  }
   return conditions
 }
 

@@ -7,6 +7,8 @@
 // `organizationIds` nunca vem do cliente: é resolvido pelo use case a partir do
 // DataScope da Membership ativa (ver packages/application/src/leads/lead-scope.ts).
 
+import type { FunnelKind } from './funnel.repository'
+
 /**
  * aberto: pipeline ativo (wonAt e lostAt null) — padrão. ganho: wonAt setado.
  * perdido: lostAt setado (exige Permission.LEAD_MANAGE_LOST, checado na camada
@@ -105,6 +107,8 @@ export interface LeadScopeFilter {
   assignedUserId?: string
   /** Supervisor com time — atribuídos a um destes usuários ou sem responsável. */
   teamUserIds?: string[]
+  /** Só leads de funis destes tipos (Administrativo: só o ADM). */
+  funnelKinds?: FunnelKind[]
 }
 
 export interface LeadListFilter extends LeadScopeFilter {

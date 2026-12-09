@@ -72,11 +72,11 @@ import {
   GetMyXpUseCase,
   GetSalesRankingUseCase,
 } from '@sylocrm/application'
-import { AuthorizationError, Permission } from '@sylocrm/domain'
+import { AuthorizationError, Permission, Role } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { createAuthMiddleware } from '../middleware/auth.middleware'
-import { requirePermission } from '../middleware/permission.middleware'
+import { denyRole, requirePermission } from '../middleware/permission.middleware'
 import { createTenantMiddleware } from '../middleware/tenant.middleware'
 
 interface DashboardRouteOptions {
@@ -248,10 +248,13 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
     },
   )
 
+  // O Administrativo não participa nem vê o ranking.
+  const denyBackoffice = denyRole(Role.BACKOFFICE, 'O Administrativo não tem acesso ao ranking.')
+
   // ── GET /dashboard/ranking/activities ─────────────────────────────────────
   fastify.get(
     '/dashboard/ranking/activities',
-    { preHandler: [authMiddleware, tenantMiddleware] },
+    { preHandler: [authMiddleware, tenantMiddleware, denyBackoffice] },
     async (request, reply) => {
       const query = rankingQuerySchema.safeParse(request.query)
       if (!query.success) {
@@ -275,7 +278,7 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
   // ── GET /dashboard/ranking ────────────────────────────────────────────────
   fastify.get(
     '/dashboard/ranking',
-    { preHandler: [authMiddleware, tenantMiddleware] },
+    { preHandler: [authMiddleware, tenantMiddleware, denyBackoffice] },
     async (request, reply) => {
       const query = rankingQuerySchema.safeParse(request.query)
       if (!query.success) {

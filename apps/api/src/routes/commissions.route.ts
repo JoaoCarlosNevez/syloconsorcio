@@ -32,11 +32,11 @@ import {
   ListCommissionsUseCase,
   UpdateCommissionUseCase,
 } from '@sylocrm/application'
-import { AuthorizationError, Permission, ValidationError } from '@sylocrm/domain'
+import { AuthorizationError, Permission, Role, ValidationError } from '@sylocrm/domain'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { createAuthMiddleware } from '../middleware/auth.middleware'
-import { requirePermission } from '../middleware/permission.middleware'
+import { denyRole, requirePermission } from '../middleware/permission.middleware'
 import { createTenantMiddleware } from '../middleware/tenant.middleware'
 
 interface CommissionsRouteOptions {
@@ -140,10 +140,13 @@ export const commissionsRoute: FastifyPluginAsync<CommissionsRouteOptions> = asy
     options.organizationRepository,
   )
 
+  // O Administrativo não tem comissões (nem vê as dos outros).
+  const denyBackoffice = denyRole(Role.BACKOFFICE, 'O Administrativo não tem acesso às comissões.')
+
   // ── GET /commissions/mine ─────────────────────────────────────────────────
   fastify.get(
     '/commissions/mine',
-    { preHandler: [authMiddleware, tenantMiddleware] },
+    { preHandler: [authMiddleware, tenantMiddleware, denyBackoffice] },
     async (request, reply) => {
       const parsed = mineQuerySchema.safeParse(request.query)
       if (!parsed.success) return validationError(reply, parsed.error.flatten().fieldErrors)
@@ -222,7 +225,7 @@ export const commissionsRoute: FastifyPluginAsync<CommissionsRouteOptions> = asy
   // A permissão (commission.manage ou network.read) é checada no use case.
   fastify.patch<{ Params: { id: string } }>(
     '/commissions/:id',
-    { preHandler: [authMiddleware, tenantMiddleware] },
+    { preHandler: [authMiddleware, tenantMiddleware, denyBackoffice] },
     async (request, reply) => {
       const parsed = patchSchema.safeParse(request.body ?? {})
       if (!parsed.success) return validationError(reply, parsed.error.flatten().fieldErrors)
