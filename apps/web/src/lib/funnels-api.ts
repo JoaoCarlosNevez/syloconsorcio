@@ -35,10 +35,13 @@ export interface Funnel {
   /** Antigo gatilho "passar o bastão" — não é mais usado: o Ganho de um
    * funil de vendas sempre vai pro funil ADM. */
   duplicateToFunnelId: string | null
-  /** Funis fixos do sistema: COMMERCIAL (o padrão; nome fixo, etapas
-   * editáveis) → BACKOFFICE (ADM) → POST_SALE (Pós-venda), estes dois com
-   * etapas fixas. SALES = funis de vendas extras, configuráveis. */
+  /** Funis do sistema: COMMERCIAL (o padrão; nome fixo, etapas editáveis)
+   * → BACKOFFICE (ADM) → POST_SALE (Pós-venda), estes dois com nome e etapas
+   * editáveis e que o Dono pode desligar. SALES = funis de vendas extras. */
   kind: FunnelKind
+  /** false = desligado pelo Dono (só ADM e Pós-venda): some do menu e o
+   * Ganho pula ele. Opcional enquanto a API antiga ainda responde. */
+  isActive?: boolean
   /** Sempre ordenados por position asc. */
   stages: FunnelStage[]
   createdAt: string
@@ -64,6 +67,8 @@ export interface UpdateFunnelPayload {
   stages?: StageInput[]
   /** null desativa o gatilho "passar o bastão". */
   duplicateToFunnelId?: string | null
+  /** Liga/desliga o ADM ou o Pós-venda. */
+  isActive?: boolean
 }
 
 export function listFunnels(organizationId: string): Promise<{ funnels: Funnel[] }> {

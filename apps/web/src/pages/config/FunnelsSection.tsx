@@ -33,6 +33,7 @@ import {
   useUpdateFunnel,
 } from '../../hooks/useFunnels'
 import { useActiveOrganization } from '../../hooks/useOrganization'
+import { isBasePlan } from '../../lib/base-plan'
 import { type Funnel, type FunnelStage, sortFunnels } from '../../lib/funnels-api'
 import styles from './ConfigPage.module.css'
 
@@ -330,20 +331,33 @@ function FunnelEditor({
 
 // ── Seção principal ──────────────────────────────────────────────────────────
 
-// Etiqueta e explicação dos funis fixos (ver application/src/funnels/system-funnels.ts).
+// Etiqueta e explicação dos funis do sistema (ver application/src/funnels/system-funnels.ts).
 const FIXED_BADGE: Partial<Record<Funnel['kind'], string>> = {
-  COMMERCIAL: 'Fixo · comercial',
-  BACKOFFICE: 'Fixo · ADM',
-  POST_SALE: 'Fixo · pós-venda',
+  COMMERCIAL: 'Sistema · comercial',
+  BACKOFFICE: 'Sistema · ADM',
+  POST_SALE: 'Sistema · pós-venda',
 }
 
 const FIXED_NOTE: Partial<Record<Funnel['kind'], string>> = {
   COMMERCIAL:
     'Funil padrão: todo lead novo entra aqui. Ao marcar Ganho, o lead vai pro ADM. O nome é fixo; as etapas você ajusta em Editar.',
   BACKOFFICE:
-    'Recebe todo lead ganho no Comercial, com a ficha de adesão e os documentos, pro Administrativo dar andamento. Ao marcar Ganho (Efetivado), o cliente vai pro Pós-venda.',
+    'Recebe todo lead ganho no Comercial, com a ficha de adesão e os documentos, pro Administrativo dar andamento. Ao marcar Ganho, o cliente vai pro Pós-venda. Desligado, o Ganho do Comercial vai direto pro Pós-venda.',
   POST_SALE:
     'Acompanhamento da cota depois de efetivada: recebe todo Ganho do ADM, com a ficha e os documentos.',
+}
+
+/** Os checklists movem o card pelo nome da etapa — renomear desliga isso. */
+const AUTOMATION_NOTE: Partial<Record<Funnel['kind'], string>> = {
+  BACKOFFICE:
+    'Os itens do checklist levam o card pras etapas "Enviado" e "Efetivado" — se você renomear ou remover essas etapas, o card deixa de andar sozinho.',
+  POST_SALE:
+    'Os itens do checklist e as parcelas levam o card pras etapas "Aguardando 1º boleto", "Em dia", "Atrasado" e "Contemplado" — se você renomear ou remover essas etapas, o card deixa de andar sozinho e o painel deixa de contar a inadimplência.',
+}
+
+/** Só o ADM e o Pós-venda podem ser desligados. */
+function canToggle(funnel: Funnel): boolean {
+  return funnel.kind === 'BACKOFFICE' || funnel.kind === 'POST_SALE'
 }
 
 export function FunnelsSection({ isAdmin }: { isAdmin: boolean }) {
@@ -351,6 +365,10 @@ export function FunnelsSection({ isAdmin }: { isAdmin: boolean }) {
   const { data, isLoading } = useFunnelsQuery(organizationId)
   const createFunnel = useCreateFunnel(organizationId)
   const deleteFunnel = useDeleteFunnel(organizationId)
+  const updateFunnel = useUpdateFunnel(organizationId)
+  const { membership } = useActiveOrganization()
+  // No Plano base o ADM é o app inteiro — não dá pra desligar.
+  const basePlan = isBasePlan(membership)
   const { toast } = useToast()
 
   const [editingFunnelId, setEditingFunnelId] = useState<string | null>(null)
@@ -396,6 +414,26 @@ export function FunnelsSection({ isAdmin }: { isAdmin: boolean }) {
     }
   }
 
+  async function handleToggle(funnel: Funnel) {
+    const turningOn = funnel.isActive === false
+    try {
+      await updateFunnel.mutateAsync({ id: funnel.id, payload: { isActive: turningOn } })
+      toast({
+        type: 'success',
+        title: turningOn ? `${funnel.name} ligado` : `${funnel.name} desligado`,
+        description: turningOn
+          ? undefined
+          : 'Sumiu do menu e o Ganho passa a pular ele. Os cards continuam guardados.',
+      })
+    } catch (error) {
+      toast({
+        type: 'error',
+        title: 'Não foi possível mudar o funil',
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }
+
   function totalLeads(funnel: Funnel) {
     return funnel.stages.reduce((sum, s: FunnelStage) => sum + (s.leadCount ?? 0), 0)
   }
@@ -421,6 +459,9 @@ export function FunnelsSection({ isAdmin }: { isAdmin: boolean }) {
                 {FIXED_BADGE[funnel.kind] && (
                   <span className={styles.funnelBadgeFixed}>{FIXED_BADGE[funnel.kind]}</span>
                 )}
+                {funnel.isActive === false && (
+                  <span className={styles.funnelBadgeOff}>Desligado</span>
+                )}
                 <span className={styles.funnelLeadCount}>{totalLeads(funnel)} lead(s)</span>
               </div>
               {FIXED_NOTE[funnel.kind] && (
@@ -430,8 +471,23 @@ export function FunnelsSection({ isAdmin }: { isAdmin: boolean }) {
                     ` Etapas: ${funnel.stages.map((stage) => stage.name).join(' → ')}.`}
                 </p>
               )}
-              {isAdmin && (funnel.kind === 'COMMERCIAL' || funnel.kind === 'SALES') && (
+              {editingFunnelId === funnel.id && AUTOMATION_NOTE[funnel.kind] && (
+                <p className={styles.funnelFixedNote}>{AUTOMATION_NOTE[funnel.kind]}</p>
+              )}
+              {isAdmin && (
                 <div className={styles.funnelListActions}>
+                  {canToggle(funnel) && !(basePlan && funnel.kind === 'BACKOFFICE') && (
+                    <button
+                      type="button"
+                      className={
+                        funnel.isActive === false ? styles.primaryBtn : styles.secondaryBtn
+                      }
+                      onClick={() => handleToggle(funnel)}
+                      disabled={updateFunnel.isPending}
+                    >
+                      {funnel.isActive === false ? 'Ligar' : 'Desligar'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={styles.secondaryBtn}

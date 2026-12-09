@@ -646,7 +646,8 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
     if (!organizationId || funnels.length === 0) return
     if (systemFunnel) {
       const locked = funnels.find((f) => f.kind === systemFunnel)
-      setActiveFunnelId(locked?.id ?? null)
+      // Desligado pelo Dono: não carrega o quadro (mostra o aviso).
+      setActiveFunnelId(locked && locked.isActive !== false ? locked.id : null)
       return
     }
     const storageKey = `sylocrm:kanban:activeFunnel:${organizationId}`
@@ -818,7 +819,16 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
     Boolean(systemFunnel) &&
     funnelsData !== undefined &&
     !funnels.some((f) => f.kind === systemFunnel)
-  const isLoading = !missingSystemFunnel && (isLoadingLeads || !organizationId || !activeFunnelId)
+  // ADM/Pós-venda desligado pelo Dono em Configurações → Funis.
+  const systemFunnelRecord = systemFunnel ? funnels.find((f) => f.kind === systemFunnel) : undefined
+  const inactiveSystemFunnel = systemFunnelRecord?.isActive === false
+  const unavailableSystemFunnel = missingSystemFunnel || inactiveSystemFunnel
+  // O Dono pode renomear o ADM e o Pós-venda.
+  const systemTitle = systemFunnel
+    ? (systemFunnelRecord?.name ?? SYSTEM_TAB_TITLE[systemFunnel])
+    : 'Comercial'
+  const isLoading =
+    !unavailableSystemFunnel && (isLoadingLeads || !organizationId || !activeFunnelId)
 
   // Segunda metade do "abrir lead vindo de fora" (ver pendingLead acima):
   // espera o funil certo carregar e o card entrar no board, então abre.
@@ -1014,14 +1024,12 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
       <div className={styles.page}>
         {/* ── Header ──────────────────────────────────────────────────── */}
         <header className={styles.header}>
-          <h1 className={styles.title}>
-            {systemFunnel ? SYSTEM_TAB_TITLE[systemFunnel] : 'Comercial'}
-          </h1>
+          <h1 className={styles.title}>{systemTitle}</h1>
           <button
             type="button"
             className={styles.newLeadBtn}
             onClick={() => setIsCreateOpen(true)}
-            disabled={!organizationId || isFollowOnly}
+            disabled={!organizationId || isFollowOnly || unavailableSystemFunnel}
             title={
               isFollowOnly
                 ? 'Leads do funil ADM chegam sozinhos quando uma venda é ganha.'
@@ -1280,6 +1288,12 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
         )}
 
         {/* ── Estado vazio ─────────────────────────────────────────────── */}
+        {inactiveSystemFunnel && (
+          <EmptyState
+            title={`${systemTitle} desligado`}
+            description="O Dono pode religar em Configurações → Funis. Os cards que já estavam aqui continuam guardados."
+          />
+        )}
         {missingSystemFunnel && systemFunnel && (
           <EmptyState
             title={`Ainda não há funil ${SYSTEM_TAB_TITLE[systemFunnel]}`}
@@ -1319,7 +1333,7 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
             })}
           </div>
         )}
-        {!isLoading && !missingSystemFunnel && totalLeads === 0 && isSearching && (
+        {!isLoading && !unavailableSystemFunnel && totalLeads === 0 && isSearching && (
           <EmptyState
             title="Nenhum lead encontrado neste funil"
             description={
@@ -1329,18 +1343,22 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
             }
           />
         )}
-        {!isLoading && !missingSystemFunnel && totalLeads === 0 && !isSearching && systemFunnel && (
-          <EmptyState
-            title={`Nenhum cliente no ${SYSTEM_TAB_TITLE[systemFunnel]} agora`}
-            description={
-              systemFunnel === 'BACKOFFICE'
-                ? 'Quando uma venda é marcada como Ganho, o cliente cai aqui pra conferência.'
-                : 'Quando uma cota é efetivada no ADM, o cliente cai aqui pro acompanhamento.'
-            }
-          />
-        )}
         {!isLoading &&
-          !missingSystemFunnel &&
+          !unavailableSystemFunnel &&
+          totalLeads === 0 &&
+          !isSearching &&
+          systemFunnel && (
+            <EmptyState
+              title={`Nenhum cliente no ${systemTitle} agora`}
+              description={
+                systemFunnel === 'BACKOFFICE'
+                  ? 'Quando uma venda é marcada como Ganho, o cliente cai aqui pra conferência.'
+                  : 'Quando uma cota é efetivada no ADM, o cliente cai aqui pro acompanhamento.'
+              }
+            />
+          )}
+        {!isLoading &&
+          !unavailableSystemFunnel &&
           totalLeads === 0 &&
           !isSearching &&
           !systemFunnel && (

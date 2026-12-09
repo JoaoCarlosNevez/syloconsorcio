@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useChatUnread } from '../../hooks/useChat'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { useFunnelsQuery } from '../../hooks/useFunnels'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { BASE_PLAN_HOME, isBasePlan, isPathOnBasePlan } from '../../lib/base-plan'
 import { applyBrandColor } from '../../lib/brand-theme'
@@ -349,6 +350,12 @@ export function AppLayout({ children }: AppLayoutProps) {
   const brandColor = membership?.organizationSecondaryColor ?? null
   const chatUnread = useChatUnread(membership?.organizationId ?? null).data?.count ?? 0
   const whiteLabelLogoUrl = membership?.organizationIconUrl ?? null
+  // ADM e Pós-venda: o Dono pode renomear e desligar (Configurações → Funis).
+  const { data: funnelsData } = useFunnelsQuery(membership?.organizationId ?? null)
+  const systemTab = (path: string) => {
+    const kind = path === '/app/adm' ? 'BACKOFFICE' : path === '/app/pos-venda' ? 'POST_SALE' : null
+    return kind ? funnelsData?.funnels.find((funnel) => funnel.kind === kind) : undefined
+  }
 
   // Plano base: fora das telas do plano, vai pro ADM.
   const basePlan = isBasePlan(membership)
@@ -511,12 +518,13 @@ export function AppLayout({ children }: AppLayoutProps) {
                 !membership ||
                 membership.permissions.includes(item.permission)) &&
               (item.path !== '/app/comissoes' || showsCommissionsTab(membership)) &&
-              (!basePlan || isPathOnBasePlan(item.path)),
+              (!basePlan || isPathOnBasePlan(item.path)) &&
+              systemTab(item.path)?.isActive !== false,
           ).map(({ label: baseLabel, path, icon: Icon }) => {
             const label =
               path === '/app/comissoes' && canManageNetworkCommissions(membership)
                 ? 'Comissões'
-                : baseLabel
+                : (systemTab(path)?.name ?? baseLabel)
             const active =
               location.pathname === path ||
               location.pathname.startsWith(`${path}/`) ||
