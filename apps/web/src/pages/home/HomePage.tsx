@@ -408,14 +408,17 @@ function SellerHome() {
                 </p>
                 <div className={styles.heroActions}>
                   <NotificationBell triggerClassName={styles.notifBtn} align="left" />
-                  <button
-                    type="button"
-                    className={styles.rankingBtn}
-                    onClick={() => navigate('/app/ranking')}
-                  >
-                    <TrophyIcon />
-                    Ranking do mês
-                  </button>
+                  {/* O Administrativo não acessa o ranking. */}
+                  {membership?.role !== 'BACKOFFICE' && (
+                    <button
+                      type="button"
+                      className={styles.rankingBtn}
+                      onClick={() => navigate('/app/ranking')}
+                    >
+                      <TrophyIcon />
+                      Ranking do mês
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

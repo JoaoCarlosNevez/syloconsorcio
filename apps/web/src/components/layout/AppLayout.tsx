@@ -14,6 +14,7 @@ import { BASE_PLAN_HOME, isBasePlan, isPathOnBasePlan } from '../../lib/base-pla
 import { applyBrandColor } from '../../lib/brand-theme'
 import { canManageNetworkCommissions, showsCommissionsTab } from '../../lib/commissions-api'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
+import { ROLE_BLOCKED_REDIRECT, isPathBlockedForRole } from '../../lib/role-access'
 import { visibleTier } from '../../lib/tier-art'
 import { NotificationBell } from '../notifications/NotificationBell'
 import styles from './AppLayout.module.css'
@@ -362,8 +363,11 @@ export function AppLayout({ children }: AppLayoutProps) {
   useEffect(() => {
     if (basePlan && !isPathOnBasePlan(location.pathname)) {
       navigate(BASE_PLAN_HOME, { replace: true })
+    } else if (isPathBlockedForRole(membership, location.pathname)) {
+      // Administrativo: fora de Comercial, Pós-venda, Ranking e Comissões.
+      navigate(ROLE_BLOCKED_REDIRECT, { replace: true })
     }
-  }, [basePlan, location.pathname, navigate])
+  }, [basePlan, membership, location.pathname, navigate])
 
   // Nome e ícone da aba seguem a instância (White Label) — ver document-branding.ts.
   useEffect(() => {
@@ -519,6 +523,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 membership.permissions.includes(item.permission)) &&
               (item.path !== '/app/comissoes' || showsCommissionsTab(membership)) &&
               (!basePlan || isPathOnBasePlan(item.path)) &&
+              !isPathBlockedForRole(membership, item.path) &&
               systemTab(item.path)?.isActive !== false,
           ).map(({ label: baseLabel, path, icon: Icon }) => {
             const label =

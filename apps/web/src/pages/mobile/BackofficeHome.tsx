@@ -1,5 +1,5 @@
-// Início do Administrativo no celular: quantos cards há em cada etapa do ADM
-// e do Pós-venda, os mais parados do ADM e as tarefas de hoje. Tocar numa
+// Início do Administrativo no celular: quantos cards há em cada etapa do ADM,
+// os mais parados do ADM e as tarefas de hoje (o Pós-venda não é dele). Tocar numa
 // etapa abre a lista dela (aba Funis).
 
 import { Skeleton } from '@sylocrm/ui'
@@ -49,7 +49,6 @@ export function BackofficeHome() {
   const tasks = useTasksQuery(organizationId, { mine: true, status: 'abertas', pageSize: 100 })
 
   const adm = funnels.data?.funnels.find((f) => f.kind === 'BACKOFFICE') ?? null
-  const postSale = funnels.data?.funnels.find((f) => f.kind === 'POST_SALE') ?? null
   const admLeads = useLeadsQuery(adm ? organizationId : null, {
     funnelId: adm?.id,
     outcome: 'aberto',
@@ -106,8 +105,6 @@ export function BackofficeHome() {
               )}
             </div>
           </section>
-
-          {postSale && <FunnelStages funnel={postSale} kind="pos" />}
         </>
       )}
 
