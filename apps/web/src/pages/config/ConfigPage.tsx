@@ -48,6 +48,7 @@ import {
   activityTimeLabel,
   describeActivity,
 } from '../../lib/activity-format'
+import { BASE_PLAN_HIDDEN_CONFIG_VIEWS, isBasePlan } from '../../lib/base-plan'
 import type { BrowserNotificationPermission } from '../../lib/browser-notifications'
 import { validateIconFile } from '../../lib/icon-validation'
 import { formatBRL } from '../../lib/lead-adapters'
@@ -572,10 +573,12 @@ function HubView({
   const { membership } = useActiveOrganization()
   const canManageIntegrations = membership?.permissions.includes(INTEGRATIONS_PERMISSION) ?? false
   const canManageQueue = membership?.permissions.includes(QUEUE_PERMISSION) ?? false
+  const basePlan = isBasePlan(membership)
   const orgItems = ORG_ITEMS.filter(
     (item) =>
       (item.view !== 'integracoes' || canManageIntegrations) &&
-      (item.view !== 'fila' || canManageQueue),
+      (item.view !== 'fila' || canManageQueue) &&
+      (!basePlan || !BASE_PLAN_HIDDEN_CONFIG_VIEWS.includes(item.view)),
   )
 
   return (

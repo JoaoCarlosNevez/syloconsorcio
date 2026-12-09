@@ -9,6 +9,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useChatUnread } from '../../hooks/useChat'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useActiveOrganization } from '../../hooks/useOrganization'
+import { BASE_PLAN_HOME, isBasePlan, isPathOnBasePlan } from '../../lib/base-plan'
 import { applyBrandColor } from '../../lib/brand-theme'
 import { canManageNetworkCommissions, showsCommissionsTab } from '../../lib/commissions-api'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
@@ -349,6 +350,14 @@ export function AppLayout({ children }: AppLayoutProps) {
   const chatUnread = useChatUnread(membership?.organizationId ?? null).data?.count ?? 0
   const whiteLabelLogoUrl = membership?.organizationIconUrl ?? null
 
+  // Plano base: fora das telas do plano, vai pro ADM.
+  const basePlan = isBasePlan(membership)
+  useEffect(() => {
+    if (basePlan && !isPathOnBasePlan(location.pathname)) {
+      navigate(BASE_PLAN_HOME, { replace: true })
+    }
+  }, [basePlan, location.pathname, navigate])
+
   // Nome e ícone da aba seguem a instância (White Label) — ver document-branding.ts.
   useEffect(() => {
     applyDocumentBranding(documentBrandingFor(membership))
@@ -501,7 +510,8 @@ export function AppLayout({ children }: AppLayoutProps) {
               (!('permission' in item) ||
                 !membership ||
                 membership.permissions.includes(item.permission)) &&
-              (item.path !== '/app/comissoes' || showsCommissionsTab(membership)),
+              (item.path !== '/app/comissoes' || showsCommissionsTab(membership)) &&
+              (!basePlan || isPathOnBasePlan(item.path)),
           ).map(({ label: baseLabel, path, icon: Icon }) => {
             const label =
               path === '/app/comissoes' && canManageNetworkCommissions(membership)

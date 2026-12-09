@@ -7,7 +7,7 @@
 // prompt de oferta nem o som do sininho do desktop — aqui o aviso é o push.
 
 import { type ReactNode, useEffect, useLayoutEffect } from 'react'
-import { NavLink, Outlet, useSearchParams } from 'react-router-dom'
+import { NavLink, Navigate, Outlet, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useChatUnread } from '../../hooks/useChat'
 import { useMobileColorScheme } from '../../hooks/useMobileColorScheme'
@@ -15,6 +15,7 @@ import { useMobileProfile } from '../../hooks/useMobileProfile'
 import { useNotificationsQuery } from '../../hooks/useNotifications'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { API_URL } from '../../lib/api-client'
+import { BASE_PLAN_HOME, isBasePlan } from '../../lib/base-plan'
 import { applyBrandColor } from '../../lib/brand-theme'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
 import { type MobileProfile, type MobileTabKey, mobileTabs } from '../../lib/mobile-profile'
@@ -142,6 +143,9 @@ function useOrganizationBranding(scheme: ColorScheme) {
 function SignedInShell({ scheme }: { scheme: ColorScheme }) {
   useOrganizationFromLink()
   useOrganizationBranding(scheme)
+  const { membership } = useActiveOrganization()
+  // Plano base: o app do celular (Comercial) não faz parte — vai pro ADM.
+  if (isBasePlan(membership)) return <Navigate to={BASE_PLAN_HOME} replace />
   return (
     // data-theme também aqui: os tokens escuros vencem as cores do White
     // Label, que o brand-theme grava inline no <html>.

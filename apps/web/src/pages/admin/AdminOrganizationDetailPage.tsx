@@ -127,6 +127,22 @@ export function AdminOrganizationDetailPage() {
     }
   }
 
+  async function toggleBasePlan(checked: boolean) {
+    try {
+      await updateOrganization.mutateAsync({ isBasePlan: checked })
+      toast({
+        type: 'success',
+        title: checked ? 'Plano base ativado — só o ADM' : 'Plano base desativado — app completo',
+      })
+    } catch (error) {
+      toast({
+        type: 'error',
+        title: 'Não foi possível atualizar o plano',
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }
+
   async function toggleWhiteLabel(checked: boolean) {
     try {
       await updateOrganization.mutateAsync({ isWhiteLabel: checked })
@@ -262,6 +278,14 @@ export function AdminOrganizationDetailPage() {
                     label={`White Label ${organization.isWhiteLabel ? '(ativado)' : '(desativado)'}`}
                     checked={organization.isWhiteLabel}
                     onChange={(e) => toggleWhiteLabel(e.target.checked)}
+                    disabled={updateOrganization.isPending}
+                  />
+                </div>
+                <div style={{ marginBottom: 8 }}>
+                  <Switch
+                    label={`Plano base (só ADM) ${organization.isBasePlan ? '(ativado)' : '(desativado)'}`}
+                    checked={organization.isBasePlan ?? false}
+                    onChange={(e) => toggleBasePlan(e.target.checked)}
                     disabled={updateOrganization.isPending}
                   />
                 </div>

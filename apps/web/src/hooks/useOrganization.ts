@@ -22,6 +22,9 @@ export interface MembershipSummary {
   organizationIconUrl: string | null
   /** Cor secundária White Label (#RRGGBB), null = âmbar padrão da Sylo. */
   organizationSecondaryColor: string | null
+  /** Plano base: a organização só usa o ADM (ver lib/base-plan.ts).
+   * Ausente enquanto a API antiga ainda responde = plano completo. */
+  organizationBasePlan?: boolean
   role: 'ADMIN' | 'MANAGER' | 'BACKOFFICE' | 'SELLER'
   /** Patente do usuário nesta organização (Configurações → Equipe). */
   tier: Tier | null

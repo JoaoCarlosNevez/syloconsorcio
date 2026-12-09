@@ -17,6 +17,8 @@ export interface Organization {
   parentOrganizationId: string | null
   /** Só organizações White Label podem definir um ícone próprio (branding.iconUrl). */
   isWhiteLabel: boolean
+  /** Plano base: só o ADM. Opcional enquanto a API antiga ainda responde. */
+  isBasePlan?: boolean
   branding: OrganizationBranding | null
   cnpj: string | null
   phone: string | null
@@ -92,6 +94,7 @@ export function listOrganizations(): Promise<{ organizations: Organization[] }> 
 export interface UpdateOrganizationPayload {
   name?: string
   isWhiteLabel?: boolean
+  isBasePlan?: boolean
   /** Só Representação: o Master dela (null = independente). */
   masterOrganizationId?: string | null
 }
