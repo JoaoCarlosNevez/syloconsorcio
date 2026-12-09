@@ -17,6 +17,7 @@ export interface UpdateOrganizationSettingsPayload {
   leadSources?: string[]
   leadTags?: string[]
   salesGoalCents?: number | null
+  adhesionCcEmails?: string[]
 }
 
 export function getOrganizationSettings(

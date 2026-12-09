@@ -4,9 +4,12 @@
 // e-mails são o destino do "Enviar ficha pra administradora".
 //
 // Só o Dono (organization.update) cadastra e edita.
+//
+// "E-mails da equipe em cópia" (organization.adhesionCcEmails): vão em cópia
+// em toda ficha enviada, junto com quem enviou.
 
 import { Modal, Skeleton, useToast } from '@sylocrm/ui'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import {
   useAdministratorsQuery,
   useCreateAdministrator,
@@ -14,6 +17,10 @@ import {
   useUpdateAdministrator,
 } from '../../hooks/useAdministrators'
 import { useActiveOrganization } from '../../hooks/useOrganization'
+import {
+  useOrganizationSettingsQuery,
+  useUpdateOrganizationSettings,
+} from '../../hooks/useOrganizationSettings'
 import { type Administrator, parseEmails } from '../../lib/administrators-api'
 import own from './AdministradorasSection.module.css'
 import styles from './ConfigPage.module.css'
@@ -105,6 +112,102 @@ function AdministratorForm({
         </button>
       </div>
     </form>
+  )
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MAX_TEAM_EMAILS = 10
+
+function TeamCopyEmailsCard({
+  organizationId,
+  canManage,
+}: {
+  organizationId: string | null
+  canManage: boolean
+}) {
+  const { toast } = useToast()
+  const { data, isLoading } = useOrganizationSettingsQuery(organizationId)
+  const updateSettings = useUpdateOrganizationSettings(organizationId)
+  const saved = data?.organization.adhesionCcEmails ?? []
+  const savedText = saved.join(', ')
+  const [value, setValue] = useState(savedText)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    setValue(savedText)
+  }, [savedText])
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setError('')
+    const list = parseEmails(value)
+    const invalid = list.find((email) => !EMAIL_PATTERN.test(email))
+    if (invalid) {
+      setError(`"${invalid}" não é um e-mail válido.`)
+      return
+    }
+    if (list.length > MAX_TEAM_EMAILS) {
+      setError(`No máximo ${MAX_TEAM_EMAILS} e-mails.`)
+      return
+    }
+    try {
+      await updateSettings.mutateAsync({ adhesionCcEmails: list })
+      toast({
+        type: 'success',
+        title: list.length === 0 ? 'Cópia da equipe removida.' : 'E-mails da equipe salvos.',
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+    }
+  }
+
+  return (
+    <div className={styles.settingsCard}>
+      <div className={styles.settingsCardHeader}>
+        <div className={styles.settingsCardTitle}>E-mails da equipe em cópia</div>
+        <div className={styles.settingsCardDesc}>
+          Toda ficha enviada pra administradora vai em cópia pra estes e-mails, além de quem enviou.
+        </div>
+      </div>
+      <div className={styles.settingsCardBody}>
+        {isLoading ? (
+          <Skeleton width="100%" height={40} />
+        ) : canManage ? (
+          <form className={own.form} onSubmit={handleSubmit}>
+            <div className={styles.formRow}>
+              <label className={styles.formLabel} htmlFor="team-copy-emails">
+                E-mail(s)
+              </label>
+              <input
+                id="team-copy-emails"
+                className={styles.formInput}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="cadastro@suaempresa.com.br, financeiro@suaempresa.com.br"
+                disabled={updateSettings.isPending}
+              />
+              <span className={styles.formHint}>
+                Mais de um? Separe por vírgula. Deixe vazio pra não mandar cópia pra equipe.
+              </span>
+            </div>
+            {error && <span className={styles.formError}>{error}</span>}
+            <div className={own.formActions}>
+              <button
+                type="submit"
+                className={styles.primaryBtn}
+                disabled={updateSettings.isPending || value.trim() === savedText}
+              >
+                {updateSettings.isPending ? 'Salvando…' : 'Salvar'}
+              </button>
+            </div>
+          </form>
+        ) : saved.length === 0 ? (
+          <p className={own.empty}>Nenhum e-mail da equipe em cópia.</p>
+        ) : (
+          <span className={own.emails}>{saved.join(' · ')}</span>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -224,6 +327,8 @@ export function AdministradorasSection() {
           )}
         </div>
       </div>
+
+      <TeamCopyEmailsCard organizationId={organizationId} canManage={canManage} />
 
       {removing && (
         <Modal

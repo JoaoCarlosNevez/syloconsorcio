@@ -30,6 +30,9 @@ export interface Organization {
   leadTags: string[]
   /** Meta de vendas mensal da organização, em centavos de crédito. null = sem meta. */
   salesGoalCents: number | null
+  /** E-mails da equipe em cópia em toda ficha enviada pra administradora.
+   * Opcional enquanto a API antiga (sem o campo) ainda responde. */
+  adhesionCcEmails?: string[]
   /** ISO — arquivada pelo Super Admin (ninguém entra; nada foi apagado). null = ativa. */
   archivedAt?: string | null
 }
