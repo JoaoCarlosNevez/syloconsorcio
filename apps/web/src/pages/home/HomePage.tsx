@@ -12,7 +12,7 @@ import { AppLayout } from '../../components/layout/AppLayout'
 import { NotificationBell } from '../../components/notifications/NotificationBell'
 import { useAuth } from '../../hooks/useAuth'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { useMyMonthlyStatsQuery } from '../../hooks/useDashboard'
+import { useBackofficeDashboardQuery, useMyMonthlyStatsQuery } from '../../hooks/useDashboard'
 import { useLeadsQuery } from '../../hooks/useLeads'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { useTasksQuery } from '../../hooks/useTasks'
@@ -32,7 +32,7 @@ import {
   formatTaskDue,
 } from '../tarefas/tarefas.types'
 import styles from './HomePage.module.css'
-import { ManagementHome } from './ManagementHome'
+import { BackofficePanel, ManagementHome } from './ManagementHome'
 import { MasterHome } from './MasterHome'
 
 // ── Ícones ────────────────────────────────────────────────────────────────────
@@ -308,6 +308,9 @@ function SellerHome() {
     useSalesGoalsSummaryQuery(organizationId)
   const { data: monthlyStats, isLoading: isMonthlyStatsLoading } =
     useMyMonthlyStatsQuery(organizationId)
+  // Administrativo: no lugar das metas e dos números de venda, o funil ADM.
+  const isBackofficeUser = membership?.role === 'BACKOFFICE'
+  const backofficeQuery = useBackofficeDashboardQuery(isBackofficeUser ? organizationId : null)
 
   const personalGoal = toGoalProgressView(
     goalsSummary?.personal ?? { goalCents: null, achievedCents: 0 },
@@ -427,8 +430,15 @@ function SellerHome() {
 
         {/* ── Conteúdo ──────────────────────────────────────────────────── */}
         <div className={styles.content}>
-          {/* ── Cards de meta ───────────────────────────────────────────── */}
-          {isLoading || isGoalsLoading ? (
+          {/* ── Administrativo: o funil ADM por etapa (no lugar das metas) ── */}
+          {isBackofficeUser ? (
+            backofficeQuery.isLoading ? (
+              <Skeleton variant="rect" width="100%" height="220px" style={{ borderRadius: 16 }} />
+            ) : backofficeQuery.data?.backoffice ? (
+              <BackofficePanel adm={backofficeQuery.data.backoffice} />
+            ) : null
+          ) : /* ── Cards de meta ── */
+          isLoading || isGoalsLoading ? (
             <div className={styles.skeletonMetasRow}>
               {[0, 1].map((i) => (
                 <div key={i} className={styles.skeletonMetaCard}>
@@ -747,149 +757,152 @@ function SellerHome() {
             </div>
           )}
 
-          {/* ── KPIs inferiores — números do mês do usuário logado ─────── */}
-          {isLoading || isMonthlyStatsLoading || !monthlyStats ? (
-            <div className={styles.skeletonKpiGrid}>
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className={styles.skeletonKpiCard}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Skeleton variant="text" width="60%" height="13px" />
-                    <Skeleton
-                      variant="rect"
-                      width="32px"
-                      height="32px"
-                      style={{ borderRadius: 8 }}
-                    />
+          {/* ── KPIs inferiores — números de venda do mês (não do Administrativo) ── */}
+          {!isBackofficeUser &&
+            (isLoading || isMonthlyStatsLoading || !monthlyStats ? (
+              <div className={styles.skeletonKpiGrid}>
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className={styles.skeletonKpiCard}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Skeleton variant="text" width="60%" height="13px" />
+                      <Skeleton
+                        variant="rect"
+                        width="32px"
+                        height="32px"
+                        style={{ borderRadius: 8 }}
+                      />
+                    </div>
+                    <Skeleton variant="text" width="70px" height="36px" />
+                    <Skeleton variant="text" width="80%" height="13px" />
+                    <Skeleton variant="text" width="50%" height="13px" />
                   </div>
-                  <Skeleton variant="text" width="70px" height="36px" />
-                  <Skeleton variant="text" width="80%" height="13px" />
-                  <Skeleton variant="text" width="50%" height="13px" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className={styles.kpiGrid}>
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiTopRow}>
-                  <span className={styles.kpiLabel}>Agendamentos do Mês</span>
-                  <span className={styles.kpiIconSlot}>
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.75}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="4" width="18" height="18" rx="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" />
-                      <line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                  </span>
-                </div>
-                <span className={styles.kpiValue}>{monthlyStats.meetingsScheduled}</span>
-                <span className={styles.kpiDesc}>Reuniões marcadas para este mês</span>
+                ))}
               </div>
+            ) : (
+              <div className={styles.kpiGrid}>
+                <div className={styles.kpiCard}>
+                  <div className={styles.kpiTopRow}>
+                    <span className={styles.kpiLabel}>Agendamentos do Mês</span>
+                    <span className={styles.kpiIconSlot}>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.75}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                      </svg>
+                    </span>
+                  </div>
+                  <span className={styles.kpiValue}>{monthlyStats.meetingsScheduled}</span>
+                  <span className={styles.kpiDesc}>Reuniões marcadas para este mês</span>
+                </div>
 
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiTopRow}>
-                  <span className={styles.kpiLabel}>Visitas Realizadas</span>
-                  <span className={styles.kpiIconSlot}>
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.75}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                      <polyline points="22 4 12 14.01 9 11.01" />
-                    </svg>
+                <div className={styles.kpiCard}>
+                  <div className={styles.kpiTopRow}>
+                    <span className={styles.kpiLabel}>Visitas Realizadas</span>
+                    <span className={styles.kpiIconSlot}>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.75}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                        <polyline points="22 4 12 14.01 9 11.01" />
+                      </svg>
+                    </span>
+                  </div>
+                  <span className={styles.kpiValue}>{monthlyStats.meetingsCompleted}</span>
+                  <span className={styles.kpiDesc}>
+                    Reuniões concluídas de {monthlyStats.meetingsScheduled} agendadas
                   </span>
+                  {monthlyStats.meetingsScheduled > 0 && (
+                    <span className={`${styles.kpiAccent} ${styles.kpiAccentGreen}`}>
+                      {Math.round(
+                        (monthlyStats.meetingsCompleted / monthlyStats.meetingsScheduled) * 100,
+                      )}
+                      % realizadas
+                    </span>
+                  )}
                 </div>
-                <span className={styles.kpiValue}>{monthlyStats.meetingsCompleted}</span>
-                <span className={styles.kpiDesc}>
-                  Reuniões concluídas de {monthlyStats.meetingsScheduled} agendadas
-                </span>
-                {monthlyStats.meetingsScheduled > 0 && (
-                  <span className={`${styles.kpiAccent} ${styles.kpiAccentGreen}`}>
-                    {Math.round(
-                      (monthlyStats.meetingsCompleted / monthlyStats.meetingsScheduled) * 100,
-                    )}
-                    % realizadas
-                  </span>
-                )}
-              </div>
 
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiTopRow}>
-                  <span className={styles.kpiLabel}>Valor Total Ganho</span>
-                  <span className={styles.kpiIconSlot}>
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.75}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <line x1="12" y1="1" x2="12" y2="23" />
-                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                    </svg>
+                <div className={styles.kpiCard}>
+                  <div className={styles.kpiTopRow}>
+                    <span className={styles.kpiLabel}>Valor Total Ganho</span>
+                    <span className={styles.kpiIconSlot}>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.75}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <line x1="12" y1="1" x2="12" y2="23" />
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                      </svg>
+                    </span>
+                  </div>
+                  <span className={styles.kpiValue}>
+                    {formatGoalBRL(monthlyStats.wonTotalCents)}
+                  </span>
+                  <span className={styles.kpiDesc}>
+                    {monthlyStats.wonCount === 1
+                      ? '1 venda ganha no mês'
+                      : `${monthlyStats.wonCount} vendas ganhas no mês`}
                   </span>
                 </div>
-                <span className={styles.kpiValue}>{formatGoalBRL(monthlyStats.wonTotalCents)}</span>
-                <span className={styles.kpiDesc}>
-                  {monthlyStats.wonCount === 1
-                    ? '1 venda ganha no mês'
-                    : `${monthlyStats.wonCount} vendas ganhas no mês`}
-                </span>
-              </div>
 
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiTopRow}>
-                  <span className={styles.kpiLabel}>Ticket Médio de Venda</span>
-                  <span className={styles.kpiIconSlot}>
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.75}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-                      <polyline points="17 6 23 6 23 12" />
-                    </svg>
+                <div className={styles.kpiCard}>
+                  <div className={styles.kpiTopRow}>
+                    <span className={styles.kpiLabel}>Ticket Médio de Venda</span>
+                    <span className={styles.kpiIconSlot}>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.75}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                        <polyline points="17 6 23 6 23 12" />
+                      </svg>
+                    </span>
+                  </div>
+                  <span className={styles.kpiValue}>
+                    {monthlyStats.averageTicketCents !== null
+                      ? formatGoalBRL(monthlyStats.averageTicketCents)
+                      : '—'}
+                  </span>
+                  <span className={styles.kpiDesc}>
+                    {monthlyStats.averageTicketCents !== null
+                      ? 'Valor médio por venda ganha no mês'
+                      : 'Nenhuma venda ganha no mês ainda'}
                   </span>
                 </div>
-                <span className={styles.kpiValue}>
-                  {monthlyStats.averageTicketCents !== null
-                    ? formatGoalBRL(monthlyStats.averageTicketCents)
-                    : '—'}
-                </span>
-                <span className={styles.kpiDesc}>
-                  {monthlyStats.averageTicketCents !== null
-                    ? 'Valor médio por venda ganha no mês'
-                    : 'Nenhuma venda ganha no mês ainda'}
-                </span>
               </div>
-            </div>
-          )}
+            ))}
         </div>
       </div>
     </AppLayout>

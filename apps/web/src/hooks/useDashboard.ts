@@ -6,6 +6,7 @@ import {
   type ManagementPeriod,
   type SalesRankingPeriod,
   getActivityRanking,
+  getBackofficeDashboard,
   getManagementDashboard,
   getMasterDashboard,
   getMyAchievements,
@@ -58,6 +59,16 @@ export function useMyMonthlyStatsQuery(organizationId: string | null) {
     queryKey: ['dashboard', 'me', 'monthly', organizationId],
     queryFn: () => getMyMonthlyStats(organizationId as string),
     enabled: Boolean(organizationId),
+  })
+}
+
+/** Início do Administrativo — o funil ADM; atualiza sozinho a cada 2 minutos. */
+export function useBackofficeDashboardQuery(organizationId: string | null) {
+  return useQuery({
+    queryKey: ['dashboard', 'backoffice', organizationId],
+    queryFn: () => getBackofficeDashboard(organizationId as string),
+    enabled: Boolean(organizationId),
+    refetchInterval: 2 * 60_000,
   })
 }
 

@@ -192,18 +192,32 @@ export interface ManagementDashboard {
     stages: FunnelStageMetrics[]
     wonCount: number
   } | null
-  backoffice: {
-    id: string
-    stages: BackofficeStageMetrics[]
-    staleCount: number
-    oldest: {
-      leadId: string
-      name: string
-      stageName: string
-      daysInStage: number
-      sellerName: string | null
-    }[]
-  } | null
+  backoffice: BackofficeSummary | null
+}
+
+/** Funil ADM por etapa — no início do Dono/Supervisor e do Administrativo. */
+export interface BackofficeSummary {
+  id: string
+  /** O Dono pode renomear o ADM. Opcional enquanto a API antiga responde. */
+  name?: string
+  stages: BackofficeStageMetrics[]
+  staleCount: number
+  oldest: {
+    leadId: string
+    name: string
+    stageName: string
+    daysInStage: number
+    sellerName: string | null
+  }[]
+}
+
+/** Início do Administrativo: o funil ADM (null = sem ADM ou desligado). */
+export function getBackofficeDashboard(
+  organizationId: string,
+): Promise<{ backoffice: BackofficeSummary | null }> {
+  return apiClient.get<{ backoffice: BackofficeSummary | null }>('/dashboard/backoffice', {
+    organizationId,
+  })
 }
 
 export function getManagementDashboard(

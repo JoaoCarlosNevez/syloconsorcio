@@ -11,6 +11,7 @@ import { AppLayout } from '../../components/layout/AppLayout'
 import { useManagementDashboardQuery } from '../../hooks/useDashboard'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import type {
+  BackofficeSummary,
   ManagementDashboard,
   ManagementFilters,
   ManagementPeriod,
@@ -284,14 +285,19 @@ function SalesFunnelCard({
 }
 
 function BackofficeCard({ data }: { data: ManagementDashboard }) {
+  if (!data.backoffice) return null
+  return <BackofficePanel adm={data.backoffice} />
+}
+
+/** Funil ADM por etapa: cards, tempo médio, parados e os mais antigos. Usado
+ * também no início do Administrativo (HomePage). */
+export function BackofficePanel({ adm }: { adm: BackofficeSummary }) {
   const navigate = useNavigate()
-  const adm = data.backoffice
-  if (!adm) return null
   const total = adm.stages.reduce((sum, stage) => sum + stage.count, 0)
   return (
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
-        <h2 className={styles.panelTitle}>Funil ADM · pós-venda</h2>
+        <h2 className={styles.panelTitle}>Funil {adm.name ?? 'ADM'}</h2>
         {adm.staleCount > 0 ? (
           <span className={styles.badgeDanger}>
             {plural(adm.staleCount, 'card parado', 'cards parados')} há mais de 2 dias
@@ -321,7 +327,7 @@ function BackofficeCard({ data }: { data: ManagementDashboard }) {
       <h3 className={styles.subTitle}>Há mais tempo na mesma etapa</h3>
       {adm.oldest.length === 0 ? (
         <p className={styles.empty}>
-          Nenhuma venda no pós-venda agora. Todo lead ganho num funil de vendas aparece aqui.
+          Nenhum cliente no ADM agora. Todo lead ganho num funil de vendas aparece aqui.
         </p>
       ) : (
         <ul className={styles.oldestList}>
@@ -331,7 +337,7 @@ function BackofficeCard({ data }: { data: ManagementDashboard }) {
                 type="button"
                 className={styles.oldestRow}
                 onClick={() =>
-                  navigate('/app/comercial', {
+                  navigate('/app/adm', {
                     state: { openLeadId: card.leadId, funnelId: adm.id },
                   })
                 }
