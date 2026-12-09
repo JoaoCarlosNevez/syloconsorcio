@@ -358,10 +358,19 @@ export type {
   GetActivityRankingInput,
 } from './dashboard/get-activity-ranking.use-case'
 export {
-  ADM_STALE_DAYS,
   GetManagementDashboardUseCase,
   STALE_DAYS,
 } from './dashboard/get-management-dashboard.use-case'
+export {
+  ADM_STALE_DAYS,
+  GetBackofficeDashboardUseCase,
+  buildBackofficeSummary,
+} from './dashboard/backoffice-summary'
+export type {
+  BackofficeCard,
+  BackofficeStageMetrics,
+  BackofficeSummary,
+} from './dashboard/backoffice-summary'
 export {
   GetMasterDashboardUseCase,
   GetMasterRepresentationDashboardUseCase,
@@ -374,8 +383,6 @@ export type {
   RepresentationPerformance,
 } from './dashboard/get-master-dashboard.use-case'
 export type {
-  BackofficeCard,
-  BackofficeStageMetrics,
   DashboardScopeKind,
   FunnelStageMetrics,
   GetManagementDashboardInput,

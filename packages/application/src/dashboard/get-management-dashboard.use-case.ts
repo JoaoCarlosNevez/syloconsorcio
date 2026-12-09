@@ -43,13 +43,12 @@ import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
 import { currentMonthInBrasilia } from '../shared/current-month-in-brasilia'
 import { currentWeekInBrasilia } from '../shared/current-week-in-brasilia'
+import { type BackofficeSummary, buildBackofficeSummary } from './backoffice-summary'
 
 export type ManagementPeriod = 'week' | 'month' | 'last_month'
 
 export const STALE_DAYS = { attention: 7, risk: 14 } as const
-export const ADM_STALE_DAYS = 2
 const DAY_MS = 24 * 60 * 60 * 1000
-const OLDEST_ADM_LIMIT = 6
 
 export interface GetManagementDashboardInput {
   organizationId: string
@@ -81,24 +80,6 @@ export interface FunnelStageMetrics {
   avgDaysInStage: number | null
   /** % que seguiu pra próxima etapa (ou Ganho, na última); null sem base. */
   conversionPercent: number | null
-}
-
-export interface BackofficeStageMetrics {
-  id: string
-  name: string
-  color: string
-  count: number
-  avgDaysInStage: number | null
-  /** Há mais de ADM_STALE_DAYS dias na etapa. */
-  staleCount: number
-}
-
-export interface BackofficeCard {
-  leadId: string
-  name: string
-  stageName: string
-  daysInStage: number
-  sellerName: string | null
 }
 
 /** Números de um vendedor (ou da soma de um time) no período. */
@@ -164,12 +145,7 @@ export interface ManagementDashboard {
     stages: FunnelStageMetrics[]
     wonCount: number
   } | null
-  backoffice: {
-    id: string
-    stages: BackofficeStageMetrics[]
-    staleCount: number
-    oldest: BackofficeCard[]
-  } | null
+  backoffice: BackofficeSummary | null
   /** Funil Pós-venda: cotas ativas por etapa e quantas estão atrasadas. */
   postSale: {
     id: string
@@ -389,43 +365,18 @@ export class GetManagementDashboardUseCase
       : 0
 
     // ── Funil ADM ──
-    let backoffice: ManagementDashboard['backoffice'] = null
-    if (backofficeFunnel) {
-      const inAdm = openLeads.filter(
-        (lead) => lead.funnelId === backofficeFunnel.id && inSelection(lead),
-      )
-      const stageName = new Map(backofficeFunnel.stages.map((s) => [s.id, s.name] as const))
-      const isStale = (lead: OpenLeadSnapshot) =>
-        daysSince(lead.stageChangedAt, now) > ADM_STALE_DAYS
-      backoffice = {
-        id: backofficeFunnel.id,
-        stages: backofficeFunnel.stages.map((stage) => {
-          const leads = inAdm.filter((lead) => lead.stageId === stage.id)
-          return {
-            id: stage.id,
-            name: stage.name,
-            color: stage.color,
-            count: leads.length,
-            avgDaysInStage: average(leads.map((lead) => daysSince(lead.stageChangedAt, now))),
-            staleCount: leads.filter(isStale).length,
-          }
-        }),
-        staleCount: inAdm.filter(isStale).length,
-        oldest: [...inAdm]
-          .sort((a, b) => a.stageChangedAt.getTime() - b.stageChangedAt.getTime())
-          .slice(0, OLDEST_ADM_LIMIT)
-          .map((lead) => {
-            const seller = lead.assignedUserId ? byId.get(lead.assignedUserId) : undefined
-            return {
-              leadId: lead.id,
-              name: lead.name,
-              stageName: stageName.get(lead.stageId) ?? '',
-              daysInStage: Math.floor(daysSince(lead.stageChangedAt, now)),
-              sellerName: seller ? memberName(seller) : null,
-            }
-          }),
-      }
-    }
+    const backoffice: ManagementDashboard['backoffice'] =
+      backofficeFunnel && backofficeFunnel.isActive !== false
+        ? buildBackofficeSummary(
+            backofficeFunnel,
+            openLeads.filter(inSelection),
+            (userId) => {
+              const seller = byId.get(userId)
+              return seller ? memberName(seller) : null
+            },
+            now,
+          )
+        : null
 
     // ── Pós-venda (inadimplência) ──
     const postSaleFunnel = funnels.find((f) => f.kind === 'POST_SALE') ?? null

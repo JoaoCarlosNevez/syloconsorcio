@@ -21,6 +21,8 @@
 //                             de trabalho, recorde e a semana atual (ver
 //                             GetMyStreakUseCase). Do usuário, em todas as
 //                             organizações.
+// GET /dashboard/backoffice — início do Administrativo: o funil ADM por etapa
+//                             (GetBackofficeDashboardUseCase; lead.read)
 // GET /dashboard/ranking    — ranking (?period=week|month, padrão mês) dos Vendedores da organização
 //                             ativa (valor e clientes ganhos, meta, ofensiva) +
 //                             meta da operação. Qualquer papel — é o painel
@@ -62,6 +64,7 @@ import type {
 } from '@sylocrm/application'
 import {
   GetActivityRankingUseCase,
+  GetBackofficeDashboardUseCase,
   GetManagementDashboardUseCase,
   GetMasterDashboardUseCase,
   GetMasterRepresentationDashboardUseCase,
@@ -245,6 +248,27 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
         }
         throw error
       }
+    },
+  )
+
+  const getBackofficeDashboard = new GetBackofficeDashboardUseCase(
+    options.managementDashboardRepository,
+    options.funnelRepository,
+    options.membershipRepository,
+  )
+
+  // ── GET /dashboard/backoffice ─────────────────────────────────────────────
+  // Início do Administrativo: o funil ADM por etapa (cards, tempo, parados e
+  // os mais antigos). Precisa operar leads; o Vendedor recebe null.
+  fastify.get(
+    '/dashboard/backoffice',
+    { preHandler: [authMiddleware, tenantMiddleware, requirePermission(Permission.LEAD_READ)] },
+    async (request) => {
+      const context = request.authContext as NonNullable<typeof request.authContext>
+      return getBackofficeDashboard.execute({
+        organizationId: context.currentMembership.organizationId,
+        role: context.currentMembership.role,
+      })
     },
   )
 
