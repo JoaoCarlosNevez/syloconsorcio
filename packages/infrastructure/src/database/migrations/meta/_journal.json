@@ -379,6 +379,13 @@
       "when": 1796752969797,
       "tag": "0053_member_tier_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796824586872,
+      "tag": "0054_adhesion_cc_emails",
+      "breakpoints": true
     }
   ]
 }

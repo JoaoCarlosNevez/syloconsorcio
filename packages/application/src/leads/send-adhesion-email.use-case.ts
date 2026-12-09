@@ -3,7 +3,8 @@
 // O e-mail sai do endereço da plataforma (ex: fichas@sylocrm.com.br) com o
 // nome de quem enviou, a resposta vai pro e-mail dessa pessoa e ela recebe
 // cópia — a conversa com a administradora continua na caixa dela, seja qual
-// for o provedor.
+// for o provedor. Os e-mails da equipe configurados pelo Dono em
+// Configurações > Organização (adhesionCcEmails) também vão em cópia.
 //
 // Só pra administradora cadastrada da organização (os destinatários nunca vêm
 // do cliente), do lead que o usuário enxerga, com os documentos da adesão
@@ -40,6 +41,8 @@ export type SendAdhesionEmailResult =
       ok: true
       administratorName: string
       to: string[]
+      /** Quem foi em cópia: quem enviou + os e-mails da equipe configurados. */
+      cc: string[]
       attachments: number
       /** Quem recebe a cópia e as respostas (o e-mail de quem enviou). */
       replyTo: string
@@ -98,11 +101,17 @@ export class SendAdhesionEmailUseCase {
     }
 
     const attachments = await this.attachmentsFor(lead.id)
+    const organization = await this.organizationRepository.findById(input.membership.organizationId)
+    const cc = adhesionCopyRecipients(
+      sender.email,
+      organization?.adhesionCcEmails ?? [],
+      administrator.emails,
+    )
 
     await this.mailSender.send({
       fromName: senderDisplayName(sender.name),
       to: administrator.emails,
-      cc: [sender.email],
+      cc,
       replyTo: sender.email,
       subject,
       text: body,
@@ -119,6 +128,7 @@ export class SendAdhesionEmailUseCase {
       metadata: {
         administrator: administrator.name,
         to: administrator.emails.join(', '),
+        cc: cc.join(', '),
         from: this.mailSender.fromAddress,
         replyTo: sender.email,
         attachments: attachments.length,
@@ -129,6 +139,7 @@ export class SendAdhesionEmailUseCase {
       ok: true,
       administratorName: administrator.name,
       to: administrator.emails,
+      cc,
       attachments: attachments.length,
       replyTo: sender.email,
     }
@@ -161,6 +172,24 @@ export class SendAdhesionEmailUseCase {
     }
     return attachments
   }
+}
+
+/** Cópia: quem enviou + os e-mails da equipe, sem repetir ninguém (nem quem
+ * já está no Para — a administradora). */
+export function adhesionCopyRecipients(
+  senderEmail: string,
+  teamEmails: string[],
+  administratorEmails: string[],
+): string[] {
+  const seen = new Set(administratorEmails.map((email) => email.toLowerCase()))
+  const cc: string[] = []
+  for (const email of [senderEmail, ...teamEmails]) {
+    const key = email.trim().toLowerCase()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    cc.push(email.trim())
+  }
+  return cc
 }
 
 /** "RG do cônjuge" + "IMG_0042.jpg" → "RG do cônjuge.jpg": a administradora

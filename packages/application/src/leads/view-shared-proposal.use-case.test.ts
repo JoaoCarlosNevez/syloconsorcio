@@ -76,6 +76,7 @@ const ORGANIZATION: OrganizationRecord = {
   leadSources: [],
   leadTags: [],
   salesGoalCents: null,
+  adhesionCcEmails: [],
 }
 
 const SELLER: UserRecord = {

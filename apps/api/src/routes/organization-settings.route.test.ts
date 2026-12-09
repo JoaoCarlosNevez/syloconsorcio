@@ -343,6 +343,34 @@ describe('PATCH /organization', () => {
     expect(organizationRepository.update).toHaveBeenCalledWith(ORG_ID, { salesGoalCents: null })
   })
 
+  it('saves the team copy e-mails normalized and refuses an invalid one', async () => {
+    const organizationRepository = buildOrganizationRepository({
+      update: vi
+        .fn()
+        .mockResolvedValue({ ...SAMPLE_ORG, adhesionCcEmails: ['cadastro@rep.com.br'] }),
+    })
+    const app = buildTestApp({ organizationRepository })
+
+    const ok = await app.inject({
+      method: 'PATCH',
+      url: '/organization',
+      headers: AUTH_HEADERS,
+      payload: { adhesionCcEmails: [' Cadastro@Rep.com.br ', 'cadastro@rep.com.br'] },
+    })
+    const bad = await app.inject({
+      method: 'PATCH',
+      url: '/organization',
+      headers: AUTH_HEADERS,
+      payload: { adhesionCcEmails: ['não-é-email'] },
+    })
+
+    expect(ok.statusCode).toBe(200)
+    expect(organizationRepository.update).toHaveBeenCalledWith(ORG_ID, {
+      adhesionCcEmails: ['cadastro@rep.com.br'],
+    })
+    expect(bad.statusCode).toBe(400)
+  })
+
   it('returns 400 for a negative organization sales goal', async () => {
     const app = buildTestApp({})
 

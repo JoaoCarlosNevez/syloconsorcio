@@ -28,6 +28,7 @@ const ORGANIZATION_COLUMNS = {
   leadSources: organizations.leadSources,
   leadTags: organizations.leadTags,
   salesGoalCents: organizations.salesGoalCents,
+  adhesionCcEmails: organizations.adhesionCcEmails,
   archivedAt: organizations.archivedAt,
 } as const
 
@@ -45,6 +46,7 @@ function toOrganizationRecord(row: {
   leadSources: string[]
   leadTags: string[]
   salesGoalCents: number | null
+  adhesionCcEmails: string[]
   archivedAt: Date | null
 }): OrganizationRecord {
   return {
@@ -61,6 +63,7 @@ function toOrganizationRecord(row: {
     leadSources: row.leadSources,
     leadTags: row.leadTags,
     salesGoalCents: row.salesGoalCents,
+    adhesionCcEmails: row.adhesionCcEmails,
     archivedAt: row.archivedAt,
   }
 }
@@ -134,6 +137,9 @@ export class DrizzleOrganizationRepository implements IOrganizationRepository {
         ...(input.leadSources !== undefined ? { leadSources: input.leadSources } : {}),
         ...(input.leadTags !== undefined ? { leadTags: input.leadTags } : {}),
         ...(input.salesGoalCents !== undefined ? { salesGoalCents: input.salesGoalCents } : {}),
+        ...(input.adhesionCcEmails !== undefined
+          ? { adhesionCcEmails: input.adhesionCcEmails }
+          : {}),
         ...(input.archivedAt !== undefined ? { archivedAt: input.archivedAt } : {}),
         updatedAt: new Date(),
       })

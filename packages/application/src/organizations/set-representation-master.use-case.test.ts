@@ -18,6 +18,7 @@ function org(id: string, type: OrganizationRecord['type']): OrganizationRecord {
     leadSources: [],
     leadTags: [],
     salesGoalCents: null,
+    adhesionCcEmails: [],
   }
 }
 

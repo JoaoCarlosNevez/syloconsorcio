@@ -37,6 +37,9 @@ export interface OrganizationRecord {
   leadTags: string[]
   /** Meta de vendas mensal da organização, em centavos de crédito. null = sem meta. */
   salesGoalCents: number | null
+  /** E-mails da equipe em cópia em toda ficha de adesão enviada pra
+   * administradora (além de quem enviou). */
+  adhesionCcEmails: string[]
   /** Arquivada pelo Super Admin (null = ativa): ninguém entra, nada é apagado. */
   archivedAt: Date | null
 }
@@ -60,6 +63,7 @@ export interface UpdateOrganizationInput {
   leadSources?: string[]
   leadTags?: string[]
   salesGoalCents?: number | null
+  adhesionCcEmails?: string[]
   /** Arquivar (data) ou restaurar (null) — só o Super Admin. */
   archivedAt?: Date | null
 }

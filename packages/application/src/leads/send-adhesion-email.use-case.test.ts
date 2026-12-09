@@ -9,6 +9,7 @@ import type { IMailSender } from '../ports/mail.ports'
 import {
   MAIL_MAX_ATTACHMENTS_BYTES,
   SendAdhesionEmailUseCase,
+  adhesionCopyRecipients,
   attachmentFileName,
   senderDisplayName,
 } from './send-adhesion-email.use-case'
@@ -37,7 +38,7 @@ const MEMBERSHIP: MembershipContext = {
   permissions: [],
 }
 
-function setup(options: { documentBytes?: number } = {}) {
+function setup(options: { documentBytes?: number; teamEmails?: string[] } = {}) {
   const mailSender: IMailSender = { fromAddress: 'fichas@sylocrm.com.br', send: vi.fn() }
   const activityLog: IActivityLogRepository = { record: vi.fn(), list: vi.fn() }
   const useCase = new SendAdhesionEmailUseCase(
@@ -48,7 +49,12 @@ function setup(options: { documentBytes?: number } = {}) {
       ),
     },
     { findById: vi.fn(async (id: string) => (id === LEAD.id ? LEAD : null)) } as never,
-    { findChildOrganizationIds: vi.fn().mockResolvedValue([]) } as never,
+    {
+      findChildOrganizationIds: vi.fn().mockResolvedValue([]),
+      findById: vi.fn(async (id: string) =>
+        id === ORG ? { id: ORG, adhesionCcEmails: options.teamEmails ?? [] } : null,
+      ),
+    } as never,
     { list: vi.fn().mockResolvedValue([PORTO]) },
     {
       listDocuments: vi.fn().mockResolvedValue([
@@ -85,6 +91,7 @@ describe('SendAdhesionEmailUseCase', () => {
       ok: true,
       administratorName: 'Porto',
       to: ['cadastro@porto.com.br'],
+      cc: ['ana@outlook.com'],
       attachments: 1,
       replyTo: 'ana@outlook.com',
     })
@@ -101,6 +108,20 @@ describe('SendAdhesionEmailUseCase', () => {
     })
     expect(activityLog.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'lead.adhesion_emailed', entityId: LEAD.id }),
+    )
+  })
+
+  it('also copies the team e-mails set in the organization', async () => {
+    const { useCase, mailSender } = setup({
+      teamEmails: ['cadastro@rep.com.br', 'ANA@outlook.com', 'cadastro@porto.com.br'],
+    })
+    const result = await useCase.execute(SEND)
+    expect(result).toMatchObject({ ok: true, cc: ['ana@outlook.com', 'cadastro@rep.com.br'] })
+    expect(mailSender.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ['cadastro@porto.com.br'],
+        cc: ['ana@outlook.com', 'cadastro@rep.com.br'],
+      }),
     )
   })
 
@@ -144,5 +165,17 @@ describe('attachmentFileName', () => {
     )
     expect(attachmentFileName('RG: frente/verso', 'x.heic')).toBe('RG- frente-verso.heic')
     expect(attachmentFileName('  ', 'semextensao')).toBe('Documento')
+  })
+})
+
+describe('adhesionCopyRecipients', () => {
+  it('puts the sender first and skips repeats and the administrator', () => {
+    expect(
+      adhesionCopyRecipients(
+        'ana@x.com',
+        ['b@x.com', ' Ana@X.com ', 'adm@y.com', 'b@x.com'],
+        ['ADM@y.com'],
+      ),
+    ).toEqual(['ana@x.com', 'b@x.com'])
   })
 })

@@ -2,7 +2,8 @@
 //
 // GET   /organization       — dados da organização ativa (qualquer membership ativa)
 // PATCH /organization       — edita nome/CNPJ/telefone/site/leadSegments/leadSources/leadTags/
-//                             salesGoalCents (meta mensal da organização);
+//                             salesGoalCents (meta mensal da organização)/
+//                             adhesionCcEmails (cópia das fichas pra administradora);
 //                             exige organization.update (só ADMIN — ver auth/permissions.ts)
 // POST  /organization/icon  — envia o ícone; exige organization.update E isWhiteLabel=true
 //                             (organizações sem White Label usam a marca Sylo por padrão)
@@ -48,6 +49,11 @@ const updateOrganizationSettingsSchema = z.object({
   leadSources: z.array(z.string().min(1)).optional(),
   leadTags: z.array(z.string().min(1)).optional(),
   salesGoalCents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
+  adhesionCcEmails: z
+    .array(z.string().trim().toLowerCase().email('E-mail inválido.').max(254))
+    .max(10, 'No máximo 10 e-mails.')
+    .transform((emails) => [...new Set(emails)])
+    .optional(),
 })
 
 const updateBrandingSchema = z.object({

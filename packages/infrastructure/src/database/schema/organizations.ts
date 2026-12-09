@@ -52,6 +52,10 @@ export const organizations = pgTable('organizations', {
   // Representação" do início. null = sem meta (o card cai na soma das metas
   // dos membros definidas em Configurações > Equipe).
   salesGoalCents: bigint('sales_goal_cents', { mode: 'number' }),
+  // E-mails da equipe que vão em cópia em toda ficha de adesão enviada pra
+  // administradora (ex: cadastro@ da própria Representação) — definidos pelo
+  // ADMIN em Configurações > Organização. Vazio = só quem enviou recebe cópia.
+  adhesionCcEmails: text('adhesion_cc_emails').array().notNull().default([]),
   // Arquivada pelo Super Admin: ninguém entra mais (some da troca de empresa,
   // webhook recusa, rotinas automáticas ignoram), mas nada é apagado —
   // restaurar é só voltar pra null.
