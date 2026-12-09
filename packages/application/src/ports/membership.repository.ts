@@ -22,6 +22,8 @@ export interface UserMembership {
   /** Cor secundária (branding.secondaryColor), null quando não definida ou
    * quando a organização não é White Label. */
   organizationSecondaryColor: string | null
+  /** Plano base (só o ADM). Ausente = plano completo. */
+  organizationBasePlan?: boolean
   role: Role
   status: 'ACTIVE' | 'INVITED' | 'SUSPENDED'
   /** Patente do usuário nesta organização. */

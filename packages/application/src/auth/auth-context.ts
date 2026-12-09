@@ -30,6 +30,9 @@ export interface MembershipContext {
   organizationIconUrl: string | null
   /** Cor secundária White Label (branding.secondaryColor), null quando não definida */
   organizationSecondaryColor: string | null
+  /** Plano base: a organização só usa o ADM (+ Início, Configurações e
+   * Ajuda). Ausente = plano completo. */
+  organizationBasePlan?: boolean
   /** Papel do usuário nesta organização específica */
   role: Role
   /** Patente do usuário nesta organização (Configurações → Equipe) */

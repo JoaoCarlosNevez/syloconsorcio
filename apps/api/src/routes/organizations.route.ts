@@ -74,6 +74,8 @@ const createRepresentationSchema = z
 const updateOrganizationSchema = z.object({
   name: z.string().min(1).optional(),
   isWhiteLabel: z.boolean().optional(),
+  /** Plano base: a organização só usa o ADM. */
+  isBasePlan: z.boolean().optional(),
   /** null = deixa a Representação independente. */
   masterOrganizationId: z.string().uuid().nullable().optional(),
 })

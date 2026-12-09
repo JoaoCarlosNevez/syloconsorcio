@@ -31,6 +31,7 @@ const MEMBERSHIP_COLUMNS = {
   organizationName: organizations.name,
   organizationBranding: organizations.branding,
   organizationIsWhiteLabel: organizations.isWhiteLabel,
+  organizationBasePlan: organizations.isBasePlan,
   role: organizationMemberships.role,
   status: organizationMemberships.status,
   tier: organizationMemberships.tier,
@@ -48,6 +49,7 @@ function toUserMembership(row: {
   organizationName: string
   organizationBranding: unknown
   organizationIsWhiteLabel: boolean
+  organizationBasePlan: boolean
   role: string
   status: string
   tier: MemberTier | null
@@ -65,6 +67,7 @@ function toUserMembership(row: {
     organizationSecondaryColor: row.organizationIsWhiteLabel
       ? (branding?.secondaryColor ?? null)
       : null,
+    organizationBasePlan: row.organizationBasePlan,
     role: row.role as Role,
     status: row.status as UserMembership['status'],
     tier: row.tier,

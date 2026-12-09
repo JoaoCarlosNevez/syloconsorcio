@@ -23,6 +23,7 @@ export function synthesizeOwnerMembership(organization: OrganizationRecord): Use
     organizationSecondaryColor: organization.isWhiteLabel
       ? (organization.branding?.secondaryColor ?? null)
       : null,
+    organizationBasePlan: organization.isBasePlan,
     role: Role.ADMIN,
     status: 'ACTIVE',
     tier: DEFAULT_MEMBER_TIER,

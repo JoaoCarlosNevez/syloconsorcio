@@ -753,6 +753,37 @@ describe('PATCH /organizations/:id', () => {
     expect(response.statusCode).toBe(404)
   })
 
+  it('turns the base plan on for a platform admin', async () => {
+    const organizationRepository = buildOrganizationRepository()
+    organizationRepository.update = vi.fn().mockResolvedValue({
+      id: 'b0000000-0000-4000-8000-000000000001',
+      name: 'Representação',
+      type: 'REPRESENTACAO',
+      parentOrganizationId: null,
+      isBasePlan: true,
+      branding: null,
+    })
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(true),
+      organizationRepository,
+      membershipRepository: buildMembershipRepository(),
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/organizations/b0000000-0000-4000-8000-000000000001',
+      headers: AUTH_HEADERS,
+      payload: { isBasePlan: true },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(organizationRepository.update).toHaveBeenCalledWith(
+      'b0000000-0000-4000-8000-000000000001',
+      { isBasePlan: true },
+    )
+  })
+
   it('updates the organization name for a platform admin', async () => {
     const organizationRepository = buildOrganizationRepository()
     organizationRepository.update = vi.fn().mockResolvedValue({

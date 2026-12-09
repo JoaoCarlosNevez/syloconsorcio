@@ -24,6 +24,11 @@ export const organizations = pgTable('organizations', {
   // marca Sylo. Só organizações White Label podem definir um ícone próprio —
   // ver branding.iconUrl, só respeitado pelo frontend quando isWhiteLabel=true.
   isWhiteLabel: boolean('is_white_label').notNull().default(false),
+  // Plano base: marcado pelo Super Admin, a organização só usa o ADM (o
+  // Kanban do administrativo, com clientes criados direto nele) + Início,
+  // Configurações e Ajuda — Comercial, Pós-venda, Tarefas, Chat, Comissões e
+  // Ranking somem do app.
+  isBasePlan: boolean('is_base_plan').notNull().default(false),
   branding: jsonb('branding'),
   // Dados cadastrais — editáveis pelo ADMIN da própria Representação em
   // Configurações > Organização (ver apps/api/src/routes/organization-settings.route.ts).

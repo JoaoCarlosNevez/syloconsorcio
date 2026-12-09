@@ -20,6 +20,7 @@ const ORGANIZATION_COLUMNS = {
   type: organizations.type,
   parentOrganizationId: organizations.parentOrganizationId,
   isWhiteLabel: organizations.isWhiteLabel,
+  isBasePlan: organizations.isBasePlan,
   branding: organizations.branding,
   cnpj: organizations.cnpj,
   phone: organizations.phone,
@@ -38,6 +39,7 @@ function toOrganizationRecord(row: {
   type: string
   parentOrganizationId: string | null
   isWhiteLabel: boolean
+  isBasePlan: boolean
   branding: unknown
   cnpj: string | null
   phone: string | null
@@ -55,6 +57,7 @@ function toOrganizationRecord(row: {
     type: row.type as OrganizationType,
     parentOrganizationId: row.parentOrganizationId,
     isWhiteLabel: row.isWhiteLabel,
+    isBasePlan: row.isBasePlan,
     branding: (row.branding as OrganizationBranding | null) ?? null,
     cnpj: row.cnpj,
     phone: row.phone,
@@ -129,6 +132,7 @@ export class DrizzleOrganizationRepository implements IOrganizationRepository {
           ? { parentOrganizationId: input.parentOrganizationId }
           : {}),
         ...(input.isWhiteLabel !== undefined ? { isWhiteLabel: input.isWhiteLabel } : {}),
+        ...(input.isBasePlan !== undefined ? { isBasePlan: input.isBasePlan } : {}),
         ...(input.branding !== undefined ? { branding: input.branding } : {}),
         ...(input.cnpj !== undefined ? { cnpj: input.cnpj } : {}),
         ...(input.phone !== undefined ? { phone: input.phone } : {}),

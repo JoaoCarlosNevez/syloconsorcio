@@ -22,6 +22,8 @@ export interface OrganizationRecord {
   parentOrganizationId: string | null
   /** Só organizações White Label podem definir branding.iconUrl (AGENTS.md §11). */
   isWhiteLabel: boolean
+  /** Plano base: só o ADM (+ Início, Configurações e Ajuda). */
+  isBasePlan: boolean
   branding: OrganizationBranding | null
   cnpj: string | null
   phone: string | null
@@ -55,6 +57,7 @@ export interface UpdateOrganizationInput {
   /** Master da Representação (null = independente) — SetRepresentationMasterUseCase. */
   parentOrganizationId?: string | null
   isWhiteLabel?: boolean
+  isBasePlan?: boolean
   branding?: OrganizationBranding
   cnpj?: string | null
   phone?: string | null

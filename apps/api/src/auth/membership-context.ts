@@ -15,6 +15,7 @@ export function buildMembershipContext(membership: UserMembership): MembershipCo
     organizationName: membership.organizationName,
     organizationIconUrl: membership.organizationIconUrl,
     organizationSecondaryColor: membership.organizationSecondaryColor,
+    organizationBasePlan: membership.organizationBasePlan ?? false,
     role: membership.role,
     tier: membership.tier,
     sectors: membership.sectors,
