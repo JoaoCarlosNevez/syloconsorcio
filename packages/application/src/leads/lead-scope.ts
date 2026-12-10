@@ -8,8 +8,8 @@
 //   MASTER         → a organização ativa + todas as suas Representações
 //   INCORPORADORA  → a organização ativa + todos os Masters + todas as Representações deles
 //
-// O Administrativo (Role.BACKOFFICE) só enxerga leads do funil ADM — nada do
-// Comercial, dos funis de vendas extras nem do Pós-venda.
+// O Administrativo (Role.BACKOFFICE) só enxerga leads do ADM e do Pós-venda —
+// nada do Comercial nem dos funis de vendas extras.
 //
 // A hierarquia tem no máximo 3 níveis (AGENTS.md §6), então a resolução é feita
 // com duas buscas diretas — não é necessária uma CTE recursiva genérica.
@@ -25,13 +25,13 @@ export interface LeadScope {
   /** Supervisor com time: só leads/tarefas atribuídos a estes usuários (o
    * time + o próprio supervisor) ou sem responsável (a distribuir). */
   teamUserIds?: string[]
-  /** Só leads de funis destes tipos (Administrativo: só o ADM). */
+  /** Só leads de funis destes tipos (Administrativo: ADM e Pós-venda). */
   funnelKinds?: FunnelKind[]
 }
 
 /** Funis que o papel enxerga (ausente = todos). */
 export function funnelKindsForRole(role: Role): FunnelKind[] | undefined {
-  return role === Role.BACKOFFICE ? ['BACKOFFICE'] : undefined
+  return role === Role.BACKOFFICE ? ['BACKOFFICE', 'POST_SALE'] : undefined
 }
 
 export async function resolveLeadScope(

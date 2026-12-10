@@ -45,6 +45,6 @@ describe('resolveLeadScope', () => {
       organizationRepository,
     )
 
-    expect(scope).toEqual({ organizationIds: ['org-01'], funnelKinds: ['BACKOFFICE'] })
+    expect(scope).toEqual({ organizationIds: ['org-01'], funnelKinds: ['BACKOFFICE', 'POST_SALE'] })
   })
 })
