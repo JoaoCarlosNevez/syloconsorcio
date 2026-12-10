@@ -2,18 +2,35 @@
 // a tela entre o cabeçalho e a barra de abas. O push de mensagem abre aqui.
 
 import { Skeleton } from '@sylocrm/ui'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChatThread } from '../../components/chat/ChatThread'
-import { useConversation } from '../../hooks/useChat'
+import { useConversation, useSetConversationArchived } from '../../hooks/useChat'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { conversationTitle } from '../../lib/chat-api'
 import styles from './Mobile.module.css'
-import { BackBar } from './MobileUi'
+import { BackBar, useToast } from './MobileUi'
 
 export function MobileConversationPage() {
   const { conversationId = '' } = useParams<{ conversationId: string }>()
   const { organizationId } = useActiveOrganization()
   const conversation = useConversation(organizationId, conversationId)
+  const setArchived = useSetConversationArchived(organizationId)
+  const navigate = useNavigate()
+  const toast = useToast()
+  const archived = conversation.data?.archived ?? false
+
+  // Arquivar: só pra mim; volta sozinha se chegar mensagem nova.
+  function toggleArchived() {
+    setArchived.mutate(
+      { conversationId, archived: !archived },
+      {
+        // Arquivou: volta pra lista (ela já não aparece lá).
+        onSuccess: () =>
+          archived ? toast.show('Conversa de volta na lista') : navigate('/m/chat'),
+        onError: () => toast.show('Não foi possível arquivar a conversa'),
+      },
+    )
+  }
 
   return (
     <main className={styles.chatScreen}>
@@ -22,6 +39,14 @@ export function MobileConversationPage() {
         {conversation.data ? (
           <div className={styles.chatTitles}>
             <span className={styles.rowTitle}>{conversationTitle(conversation.data)}</span>
+            <button
+              type="button"
+              className={styles.chatArchiveBtn}
+              onClick={toggleArchived}
+              disabled={setArchived.isPending}
+            >
+              {archived ? 'Desarquivar' : 'Arquivar'}
+            </button>
             {conversation.data.kind === 'client' && conversation.data.clientLead ? (
               <Link to={`/m/leads/${conversation.data.clientLead.id}`} className={styles.chatLink}>
                 Ver ficha do cliente
@@ -45,6 +70,7 @@ export function MobileConversationPage() {
           />
         </div>
       )}
+      {toast.node}
     </main>
   )
 }

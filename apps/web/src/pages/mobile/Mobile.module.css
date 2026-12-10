@@ -1524,3 +1524,33 @@ select.input,
   padding-left: 10px;
   padding-right: 10px;
 }
+
+/* Chat: ver arquivadas (lista) e arquivar só pra mim (conversa) */
+.chatArchivedToggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mobile-link);
+  cursor: pointer;
+}
+
+.chatArchiveBtn {
+  align-self: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.chatArchiveBtn:disabled {
+  opacity: 0.6;
+}

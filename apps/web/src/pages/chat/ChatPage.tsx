@@ -4,25 +4,34 @@
 // mensagem nova primeiro pelo horário); à direita a conversa aberta. "Nova
 // conversa" abre uma direta com alguém da equipe; a conversa de um cliente
 // nasce na aba Chat da ficha do lead.
+//
+// Arquivar tira a conversa só da minha lista (vai pra "Arquivadas"); os outros
+// continuam vendo, e ela volta sozinha quando chega mensagem nova.
 
 import { Avatar, Skeleton, useToast } from '@sylocrm/ui'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChatThread } from '../../components/chat/ChatThread'
 import { AppLayout } from '../../components/layout/AppLayout'
-import { useConversation, useConversations, useOpenDirectConversation } from '../../hooks/useChat'
+import {
+  useConversation,
+  useConversations,
+  useOpenDirectConversation,
+  useSetConversationArchived,
+} from '../../hooks/useChat'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { useTeamMembersQuery } from '../../hooks/useTeam'
 import { type ChatConversation, conversationPreview, conversationTitle } from '../../lib/chat-api'
 import styles from './ChatPage.module.css'
 
-type Filter = 'todas' | 'client' | 'direct'
+type Filter = 'todas' | 'client' | 'direct' | 'arquivadas'
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'todas', label: 'Todas' },
   { key: 'client', label: 'Clientes' },
   { key: 'direct', label: 'Diretas' },
+  { key: 'arquivadas', label: 'Arquivadas' },
 ]
 
 function initials(name: string): string {
@@ -124,17 +133,46 @@ export function ChatPage() {
   const { conversationId = null } = useParams<{ conversationId: string }>()
   const navigate = useNavigate()
   const { organizationId } = useActiveOrganization()
-  const conversations = useConversations(organizationId)
-  const opened = useConversation(organizationId, conversationId)
   const [filter, setFilter] = useState<Filter>('todas')
+  const conversations = useConversations(organizationId, filter === 'arquivadas')
+  const opened = useConversation(organizationId, conversationId)
+  const setArchived = useSetConversationArchived(organizationId)
+  const { toast } = useToast()
 
   const items = useMemo(() => {
     const all = conversations.data?.items ?? []
-    return filter === 'todas' ? all : all.filter((item) => item.kind === filter)
+    return filter === 'todas' || filter === 'arquivadas'
+      ? all
+      : all.filter((item) => item.kind === filter)
   }, [conversations.data, filter])
 
   const current =
     conversations.data?.items.find((item) => item.id === conversationId) ?? opened.data ?? null
+
+  function toggleArchived(conversation: ChatConversation) {
+    const archived = !conversation.archived
+    setArchived.mutate(
+      { conversationId: conversation.id, archived },
+      {
+        onSuccess: () => {
+          toast({
+            type: 'success',
+            title: archived ? 'Conversa arquivada' : 'Conversa de volta na lista',
+            description: archived
+              ? 'Só pra você. Ela volta sozinha se chegar mensagem nova.'
+              : undefined,
+          })
+          if (archived) navigate('/app/chat')
+        },
+        onError: (error) =>
+          toast({
+            type: 'error',
+            title: 'Não foi possível arquivar a conversa',
+            description: error instanceof Error ? error.message : undefined,
+          }),
+      },
+    )
+  }
 
   return (
     <AppLayout>
@@ -172,9 +210,11 @@ export function ChatPage() {
               ))
             ) : items.length === 0 ? (
               <p className={styles.listEmpty}>
-                {filter === 'direct'
-                  ? 'Nenhuma conversa direta. Use "Nova conversa".'
-                  : 'As conversas dos clientes começam na aba Chat da ficha do lead.'}
+                {filter === 'arquivadas'
+                  ? 'Nenhuma conversa arquivada.'
+                  : filter === 'direct'
+                    ? 'Nenhuma conversa direta. Use "Nova conversa".'
+                    : 'As conversas dos clientes começam na aba Chat da ficha do lead.'}
               </p>
             ) : (
               items.map((item) => (
@@ -246,6 +286,21 @@ export function ChatPage() {
                   <span className={styles.mainTitle}>Conversa não encontrada</span>
                 ) : (
                   <Skeleton width={180} height={20} />
+                )}
+                {current && (
+                  <button
+                    type="button"
+                    className={styles.archiveButton}
+                    onClick={() => toggleArchived(current)}
+                    disabled={setArchived.isPending}
+                    title={
+                      current.archived
+                        ? 'Volta pra sua lista de conversas'
+                        : 'Tira só da sua lista — volta se chegar mensagem nova'
+                    }
+                  >
+                    {current.archived ? 'Desarquivar' : 'Arquivar'}
+                  </button>
                 )}
               </header>
               {!opened.isError && (

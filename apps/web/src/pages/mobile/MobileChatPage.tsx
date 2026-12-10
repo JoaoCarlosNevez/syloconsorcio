@@ -26,7 +26,9 @@ export function MobileChatPage() {
   const navigate = useNavigate()
   const { organizationId } = useActiveOrganization()
   const { data: currentUser } = useCurrentUser()
-  const conversations = useConversations(organizationId)
+  // Arquivadas: só as que eu arquivei (os outros continuam vendo).
+  const [showArchived, setShowArchived] = useState(false)
+  const conversations = useConversations(organizationId, showArchived)
   const { data: teamData } = useTeamMembersQuery(organizationId)
   const openDirect = useOpenDirectConversation(organizationId)
   const toast = useToast()
@@ -39,7 +41,7 @@ export function MobileChatPage() {
   return (
     <main className={styles.content}>
       <div className={styles.top}>
-        <h1 className={styles.title}>Chat</h1>
+        <h1 className={styles.title}>{showArchived ? 'Arquivadas' : 'Chat'}</h1>
         <button
           type="button"
           className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSmall}`}
@@ -48,6 +50,14 @@ export function MobileChatPage() {
           Nova conversa
         </button>
       </div>
+
+      <button
+        type="button"
+        className={styles.chatArchivedToggle}
+        onClick={() => setShowArchived((v) => !v)}
+      >
+        {showArchived ? '← Voltar às conversas' : 'Ver arquivadas'}
+      </button>
 
       {conversations.isLoading ? (
         <div className={`${styles.card} ${styles.list}`}>
@@ -59,8 +69,9 @@ export function MobileChatPage() {
         </div>
       ) : items.length === 0 ? (
         <p className={styles.empty}>
-          Nenhuma conversa ainda. Abra a de um cliente pela ficha do lead, ou comece uma com alguém
-          da equipe.
+          {showArchived
+            ? 'Nenhuma conversa arquivada.'
+            : 'Nenhuma conversa ainda. Abra a de um cliente pela ficha do lead, ou comece uma com alguém da equipe.'}
         </p>
       ) : (
         <div className={`${styles.card} ${styles.list}`}>

@@ -17,6 +17,7 @@ import {
   openDirectConversation,
   sendDirectAboutLead,
   sendMessage,
+  setConversationArchived,
 } from '../lib/chat-api'
 
 /** Conversa aberta na tela. */
@@ -33,10 +34,11 @@ export function useChatUnread(organizationId: string | null) {
   })
 }
 
-export function useConversations(organizationId: string | null) {
+/** `archived`: a lista das que arquivei. */
+export function useConversations(organizationId: string | null, archived = false) {
   return useQuery({
-    queryKey: ['chat', organizationId, 'conversations'],
-    queryFn: () => listConversations(organizationId as string),
+    queryKey: ['chat', organizationId, 'conversations', archived ? 'archived' : 'active'],
+    queryFn: () => listConversations(organizationId as string, archived),
     enabled: Boolean(organizationId),
     refetchInterval: LIST_REFETCH_MS,
   })
@@ -114,6 +116,21 @@ export function useSendMessage(organizationId: string | null, conversationId: st
       sendMessage(organizationId as string, conversationId as string, body),
     onSuccess: () => {
       if (conversationId) invalidate(conversationId)
+    },
+  })
+}
+
+export function useSetConversationArchived(organizationId: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { conversationId: string; archived: boolean }) =>
+      setConversationArchived(organizationId as string, input.conversationId, input.archived),
+    onSuccess: (_data, input) => {
+      queryClient.invalidateQueries({ queryKey: ['chat', organizationId, 'conversations'] })
+      queryClient.invalidateQueries({ queryKey: ['chat', organizationId, 'unread'] })
+      queryClient.invalidateQueries({
+        queryKey: ['chat', organizationId, 'conversation', input.conversationId],
+      })
     },
   })
 }

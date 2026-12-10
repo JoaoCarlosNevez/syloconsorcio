@@ -23,6 +23,9 @@ export interface ChatConversation {
   otherUser: ChatUser | null
   lastMessage: { body: string; kind: 'text' | 'task'; authorName: string | null } | null
   unreadCount: number
+  /** Arquivada por mim (só pra mim) e sem mensagem nova desde então.
+   * Opcional enquanto a API antiga responde. */
+  archived?: boolean
 }
 
 export interface ChatMessageTask {
@@ -56,8 +59,14 @@ export interface CreateChatTaskPayload {
   dueAt?: string | null
 }
 
-export function listConversations(organizationId: string): Promise<{ items: ChatConversation[] }> {
-  return apiClient.get('/chat/conversations', { organizationId })
+/** `archived`: só as que arquivei (senão, as outras). */
+export function listConversations(
+  organizationId: string,
+  archived = false,
+): Promise<{ items: ChatConversation[] }> {
+  return apiClient.get(`/chat/conversations${archived ? '?archived=true' : ''}`, {
+    organizationId,
+  })
 }
 
 export function getChatUnread(organizationId: string): Promise<{ count: number }> {
@@ -99,6 +108,18 @@ export function sendMessage(
     { body },
     { organizationId },
   )
+}
+
+/** Arquiva (ou desarquiva) só pra mim. Mensagem nova desarquiva sozinha. */
+export function setConversationArchived(
+  organizationId: string,
+  conversationId: string,
+  archived: boolean,
+): Promise<void> {
+  const path = `/chat/conversations/${conversationId}/archive`
+  return archived
+    ? apiClient.post(path, {}, { organizationId })
+    : apiClient.delete(path, { organizationId })
 }
 
 export function markConversationRead(
