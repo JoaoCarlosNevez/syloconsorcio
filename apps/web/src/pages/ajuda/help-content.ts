@@ -34,8 +34,8 @@ const SELLS: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['net
 /** Comissões: todo mundo menos o Administrativo (regra de showsCommissionsTab). */
 const COMMISSIONS: HelpAudience = { anyOf: [SELLS, NETWORK] }
 const OWNER_SETTINGS: HelpAudience = { all: ['organization.update'] }
-/** Todos menos o Administrativo, que fica só no ADM (role-access.ts + lead-scope.ts):
- * sem Comercial, Pós-venda, Ranking e Comissões. */
+/** Todos menos o Administrativo, que fica no ADM e no Pós-venda (role-access.ts +
+ * lead-scope.ts): sem Comercial, Ranking e Comissões. */
 const NOT_BACKOFFICE: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'] }
 /** Comercial: quem trabalha com leads, menos o Administrativo. */
 const SALES_FUNNELS: HelpAudience = { all: ['lead.read'], roles: ['SELLER', 'MANAGER', 'ADMIN'] }
@@ -235,31 +235,51 @@ export const HELP_MANUAL: readonly HelpSection[] = [
   {
     id: 'inicio',
     title: 'Início',
-    summary: 'A primeira tela depois de entrar: metas, tarefas e números do mês.',
+    summary: 'A primeira tela depois de entrar: o seu resumo do dia e as suas tarefas.',
     icon: 'home',
     topics: [
       {
         id: 'inicio-vendedor',
         title: 'O seu Início',
         audience: { none: ['reports.read', 'network.read'] },
-        keywords: ['meta pessoal', 'meta da representação', 'agendamentos', 'ticket'],
+        keywords: [
+          'meta pessoal',
+          'meta da representação',
+          'agendamentos',
+          'ticket',
+          'funil adm',
+          'parados',
+          'tempo médio',
+        ],
         blocks: [
           {
             kind: 'list',
             items: [
               {
                 text: '**Meta Pessoal do Mês** — quanto você já vendeu (**Realizado**) contra o seu objetivo e quanto falta.',
+                audience: NOT_BACKOFFICE,
               },
               {
                 text: '**Meta da Representação** — a produção de toda a equipe, a meta e o ritmo por dia útil para chegar lá.',
+                audience: NOT_BACKOFFICE,
+              },
+              {
+                text: '**Funil ADM** (com o nome que o Dono deu ao ADM) — um quadro por etapa com quantos clientes há nela e o tempo médio que eles estão ali, quantos cartões estão **parados há mais de 2 dias** e a lista **Há mais tempo na mesma etapa**. Clique num cliente da lista para abrir o cartão dele no ADM.',
+                audience: BACKOFFICE,
               },
               {
                 text: '**Tarefas** — as suas cinco tarefas mais urgentes, das atrasadas às de prazo mais próximo. Use **Ver tudo** para abrir a tela de Tarefas e **Filtrar** para escolher status e tipo.',
               },
               {
                 text: 'Números do mês: **Agendamentos do Mês**, **Visitas Realizadas**, **Valor Total Ganho** e **Ticket Médio de Venda**.',
+                audience: NOT_BACKOFFICE,
               },
             ],
+          },
+          {
+            kind: 'paragraph',
+            audience: BACKOFFICE,
+            text: 'Se o Dono desligar o ADM, o quadro do funil some do seu Início.',
           },
           {
             kind: 'tip',
@@ -292,9 +312,13 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Em **Saúde do Pipeline**, veja o que precisa de atenção: leads **Sem vendedor**, **Parados +7 dias**, **Parados +14 dias** e **Fila pendente**.',
               },
               {
-                text: 'Mais abaixo: **Funil de Conversão**, **Funil ADM · pós-venda**, **Pós-venda · inadimplência** e o desempenho de supervisores e vendedores. Clique num vendedor para filtrar a tela por ele.',
+                text: 'Mais abaixo: **Funil de Conversão**, o funil do ADM (o título é **Funil** + o nome do ADM), **Pós-venda · inadimplência** e o desempenho de supervisores e vendedores. Clique num vendedor para filtrar a tela por ele.',
               },
             ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'No quadro do funil do ADM você vê quantos clientes há em cada etapa, o tempo médio ali, os cartões **parados há mais de 2 dias** e a lista **Há mais tempo na mesma etapa** — clique num cliente para abrir o cartão dele no ADM. Com o ADM desligado, esse quadro não aparece.',
           },
           {
             kind: 'paragraph',
@@ -385,6 +409,16 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'tip',
             text: 'Se o botão **Criar lead** estiver apagado, faltam segmentos ou origens cadastrados — peça ao Dono para configurar em **Configurações → Organização**.',
+          },
+          {
+            kind: 'paragraph',
+            audience: { roles: ['MANAGER', 'ADMIN'] },
+            text: 'No ADM, o mesmo botão se chama **+ Novo Cliente** e a janela, **Novo Cliente** — os campos são os mesmos. Nos outros funis continua **+ Novo Lead**.',
+          },
+          {
+            kind: 'paragraph',
+            audience: SELLER,
+            text: 'No ADM o botão **+ Novo Cliente** fica apagado para você: os clientes chegam lá sozinhos quando uma venda é ganha.',
           },
         ],
       },
@@ -689,6 +723,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
+            text: 'Em alguns funis a ficha pode ter menos campos — isso é configurado pela plataforma. Campo que não aparece não conta no checklist, não vai no texto nem no e-mail para a administradora e não impede o Ganho.',
+          },
+          {
+            kind: 'paragraph',
             audience: { all: ['lead.update'], none: ['commission.manage'] },
             text: 'Depois que a comissão for confirmada, o campo **Comissão (%)** fica travado para você — só o Dono ou o Supervisor muda.',
           },
@@ -899,7 +937,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         id: 'ficha-adm',
         title: 'A ficha do cliente no ADM',
         audience: BACKOFFICE,
-        keywords: ['ficha', 'responsável', 'histórico', 'busca', 'cliente'],
+        keywords: ['ficha', 'responsável', 'histórico', 'busca', 'cliente', 'novo cliente'],
         blocks: [
           {
             kind: 'paragraph',
@@ -910,6 +948,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             items: [
               {
                 text: 'Busque um cliente em **Buscar por nome ou telefone...**.',
+              },
+              {
+                text: 'Para cadastrar um cliente direto no ADM, clique em **+ Novo Cliente**, preencha **Nome**, **Telefone** (com DDD), **Segmento**, **Valor do crédito (R$)**, **Quantidade de cotas** e **Origem** e clique em **Criar lead**. Ele entra na primeira etapa do ADM. Não dá para ter dois clientes com o mesmo telefone na organização.',
+                audience: { all: ['lead.create'] },
               },
               {
                 text: 'Na **Ficha de Qualificação**, troque o **Responsável** pelo cliente, se precisar.',
@@ -1150,6 +1192,48 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Escreva em **Escreva uma mensagem…**. **Enter** envia; **Shift + Enter** pula linha.',
               },
               { text: 'No cartão do cliente, **abrir ficha** leva direto ao lead.' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'arquivar',
+        title: 'Arquivar uma conversa',
+        keywords: ['arquivar', 'arquivadas', 'desarquivar', 'esconder conversa', 'apagar conversa'],
+        blocks: [
+          {
+            kind: 'steps',
+            title: 'No computador:',
+            steps: [
+              { text: 'Abra a conversa e clique em **Arquivar**, no topo.' },
+              {
+                text: 'Para ver as arquivadas, use a aba **Arquivadas**, ao lado de **Todas**, **Clientes** e **Diretas**.',
+              },
+              { text: 'Para trazer de volta, abra a conversa e clique em **Desarquivar**.' },
+            ],
+          },
+          {
+            kind: 'steps',
+            title: 'No celular:',
+            steps: [
+              { text: 'Dentro da conversa, toque em **Arquivar**.' },
+              {
+                text: 'Na lista, toque em **Ver arquivadas** para encontrá-las; dentro dela, **Desarquivar** devolve a conversa à lista.',
+              },
+            ],
+          },
+          {
+            kind: 'list',
+            title: 'Bom saber:',
+            items: [
+              {
+                text: 'Arquivar some com a conversa **só da sua lista** — o resto da equipe continua vendo normalmente.',
+              },
+              { text: 'Se chegar mensagem nova, ela volta sozinha para a lista.' },
+              { text: 'Arquivar marca a conversa como lida.' },
+              {
+                text: 'Nada é apagado: as mensagens continuam lá. Não existe apagar conversa.',
+              },
             ],
           },
         ],
@@ -1748,7 +1832,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: { all: ['reports.read'], none: ['network.read'] },
               },
               {
-                text: '**Hoje** — quantos clientes há em cada etapa do ADM, os parados e as tarefas do dia.',
+                text: '**Hoje** — quantos clientes há em cada etapa do ADM e do Pós-venda, os mais parados do ADM e as tarefas do dia. Toque numa etapa para abrir a lista dela.',
                 audience: { roles: ['BACKOFFICE'] },
               },
               {
@@ -1764,7 +1848,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: { all: ['lead.assign'], roles: ['MANAGER', 'ADMIN'] },
               },
               {
-                text: '**Funis** — os clientes do ADM, com busca e filtro de etapa.',
+                text: '**Funis** — os clientes do ADM e do Pós-venda, com busca e filtro de etapa.',
                 audience: BACKOFFICE,
               },
               {

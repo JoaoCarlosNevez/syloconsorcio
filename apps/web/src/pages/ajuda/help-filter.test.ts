@@ -317,6 +317,44 @@ describe('HELP_MANUAL por papel', () => {
     }
   })
 
+  it('Início: o Administrativo vê o funil ADM no lugar das metas e dos números de venda', () => {
+    const inicioText = (v: HelpViewer) =>
+      searchManual(filterManual(HELP_MANUAL, v), '')
+        .filter((s) => s.id === 'inicio')
+        .flatMap((s) => s.topics)
+        .flatMap((t) => t.blocks)
+        .map((b) =>
+          b.kind === 'steps'
+            ? b.steps.map((s) => s.text).join(' ')
+            : b.kind === 'list'
+              ? b.items.map((s) => s.text).join(' ')
+              : b.text,
+        )
+        .join(' ')
+    const backoffice = inicioText(BACKOFFICE)
+    expect(backoffice).toContain('Há mais tempo na mesma etapa')
+    expect(backoffice).not.toContain('Meta Pessoal do Mês')
+    expect(backoffice).not.toContain('Valor Total Ganho')
+    const seller = inicioText(SELLER)
+    expect(seller).toContain('Meta Pessoal do Mês')
+    expect(seller).not.toContain('Há mais tempo na mesma etapa')
+  })
+
+  it('Novo Cliente no ADM: o Administrativo cadastra, o Vendedor fica só acompanhando', () => {
+    const backoffice = JSON.stringify(filterManual(HELP_MANUAL, BACKOFFICE))
+    expect(backoffice).toContain('+ Novo Cliente**, preencha')
+    const seller = JSON.stringify(filterManual(HELP_MANUAL, SELLER))
+    expect(seller).toContain('fica apagado para você')
+    expect(seller).not.toContain('+ Novo Cliente**, preencha')
+  })
+
+  it('Chat: arquivar só pra mim aparece pra quem usa o chat, não pro Master', () => {
+    for (const v of [SELLER, BACKOFFICE, MANAGER, OWNER]) {
+      expect(topicIds(filterManual(HELP_MANUAL, v))).toContain('chat/arquivar')
+    }
+    expect(topicIds(filterManual(HELP_MANUAL, MASTER))).not.toContain('chat/arquivar')
+  })
+
   it('Administrativo: não tem comissões em lugar nenhum do manual', () => {
     const forBackoffice = filterManual(HELP_MANUAL, BACKOFFICE)
     expect(sectionIds(forBackoffice)).not.toContain('comissoes')
