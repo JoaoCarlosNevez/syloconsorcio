@@ -133,6 +133,47 @@ export const QUOTA_ITEMS: QuotaItem[] = [
   { key: 'commissionPercent', label: 'Comissão (%)', required: true },
 ]
 
+/** Campos que o Super Admin pode esconder em cada funil (funnels.adhesion
+ * HiddenFields). Espelha packages/application/src/leads/adhesion-fields.ts —
+ * mesmas chaves ("quota." = campo de cada cota). Vendedor e Nome ficam sempre. */
+export const ADHESION_FIELD_OPTIONS: readonly {
+  key: string
+  label: string
+  group: 'pessoais' | 'cota' | 'preferencias'
+}[] = [
+  ...ADHESION_ITEMS.filter((item) => item.key !== 'sellerUserId' && item.key !== 'name').map(
+    (item) => ({
+      key: item.key,
+      label: item.label,
+      group: item.section === 'preferencias' ? ('preferencias' as const) : ('pessoais' as const),
+    }),
+  ),
+  ...QUOTA_ITEMS.map((item) => ({
+    key: `quota.${item.key}`,
+    label: item.label,
+    group: 'cota' as const,
+  })),
+]
+
+/** Campos da ficha escondidos no funil (vazio = ficha completa). */
+export type HiddenAdhesionFields = readonly string[]
+
+export function shownAdhesionItems(hidden: HiddenAdhesionFields = []): AdhesionItem[] {
+  return ADHESION_ITEMS.filter((item) => !hidden.includes(item.key))
+}
+
+export function shownQuotaItems(hidden: HiddenAdhesionFields = []): QuotaItem[] {
+  return QUOTA_ITEMS.filter((item) => !hidden.includes(`quota.${item.key}`))
+}
+
+/** Obrigatórios que aparecem na ficha. Sem o estado civil, o cônjuge não conta. */
+function requiredItems(form: AdhesionForm, hidden: HiddenAdhesionFields): AdhesionItem[] {
+  return shownAdhesionItems(hidden).filter(
+    (item) =>
+      item.required(form) && !(item.key === 'spouseName' && hidden.includes('maritalStatus')),
+  )
+}
+
 export const MAX_QUOTAS = 10
 
 export const PAYMENT_METHOD_OPTIONS = [
@@ -182,9 +223,9 @@ export interface AdhesionProgress {
 
 /** Obrigatórios da venda, de cada cota e pessoais que faltam (sem os anexos),
  * na ordem do checklist. */
-function missingFields(form: AdhesionForm): string[] {
-  const required = ADHESION_ITEMS.filter((item) => item.required(form))
-  const requiredQuota = QUOTA_ITEMS.filter((item) => item.required)
+function missingFields(form: AdhesionForm, hidden: HiddenAdhesionFields): string[] {
+  const required = requiredItems(form, hidden)
+  const requiredQuota = shownQuotaItems(hidden).filter((item) => item.required)
   const several = form.quotas.length > 1
   const quotaMissing = form.quotas.flatMap((quota, index) =>
     requiredQuota
@@ -204,10 +245,13 @@ function missingFields(form: AdhesionForm): string[] {
 
 /** Progresso: campos obrigatórios + obrigatórios de cada cota. Os anexos são
  * livres e não contam. */
-export function adhesionProgress(form: AdhesionForm): AdhesionProgress {
-  const required = ADHESION_ITEMS.filter((item) => item.required(form))
-  const requiredQuota = QUOTA_ITEMS.filter((item) => item.required)
-  const missing = missingFields(form)
+export function adhesionProgress(
+  form: AdhesionForm,
+  hidden: HiddenAdhesionFields = [],
+): AdhesionProgress {
+  const required = requiredItems(form, hidden)
+  const requiredQuota = shownQuotaItems(hidden).filter((item) => item.required)
+  const missing = missingFields(form, hidden)
   const total = required.length + requiredQuota.length * form.quotas.length
   return { done: total - missing.length, total, missing }
 }
@@ -217,10 +261,13 @@ export const NO_ADHESION_BLOCKER = 'Ficha de adesão'
 /** O que impede marcar Ganho no Comercial: os obrigatórios da ficha (dados
  * da venda, pessoais e de cada cota, com a Comissão) — os anexos não travam.
  * `null` = o lead ainda não tem ficha salva. Vazio = pode ganhar. */
-export function wonBlockers(form: AdhesionForm | null): string[] {
+export function wonBlockers(
+  form: AdhesionForm | null,
+  hidden: HiddenAdhesionFields = [],
+): string[] {
   if (!form) return [NO_ADHESION_BLOCKER]
-  if (form.quotas.length === 0) return ['Cota', ...missingFields(form)]
-  return missingFields(form)
+  if (form.quotas.length === 0) return ['Cota', ...missingFields(form, hidden)]
+  return missingFields(form, hidden)
 }
 
 /** `missing` do 400 ADHESION_INCOMPLETE (a API barrou o Ganho), ou null. */
@@ -449,6 +496,7 @@ const MONEY_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set(['assetValue', 'd
 export function adhesionText(
   form: AdhesionForm,
   context: { organizationName: string; sellerName: string | null },
+  hidden: HiddenAdhesionFields = [],
 ): string {
   const money = (raw: string) => {
     const cents = parseValueToCents(raw)
@@ -462,7 +510,7 @@ export function adhesionText(
         : form[item.key].trim()
   const lines: string[] = [`FICHA DE ADESÃO — ${form.name.trim()}`, '']
   lines.push('VENDA', `Representação: ${context.organizationName}`)
-  for (const item of ADHESION_ITEMS.filter((i) => i.section === 'venda')) {
+  for (const item of shownAdhesionItems(hidden).filter((i) => i.section === 'venda')) {
     lines.push(`${item.label}: ${personal(item) || '—'}`)
   }
   lines.push('')
@@ -470,7 +518,7 @@ export function adhesionText(
     lines.push(
       form.quotas.length > 1 ? `COTA ${index + 1} DE ${form.quotas.length}` : 'DADOS DO PLANO',
     )
-    for (const item of QUOTA_ITEMS) {
+    for (const item of shownQuotaItems(hidden)) {
       if (INTERNAL_QUOTA_KEYS.has(item.key)) continue
       const value = MONEY_QUOTA_KEYS.has(item.key) ? money(quota[item.key]) : quota[item.key].trim()
       lines.push(`${item.label}: ${value || '—'}`)
@@ -482,7 +530,7 @@ export function adhesionText(
     ['preferencias', 'PREFERÊNCIAS'],
   ] as const) {
     lines.push(title)
-    for (const item of ADHESION_ITEMS.filter((i) => i.section === section)) {
+    for (const item of shownAdhesionItems(hidden).filter((i) => i.section === section)) {
       if (item.key === 'spouseName' && !needsSpouse(form.maritalStatus)) continue
       lines.push(`${item.label}: ${personal(item) || '—'}`)
     }

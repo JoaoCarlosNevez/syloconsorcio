@@ -115,6 +115,31 @@ export async function uploadOrganizationIcon(
   return apiClient.post<{ organization: Organization }>(`/organizations/${id}/icon`, formData)
 }
 
+/** Funil de uma organização, visto pelo Super Admin (campos da ficha). */
+export interface AdminFunnel {
+  id: string
+  name: string
+  kind: 'COMMERCIAL' | 'SALES' | 'BACKOFFICE' | 'POST_SALE'
+  isActive: boolean
+  adhesionHiddenFields: string[]
+}
+
+export function getOrganizationFunnels(id: string): Promise<{ funnels: AdminFunnel[] }> {
+  return apiClient.get<{ funnels: AdminFunnel[] }>(`/organizations/${id}/funnels`)
+}
+
+/** Campos da ficha de adesão escondidos num funil (só o Super Admin). */
+export function setFunnelAdhesionHiddenFields(
+  organizationId: string,
+  funnelId: string,
+  hiddenFields: string[],
+): Promise<{ funnel: AdminFunnel }> {
+  return apiClient.patch<{ funnel: AdminFunnel }>(
+    `/organizations/${organizationId}/funnels/${funnelId}/adhesion-fields`,
+    { hiddenFields },
+  )
+}
+
 export function getOrganizationMembers(id: string): Promise<{ members: TeamMember[] }> {
   return apiClient.get<{ members: TeamMember[] }>(`/organizations/${id}/members`)
 }

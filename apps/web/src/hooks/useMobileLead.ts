@@ -64,10 +64,11 @@ export function useMobileLead(leadId: string) {
     if (isSystemFunnel || !lead.data || !adhesion.data) return null
     const saved = adhesion.data.adhesion
     if (!saved) return adhesionWonBlockers(null)
+    const hidden = funnel?.adhesionHiddenFields ?? []
     const card = toCardData(lead.data, stages)
     const latestProposal = proposals.data?.proposals[0] ?? null
-    return adhesionWonBlockers(buildAdhesionForm(card, saved, latestProposal))
-  }, [isSystemFunnel, lead.data, adhesion.data, stages, proposals.data])
+    return adhesionWonBlockers(buildAdhesionForm(card, saved, latestProposal), hidden)
+  }, [isSystemFunnel, lead.data, adhesion.data, stages, proposals.data, funnel])
   const assignees = (team.data?.members ?? []).filter((m) => m.status === 'ACTIVE')
   const assigneeName = (userId: string | null) =>
     userId ? (assignees.find((m) => m.userId === userId)?.name ?? null) : null

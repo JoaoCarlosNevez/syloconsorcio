@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import type { CardData } from '../../data/kanban-mock'
 import { useAdhesionEmailStatus, useSendAdhesionEmail } from '../../hooks/useAdhesionEmail'
 import { useAdministratorsQuery } from '../../hooks/useAdministrators'
+import { useAdhesionHiddenFields } from '../../hooks/useFunnels'
 import {
   useAdhesionDocumentsQuery,
   useLeadAdhesionQuery,
@@ -26,7 +27,6 @@ import {
   type AdhesionSection,
   MAX_QUOTAS,
   PAYMENT_METHOD_OPTIONS,
-  QUOTA_ITEMS,
   type QuotaForm,
   type QuotaItem,
   adhesionFields,
@@ -41,6 +41,8 @@ import {
   isQuotaFilled,
   leadChanges,
   parsePercent,
+  shownAdhesionItems,
+  shownQuotaItems,
   withQuotaAdded,
   withQuotaRemoved,
 } from '../../lib/adhesion-checklist'
@@ -178,6 +180,8 @@ export function AdhesionTab({
   const [form, setForm] = useState<AdhesionForm | null>(null)
   const [dirty, setDirty] = useState(false)
   const [activeQuota, setActiveQuota] = useState(0)
+  // Campos que o Super Admin escondeu neste funil: somem da ficha e do texto.
+  const hiddenFields = useAdhesionHiddenFields(organizationId, card.funnelId)
   const administratorsQuery = useAdministratorsQuery(organizationId)
   const administrators = administratorsQuery.data?.items ?? []
   const emailStatus = useAdhesionEmailStatus()
@@ -207,7 +211,7 @@ export function AdhesionTab({
     )
   }
 
-  const progress = adhesionProgress(form)
+  const progress = adhesionProgress(form, hiddenFields)
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
   const activeMembers = members.filter((m) => m.status === 'ACTIVE')
   const sellerName =
@@ -356,7 +360,7 @@ export function AdhesionTab({
   /** Sem envio pelo CRM: abre o programa de e-mail do usuário. */
   async function openMailto(target: Administrator) {
     if (!form) return
-    const text = adhesionText(form, { organizationName, sellerName })
+    const text = adhesionText(form, { organizationName, sellerName }, hiddenFields)
     let copied = false
     try {
       await navigator.clipboard.writeText(text)
@@ -390,7 +394,7 @@ export function AdhesionTab({
     const content = adhesionEmailContent({
       clientName: card.name,
       organizationName,
-      fichaText: adhesionText(form, { organizationName, sellerName }),
+      fichaText: adhesionText(form, { organizationName, sellerName }, hiddenFields),
     })
     sendEmail.mutate(
       { administratorId: target.id, ...content },
@@ -417,7 +421,7 @@ export function AdhesionTab({
 
   async function handleCopy() {
     if (!form) return
-    const text = adhesionText(form, { organizationName, sellerName })
+    const text = adhesionText(form, { organizationName, sellerName }, hiddenFields)
     try {
       await navigator.clipboard.writeText(text)
       toast({
@@ -707,7 +711,7 @@ export function AdhesionTab({
           )}
         </div>
         <div className={styles.grid}>
-          {QUOTA_ITEMS.map((item) => (
+          {shownQuotaItems(hiddenFields).map((item) => (
             <div key={item.key} className={styles.field}>
               {fieldLabel(
                 `adhesion-quota-${item.key}`,
@@ -735,30 +739,36 @@ export function AdhesionTab({
         )}
       </section>
 
-      {SECTIONS.map((section) => (
+      {SECTIONS.filter((section) =>
+        shownAdhesionItems(hiddenFields).some((item) => item.section === section.key),
+      ).map((section) => (
         <section key={section.key} className={styles.section}>
           <h3 className={styles.sectionTitle}>{section.title}</h3>
           <div className={styles.grid}>
-            {ADHESION_ITEMS.filter(
-              (item) =>
-                item.section === section.key && (item.key !== 'spouseName' || item.required(form)),
-            ).map((item) => {
-              const filled = isFilled(form, item.key)
-              const required = item.required(form)
-              return (
-                <div
-                  key={item.key}
-                  className={
-                    item.key === 'notes' || item.key === 'address'
-                      ? `${styles.field} ${styles.fieldWide}`
-                      : styles.field
-                  }
-                >
-                  {fieldLabel(`adhesion-${item.key}`, item.label, filled, required)}
-                  {renderInput(item)}
-                </div>
+            {shownAdhesionItems(hiddenFields)
+              .filter(
+                (item) =>
+                  item.section === section.key &&
+                  (item.key !== 'spouseName' ||
+                    (item.required(form) && !hiddenFields.includes('maritalStatus'))),
               )
-            })}
+              .map((item) => {
+                const filled = isFilled(form, item.key)
+                const required = item.required(form)
+                return (
+                  <div
+                    key={item.key}
+                    className={
+                      item.key === 'notes' || item.key === 'address'
+                        ? `${styles.field} ${styles.fieldWide}`
+                        : styles.field
+                    }
+                  >
+                    {fieldLabel(`adhesion-${item.key}`, item.label, filled, required)}
+                    {renderInput(item)}
+                  </div>
+                )
+              })}
           </div>
         </section>
       ))}

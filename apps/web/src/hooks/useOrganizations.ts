@@ -8,9 +8,11 @@ import {
   createPlatformUser,
   createRepresentation,
   deletePlatformUser,
+  getOrganizationFunnels,
   getOrganizationMembers,
   listOrganizations,
   listPlatformMembers,
+  setFunnelAdhesionHiddenFields,
   setOrganizationArchived,
   updateOrganization,
   uploadOrganizationIcon,
@@ -38,6 +40,29 @@ export function useOrganizationMembersQuery(organizationId: string | null) {
     queryKey: ['admin', 'organizations', organizationId, 'members'],
     queryFn: () => getOrganizationMembers(organizationId as string),
     enabled: Boolean(organizationId),
+  })
+}
+
+export function useOrganizationFunnelsQuery(organizationId: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'organizations', organizationId, 'funnels'],
+    queryFn: () => getOrganizationFunnels(organizationId as string),
+    enabled: Boolean(organizationId),
+  })
+}
+
+export function useSetFunnelAdhesionFields(organizationId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { funnelId: string; hiddenFields: string[] }) =>
+      setFunnelAdhesionHiddenFields(organizationId, input.funnelId, input.hiddenFields),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ['admin', 'organizations', organizationId, 'funnels'],
+      })
+      // Se o Super Admin também é da organização, a ficha dele já reflete.
+      void queryClient.invalidateQueries({ queryKey: ['funnels'] })
+    },
   })
 }
 

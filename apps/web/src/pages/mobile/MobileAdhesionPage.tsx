@@ -13,13 +13,11 @@ import { useActiveOrganization } from '../../hooks/useOrganization'
 import {
   ADHESION_DOCUMENT_NAME_MAX,
   ADHESION_DOCUMENT_NAME_SUGGESTIONS,
-  ADHESION_ITEMS,
   type AdhesionFieldKey,
   type AdhesionForm,
   type AdhesionSection,
   MAX_QUOTAS,
   PAYMENT_METHOD_OPTIONS,
-  QUOTA_ITEMS,
   type QuotaForm,
   adhesionText,
   documentBaseName,
@@ -30,6 +28,8 @@ import {
   isQuotaFilled,
   needsSpouse,
   parsePercent,
+  shownAdhesionItems,
+  shownQuotaItems,
   withQuotaAdded,
   withQuotaRemoved,
 } from '../../lib/adhesion-checklist'
@@ -65,12 +65,16 @@ const SECTIONS: { key: AdhesionSection; title: string }[] = [
 ]
 
 /** Itens da cota: os obrigatórios primeiro e os opcionais depois de um
- * subtítulo (null) — a lista longa de "Opcional" cansava. */
-const QUOTA_ROWS = [
-  ...QUOTA_ITEMS.filter((item) => item.required),
-  null,
-  ...QUOTA_ITEMS.filter((item) => !item.required),
-]
+ * subtítulo (null) — a lista longa de "Opcional" cansava. Sem os campos
+ * escondidos no funil. */
+function quotaRows(hidden: readonly string[]) {
+  const items = shownQuotaItems(hidden)
+  const optional = items.filter((item) => !item.required)
+  return [
+    ...items.filter((item) => item.required),
+    ...(optional.length > 0 ? [null, ...optional] : []),
+  ]
+}
 
 const MONEY_KEYS: ReadonlySet<string> = new Set(['assetValue', 'downPayment', 'income'])
 const PHONE_KEYS: ReadonlySet<string> = new Set(['phone', 'phone2'])
@@ -345,7 +349,7 @@ export function MobileAdhesionPage() {
     const sellerName = form.sellerUserId ? a.memberName(form.sellerUserId) : null
     try {
       await navigator.clipboard.writeText(
-        adhesionText(form, { organizationName: a.organizationName, sellerName }),
+        adhesionText(form, { organizationName: a.organizationName, sellerName }, a.hiddenFields),
       )
       toast.show('Ficha copiada — cole no portal da administradora')
     } catch (error) {
@@ -528,7 +532,7 @@ export function MobileAdhesionPage() {
             )}
           </div>
           <div className={`${styles.card} ${styles.list}`}>
-            {QUOTA_ROWS.map((item) => {
+            {quotaRows(a.hiddenFields).map((item) => {
               if (item === null) {
                 return (
                   <p key="opcionais" className={styles.listLabel}>
@@ -593,15 +597,20 @@ export function MobileAdhesionPage() {
         </p>
       )}
 
-      {SECTIONS.map((section) => (
+      {SECTIONS.filter((section) =>
+        shownAdhesionItems(a.hiddenFields).some((item) => item.section === section.key),
+      ).map((section) => (
         <section key={section.key}>
           <h2 className={styles.sectionTitle}>{section.title}</h2>
           <div className={`${styles.card} ${styles.list}`}>
-            {ADHESION_ITEMS.filter(
-              (item) =>
-                item.section === section.key &&
-                (item.key !== 'spouseName' || needsSpouse(form.maritalStatus)),
-            ).map((item) => fieldRow(item.key, item.label, item.required(form)))}
+            {shownAdhesionItems(a.hiddenFields)
+              .filter(
+                (item) =>
+                  item.section === section.key &&
+                  (item.key !== 'spouseName' ||
+                    (needsSpouse(form.maritalStatus) && !a.hiddenFields.includes('maritalStatus'))),
+              )
+              .map((item) => fieldRow(item.key, item.label, item.required(form)))}
           </div>
         </section>
       ))}

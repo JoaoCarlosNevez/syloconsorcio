@@ -52,6 +52,13 @@ export function useMobileAdhesion(leadId: string) {
     return toCardData(lead.data, stages)
   }, [lead.data, funnels.data])
 
+  // Campos que o Super Admin escondeu neste funil.
+  const hiddenFields = useMemo(
+    () =>
+      funnels.data?.funnels.find((f) => f.id === lead.data?.funnelId)?.adhesionHiddenFields ?? [],
+    [funnels.data, lead.data?.funnelId],
+  )
+
   const latestProposal = proposals.data?.proposals[0] ?? null
   const form = useMemo(
     () =>
@@ -63,7 +70,10 @@ export function useMobileAdhesion(leadId: string) {
 
   const documentList = documents.data?.documents ?? []
   // Os anexos são livres e não contam no progresso: só os campos da ficha.
-  const progress = useMemo(() => (form ? adhesionProgress(form) : null), [form])
+  const progress = useMemo(
+    () => (form ? adhesionProgress(form, hiddenFields) : null),
+    [form, hiddenFields],
+  )
 
   const members = (team.data?.members ?? []).filter((m) => m.status === 'ACTIVE')
   const memberName = (userId: string) => {
@@ -111,6 +121,7 @@ export function useMobileAdhesion(leadId: string) {
   )
 
   return {
+    hiddenFields,
     lead,
     card,
     form,

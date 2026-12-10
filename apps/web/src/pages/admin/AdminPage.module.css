@@ -285,3 +285,41 @@
 .archiveZone .sectionTitle {
   margin-top: 0;
 }
+
+/* Detalhe: campos da ficha de adesão por funil */
+.adhesionFields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.adhesionGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.adhesionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--color-border, #ccc);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.adhesionCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-sm, 14px);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.adhesionActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

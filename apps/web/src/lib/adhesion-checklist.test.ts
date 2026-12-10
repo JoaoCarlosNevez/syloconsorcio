@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CardData } from '../data/kanban-mock'
 import {
+  ADHESION_FIELD_OPTIONS,
   type AdhesionForm,
   MAX_QUOTAS,
   type QuotaForm,
@@ -372,5 +373,45 @@ describe('documentBaseName', () => {
     expect(documentBaseName('.env')).toBe('.env')
     expect(documentBaseName('semextensao')).toBe('semextensao')
     expect(documentBaseName(`${'a'.repeat(130)}.pdf`)).toHaveLength(120)
+  })
+})
+
+describe('campos escondidos no funil', () => {
+  const HIDDEN = ['birthplace', 'maritalStatus', 'quota.commissionPercent', 'quota.groupCode']
+
+  it('saem do progresso e não travam o Ganho', () => {
+    const form = filledForm({
+      birthplace: '',
+      maritalStatus: 'Casado(a)',
+      spouseName: '',
+      quotas: [filledQuota({ commissionPercent: '' })],
+    })
+
+    expect(wonBlockers(form)).toEqual(['Comissão (%)', 'Naturalidade', 'Cônjuge'])
+    expect(wonBlockers(form, HIDDEN)).toEqual([])
+    const full = adhesionProgress(form)
+    const trimmed = adhesionProgress(form, HIDDEN)
+    expect(trimmed.missing).toEqual([])
+    // Naturalidade, Estado civil, Cônjuge e Comissão saem do total
+    expect(trimmed.total).toBe(full.total - 4)
+  })
+
+  it('saem do texto pra administradora', () => {
+    const text = adhesionText(
+      filledForm({ quotas: [filledQuota({ groupCode: '1234' })] }),
+      { organizationName: 'Sylo', sellerName: 'Ana' },
+      HIDDEN,
+    )
+    expect(text).not.toContain('Naturalidade')
+    expect(text).not.toContain('Estado civil')
+    expect(text).not.toContain('Grupo:')
+    expect(text).toContain('Administradora / intermediação: Porto Seguro')
+  })
+
+  it('a lista de opções não inclui Vendedor nem Nome', () => {
+    const keys = ADHESION_FIELD_OPTIONS.map((option) => option.key)
+    expect(keys).not.toContain('sellerUserId')
+    expect(keys).not.toContain('name')
+    expect(keys).toContain('quota.commissionPercent')
   })
 })

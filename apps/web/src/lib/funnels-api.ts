@@ -42,6 +42,9 @@ export interface Funnel {
   /** false = desligado pelo Dono (só ADM e Pós-venda): some do menu e o
    * Ganho pula ele. Opcional enquanto a API antiga ainda responde. */
   isActive?: boolean
+  /** Campos da ficha de adesão escondidos neste funil (o Super Admin escolhe).
+   * Ver ADHESION_FIELD_OPTIONS. Opcional enquanto a API antiga responde. */
+  adhesionHiddenFields?: string[]
   /** Sempre ordenados por position asc. */
   stages: FunnelStage[]
   createdAt: string

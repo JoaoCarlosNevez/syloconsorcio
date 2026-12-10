@@ -1011,6 +1011,7 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
     card,
     proposalsData?.proposals[0] ?? null,
     funnel.kind === 'COMMERCIAL',
+    funnel.adhesionHiddenFields,
   )
   const createLeadProposal = useCreateLeadProposal(organizationId, card.id)
   const shareLeadProposal = useShareLeadProposal(organizationId, card.id)

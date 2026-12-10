@@ -23,6 +23,19 @@ export function useFunnelsQuery(organizationId: string | null) {
   })
 }
 
+const NO_HIDDEN_FIELDS: readonly string[] = []
+
+/** Campos da ficha de adesão escondidos no funil do lead (vazio = ficha completa). */
+export function useAdhesionHiddenFields(
+  organizationId: string | null,
+  funnelId: string | null | undefined,
+): readonly string[] {
+  const { data } = useFunnelsQuery(organizationId)
+  return (
+    data?.funnels.find((funnel) => funnel.id === funnelId)?.adhesionHiddenFields ?? NO_HIDDEN_FIELDS
+  )
+}
+
 export function useCreateFunnel(organizationId: string | null) {
   const queryClient = useQueryClient()
   return useMutation({

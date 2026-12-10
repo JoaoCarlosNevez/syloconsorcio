@@ -1,5 +1,6 @@
 // AdminOrganizationDetailPage — detalhe de uma organização no painel do
-// Super Admin: editar nome, definir ícone, ver a equipe. Numa Representação,
+// Super Admin: editar nome, definir ícone, ver a equipe, escolher os campos
+// da ficha de adesão de cada funil. Numa Representação,
 // escolher o Master dela (ou deixá-la independente); num Master, ver as
 // Representações ligadas a ele.
 //
@@ -34,6 +35,7 @@ import {
 import { validateIconFile } from '../../lib/icon-validation'
 import type { Organization } from '../../lib/organizations-api'
 import type { TeamMember } from '../../lib/team-api'
+import { AdhesionFieldsSection } from './AdhesionFieldsSection'
 import styles from './AdminPage.module.css'
 
 const TYPE_LABEL: Record<Organization['type'], string> = {
@@ -373,6 +375,13 @@ export function AdminOrganizationDetailPage() {
                     ))}
                   </ul>
                 )}
+              </>
+            )}
+
+            {organization.type !== 'MASTER' && (
+              <>
+                <h2 className={styles.sectionTitle}>Ficha de adesão por funil</h2>
+                <AdhesionFieldsSection organizationId={organization.id} />
               </>
             )}
 

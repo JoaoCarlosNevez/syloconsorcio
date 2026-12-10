@@ -14,8 +14,13 @@ export function useWonBlockers(
   card: CardData,
   latestProposal: LeadProposal | null,
   enabled: boolean,
+  /** Campos da ficha escondidos no funil — não travam. */
+  hiddenFields: readonly string[] = [],
 ): string[] | null {
   const { data } = useLeadAdhesionQuery(enabled ? organizationId : null, card.id)
   if (!enabled || !data) return null
-  return wonBlockers(data.adhesion ? buildAdhesionForm(card, data.adhesion, latestProposal) : null)
+  return wonBlockers(
+    data.adhesion ? buildAdhesionForm(card, data.adhesion, latestProposal) : null,
+    hiddenFields,
+  )
 }
