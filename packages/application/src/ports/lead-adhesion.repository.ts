@@ -6,6 +6,17 @@
 // Uma ficha por lead, com uma ou mais cotas. Dados pessoais que o lead já tem
 // ficam no lead — ver schema/lead-adhesions.ts.
 
+/** Uma faixa de parcelas: da parcela `from` até a `to`, cada uma de
+ * `valueCents`. Ex: 1–12 a R$ 800 e 13–200 a R$ 534,92. */
+export interface InstallmentTier {
+  from: number
+  to: number
+  valueCents: number
+}
+
+/** Máximo de faixas de parcela numa cota. */
+export const MAX_INSTALLMENT_TIERS = 10
+
 /** Dados do plano de UMA cota — uma venda pode ter várias (2 cotas em grupos
  * diferentes pra fechar o valor). Todos opcionais (vazio = null). */
 export interface AdhesionQuotaFields {
@@ -22,6 +33,10 @@ export interface AdhesionQuotaFields {
   paymentMethod: string | null
   /** Dia do mês do vencimento do boleto (1–31). */
   installmentDueDay: number | null
+  /** Prazo do plano em meses. */
+  termMonths: number | null
+  /** Parcelas em faixas, em ordem (vazio = não informado). */
+  installments: InstallmentTier[]
   /** Comissão do vendedor nesta cota (1.5 = 1,5%). Depois do Ganho vira a
    * comissão da cota — ver commissions/commission.use-cases.ts. */
   commissionPercent: number | null

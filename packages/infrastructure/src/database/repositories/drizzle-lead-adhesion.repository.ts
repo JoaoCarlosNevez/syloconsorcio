@@ -71,6 +71,8 @@ const QUOTA_COLUMNS = {
   prepaidInstallments: leadAdhesionQuotas.prepaidInstallments,
   paymentMethod: leadAdhesionQuotas.paymentMethod,
   installmentDueDay: leadAdhesionQuotas.installmentDueDay,
+  termMonths: leadAdhesionQuotas.termMonths,
+  installments: leadAdhesionQuotas.installments,
   commissionPercent: leadAdhesionQuotas.commissionPercent,
 } as const
 

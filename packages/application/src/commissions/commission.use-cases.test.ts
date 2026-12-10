@@ -109,6 +109,8 @@ function quota(overrides: Partial<AdhesionQuotaFields> = {}): AdhesionQuotaField
     prepaidInstallments: null,
     paymentMethod: null,
     installmentDueDay: null,
+    termMonths: 200,
+    installments: [{ from: 1, to: 200, valueCents: 534_92 }],
     commissionPercent: null,
     ...overrides,
   }

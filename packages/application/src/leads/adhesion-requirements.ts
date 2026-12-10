@@ -15,10 +15,12 @@ import type { AdhesionQuotaFields, LeadAdhesionRecord } from '../ports/lead-adhe
 import type { LeadRecord } from '../ports/lead.repository'
 import { isAdhesionFieldKey } from './adhesion-fields'
 
-type Value = string | number | null | undefined
+type Value = string | number | readonly unknown[] | null | undefined
 
 function filled(value: Value): boolean {
-  return typeof value === 'number' ? true : (value ?? '').trim() !== ''
+  if (typeof value === 'number') return true
+  if (Array.isArray(value)) return value.length > 0
+  return typeof value === 'string' && value.trim() !== ''
 }
 
 /** Cônjuge é obrigatório pra casado(a) e união estável (mesma regra do web). */
@@ -37,6 +39,8 @@ export const REQUIRED_QUOTA_FIELDS: readonly {
   { key: 'assetValueCents', field: 'quota.assetValue', label: 'Valor do bem' },
   { key: 'planTable', field: 'quota.planTable', label: 'Tabela / plano' },
   { key: 'assetType', field: 'quota.assetType', label: 'Tipo do bem' },
+  { key: 'termMonths', field: 'quota.termMonths', label: 'Prazo (meses)' },
+  { key: 'installments', field: 'quota.installments', label: 'Parcelas' },
   { key: 'paymentMethod', field: 'quota.paymentMethod', label: 'Forma de pagamento' },
   { key: 'commissionPercent', field: 'quota.commissionPercent', label: 'Comissão (%)' },
 ]

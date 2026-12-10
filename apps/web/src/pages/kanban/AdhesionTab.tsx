@@ -25,6 +25,7 @@ import {
   type AdhesionForm,
   type AdhesionItem,
   type AdhesionSection,
+  MAX_INSTALLMENT_TIERS,
   MAX_QUOTAS,
   PAYMENT_METHOD_OPTIONS,
   type QuotaForm,
@@ -36,6 +37,7 @@ import {
   emptyQuota,
   formatPercentInput,
   formatZipCode,
+  installmentTiers,
   isCommissionLocked,
   isFilled,
   isQuotaFilled,
@@ -45,6 +47,10 @@ import {
   shownQuotaItems,
   withQuotaAdded,
   withQuotaRemoved,
+  withTermMonths,
+  withTierAdded,
+  withTierChanged,
+  withTierRemoved,
 } from '../../lib/adhesion-checklist'
 import { adhesionEmailContent, buildAdhesionEmail } from '../../lib/adhesion-email'
 import { type Administrator, findAdministrator } from '../../lib/administrators-api'
@@ -85,6 +91,7 @@ const QUOTA_PLACEHOLDER: Partial<Record<keyof QuotaForm, string>> = {
   quotaNumber: 'Ex: 0123',
   prepaidInstallments: 'Quantidade',
   installmentDueDay: 'Ex: 10 (todo dia 10)',
+  termMonths: 'Ex: 200',
   commissionPercent: 'Ex: 1,5',
 }
 
@@ -232,7 +239,20 @@ export function AdhesionTab({
     if (key === 'zipCode' && value.replace(/\D/g, '').length === 8) void fillAddress(value)
   }
 
-  function updateQuota(key: keyof QuotaForm, raw: string) {
+  function changeQuota(change: (quota: QuotaForm) => QuotaForm) {
+    setForm((prev) =>
+      prev
+        ? { ...prev, quotas: prev.quotas.map((q, i) => (i === activeQuota ? change(q) : q)) }
+        : prev,
+    )
+    setDirty(true)
+  }
+
+  function updateQuota(key: Exclude<keyof QuotaForm, 'installments'>, raw: string) {
+    if (key === 'termMonths') {
+      changeQuota((q) => withTermMonths(q, raw))
+      return
+    }
     let value = raw
     if (MONEY_KEYS.has(key)) value = formatMoneyInput(raw)
     else if (key === 'commissionPercent') value = formatPercentInput(raw)
@@ -511,15 +531,99 @@ export function AdhesionTab({
     )
   }
 
+  /** Parcelas em faixas: "da 1ª à 12ª R$ 800" + "da 13ª à 200ª R$ 534,92".
+   * Parcela fixa = uma faixa só. */
+  function renderInstallmentsInput(id: string) {
+    const invalid = installmentTiers(quota.installments) === null
+    return (
+      <>
+        <div className={styles.tiers} id={id}>
+          {quota.installments.map((tier, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: faixas não têm id; a ordem é a identidade
+            <div key={index} className={styles.tierRow}>
+              <span className={styles.tierLabel}>Da</span>
+              <input
+                className={`${styles.input} ${styles.tierNumber}`}
+                inputMode="numeric"
+                aria-label={`Faixa ${index + 1}: da parcela`}
+                placeholder="1"
+                value={tier.from}
+                onChange={(e) =>
+                  changeQuota((q) =>
+                    withTierChanged(q, index, 'from', e.target.value, formatMoneyInput),
+                  )
+                }
+              />
+              <span className={styles.tierLabel}>até</span>
+              <input
+                className={`${styles.input} ${styles.tierNumber}`}
+                inputMode="numeric"
+                aria-label={`Faixa ${index + 1}: até a parcela`}
+                placeholder={quota.termMonths || '200'}
+                value={tier.to}
+                onChange={(e) =>
+                  changeQuota((q) =>
+                    withTierChanged(q, index, 'to', e.target.value, formatMoneyInput),
+                  )
+                }
+              />
+              <div className={`${styles.moneyWrap} ${styles.tierValue}`}>
+                <span className={styles.moneyPrefix}>R$</span>
+                <input
+                  className={styles.input}
+                  inputMode="numeric"
+                  aria-label={`Faixa ${index + 1}: valor da parcela`}
+                  placeholder="0,00"
+                  value={tier.value}
+                  onChange={(e) =>
+                    changeQuota((q) =>
+                      withTierChanged(q, index, 'value', e.target.value, formatMoneyInput),
+                    )
+                  }
+                />
+              </div>
+              {quota.installments.length > 1 && (
+                <button
+                  type="button"
+                  className={styles.tierRemove}
+                  aria-label={`Remover faixa ${index + 1}`}
+                  onClick={() => changeQuota((q) => withTierRemoved(q, index))}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        {quota.installments.length < MAX_INSTALLMENT_TIERS && (
+          <button
+            type="button"
+            className={styles.tierAdd}
+            onClick={() => changeQuota(withTierAdded)}
+          >
+            + Parcela com outro valor
+          </button>
+        )}
+        <span className={invalid ? styles.fieldHintError : styles.fieldHint}>
+          {invalid
+            ? 'Confira as faixas: em ordem, sem pular nem repetir parcela, com valor.'
+            : 'Ex: da 1ª à 12ª R$ 800,00 e da 13ª à 200ª R$ 534,92.'}
+        </span>
+      </>
+    )
+  }
+
   function renderQuotaInput(item: QuotaItem) {
     const id = `adhesion-quota-${item.key}`
-    const value = quota[item.key]
+    if (item.key === 'installments') return renderInstallmentsInput(id)
+    const key = item.key
+    const value = quota[key]
     const select = (options: string[]) => (
       <select
         id={id}
         className={styles.input}
         value={value}
-        onChange={(e) => updateQuota(item.key, e.target.value)}
+        onChange={(e) => updateQuota(key, e.target.value)}
       >
         <option value="">Selecione…</option>
         {options.map((option) => (
@@ -543,14 +647,15 @@ export function AdhesionTab({
           inputMode={
             MONEY_KEYS.has(item.key) ||
             item.key === 'prepaidInstallments' ||
-            item.key === 'installmentDueDay'
+            item.key === 'installmentDueDay' ||
+            item.key === 'termMonths'
               ? 'numeric'
               : undefined
           }
           placeholder={QUOTA_PLACEHOLDER[item.key]}
           list={item.key === 'administrator' ? ADMINISTRATORS_LIST_ID : undefined}
           value={value}
-          onChange={(e) => updateQuota(item.key, e.target.value)}
+          onChange={(e) => updateQuota(key, e.target.value)}
         />
       </div>
     )

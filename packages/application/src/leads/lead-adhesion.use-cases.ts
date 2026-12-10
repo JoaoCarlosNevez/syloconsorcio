@@ -191,7 +191,11 @@ export class SaveLeadAdhesionUseCase
     const filled =
       Object.values(personal).filter((value) => value !== null).length +
       quotas.reduce(
-        (total, quota) => total + Object.values(quota).filter((value) => value !== null).length,
+        (total, quota) =>
+          total +
+          Object.values(quota).filter(
+            (value) => value !== null && !(Array.isArray(value) && value.length === 0),
+          ).length,
         0,
       )
     await this.activityLog.record({

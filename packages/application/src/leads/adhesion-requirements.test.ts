@@ -37,6 +37,8 @@ function quota(overrides: Partial<AdhesionQuotaFields> = {}): AdhesionQuotaField
     prepaidInstallments: null,
     paymentMethod: 'Boleto',
     installmentDueDay: null,
+    termMonths: 200,
+    installments: [{ from: 1, to: 200, valueCents: 534_92 }],
     commissionPercent: 1.5,
     ...overrides,
   }
@@ -63,6 +65,8 @@ describe('missingAdhesionForWin', () => {
       'Valor do bem',
       'Tabela / plano',
       'Tipo do bem',
+      'Prazo (meses)',
+      'Parcelas',
       'Forma de pagamento',
       'Comissão (%)',
       'Profissão',
