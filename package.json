@@ -16,7 +16,11 @@
     "test:e2e": "turbo run test:e2e",
     "clean": "turbo run clean",
     "knip": "knip",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate:dev": "pnpm --filter @sylocrm/infrastructure db:migrate --target=dev",
+    "db:migrate:prod": "pnpm --filter @sylocrm/infrastructure db:migrate --target=prod",
+    "db:bootstrap-dev": "pnpm --filter @sylocrm/infrastructure db:bootstrap-dev",
+    "db:seed-dev": "pnpm --filter @sylocrm/infrastructure db:seed-dev"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",

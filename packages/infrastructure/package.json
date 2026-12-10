@@ -11,7 +11,10 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:backfill-funnels": "tsx src/database/scripts/backfill-funnels.ts",
-    "storage:cleanup": "tsx src/database/scripts/cleanup-storage.ts"
+    "storage:cleanup": "tsx src/database/scripts/cleanup-storage.ts",
+    "db:migrate": "tsx src/database/scripts/migrate.ts",
+    "db:bootstrap-dev": "tsx src/database/scripts/bootstrap-dev.ts",
+    "db:seed-dev": "tsx src/database/scripts/seed-dev.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.10",
