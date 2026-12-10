@@ -38,10 +38,16 @@ fi
 # 2. Chaves do projeto Supabase de DEV (Settings → Database / API)
 echo
 echo "Cole os valores do projeto Supabase de DEV (nada aparece na tela):"
-read -rsp "  DATABASE_URL (pooler, Transaction, porta 6543): " DEV_DATABASE_URL; echo
-read -rsp "  SUPABASE_URL (https://<ref>.supabase.co): " DEV_SUPABASE_URL; echo
-read -rsp "  service_role key (secret): " DEV_SERVICE_KEY; echo
-read -rsp "  anon key (public): " DEV_ANON_KEY; echo
+# Pergunta de novo se vier vazio (Enter sobrando no terminal).
+ask_secret() {
+  local value=""
+  while [ -z "$value" ]; do read -rsp "  $1: " value; echo >&2; done
+  printf '%s' "$value"
+}
+DEV_DATABASE_URL=$(ask_secret "DATABASE_URL (pooler, Transaction, porta 6543)")
+DEV_SUPABASE_URL=$(ask_secret "SUPABASE_URL (https://<ref>.supabase.co)")
+DEV_SERVICE_KEY=$(ask_secret "service_role key (secret)")
+DEV_ANON_KEY=$(ask_secret "anon key (public)")
 
 case "$DEV_DATABASE_URL" in postgres*://*) ;; *) echo "✗ DATABASE_URL inválida" >&2; exit 1 ;; esac
 case "$DEV_SUPABASE_URL" in https://*.supabase.co*) ;; *) echo "✗ SUPABASE_URL inválida" >&2; exit 1 ;; esac
