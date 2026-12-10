@@ -20,6 +20,8 @@ export interface CreateLeadModalProps {
   onClose: () => void
   /** Chamado com o lead recém-criado — o Kanban usa pra abrir o card dele. */
   onCreated?: (lead: Lead) => void
+  /** No ADM é "cliente", não "lead". */
+  noun?: 'lead' | 'cliente'
 }
 
 const initialForm = {
@@ -39,6 +41,7 @@ export function CreateLeadModal({
   funnelId,
   onClose,
   onCreated,
+  noun = 'lead',
 }: CreateLeadModalProps) {
   const [form, setForm] = useState(initialForm)
   const [formError, setFormError] = useState<string | null>(null)
@@ -92,20 +95,28 @@ export function CreateLeadModal({
         assignedUserId: form.assignedUserId || null,
         notes: form.notes.trim() || null,
       })
-      toast({ type: 'success', title: 'Lead criado com sucesso' })
+      toast({
+        type: 'success',
+        title: noun === 'cliente' ? 'Cliente criado com sucesso' : 'Lead criado com sucesso',
+      })
       handleClose()
       onCreated?.(lead)
     } catch (error) {
       toast({
         type: 'error',
-        title: 'Não foi possível criar o lead',
+        title: `Não foi possível criar o ${noun}`,
         description: error instanceof Error ? error.message : undefined,
       })
     }
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title="Novo Lead" size="sm">
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title={noun === 'cliente' ? 'Novo Cliente' : 'Novo Lead'}
+      size="sm"
+    >
       <form onSubmit={handleSubmit} className={styles.form} id="create-lead-form">
         <Input
           label="Nome"

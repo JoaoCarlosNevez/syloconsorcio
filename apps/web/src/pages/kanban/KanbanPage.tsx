@@ -823,6 +823,8 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
   const systemFunnelRecord = systemFunnel ? funnels.find((f) => f.kind === systemFunnel) : undefined
   const inactiveSystemFunnel = systemFunnelRecord?.isActive === false
   const unavailableSystemFunnel = missingSystemFunnel || inactiveSystemFunnel
+  // No ADM o botão cria um cliente (só texto: continua sendo um lead).
+  const newLeadLabel = systemFunnel === 'BACKOFFICE' ? 'Novo Cliente' : 'Novo Lead'
   // O Dono pode renomear o ADM e o Pós-venda.
   const systemTitle = systemFunnel
     ? (systemFunnelRecord?.name ?? SYSTEM_TAB_TITLE[systemFunnel])
@@ -1036,7 +1038,7 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
                 : undefined
             }
           >
-            <PlusIcon /> Novo Lead
+            <PlusIcon /> {newLeadLabel}
           </button>
         </header>
 
@@ -1371,7 +1373,7 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
                   className={styles.newLeadBtn}
                   onClick={() => setIsCreateOpen(true)}
                 >
-                  <PlusIcon /> Novo Lead
+                  <PlusIcon /> {newLeadLabel}
                 </button>
               }
             />
@@ -1431,6 +1433,7 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
           open={isCreateOpen}
           organizationId={organizationId}
           funnelId={activeFunnelId}
+          noun={systemFunnel === 'BACKOFFICE' ? 'cliente' : 'lead'}
           onClose={() => setIsCreateOpen(false)}
           // Abre o card do lead recém-criado. Até o board recarregar, o modal
           // usa este CardData montado da resposta (ver freshSelectedCard).
