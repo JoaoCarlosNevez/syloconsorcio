@@ -24,6 +24,9 @@ export interface CreateLeadModalProps {
   noun?: 'lead' | 'cliente'
 }
 
+/** Origem gravada no cliente criado direto no ADM (o campo não aparece lá). */
+const CLIENT_SOURCE = 'ADM'
+
 const initialForm = {
   name: '',
   phone: '',
@@ -43,6 +46,7 @@ export function CreateLeadModal({
   onCreated,
   noun = 'lead',
 }: CreateLeadModalProps) {
+  const isClient = noun === 'cliente'
   const [form, setForm] = useState(initialForm)
   const [formError, setFormError] = useState<string | null>(null)
   const createLead = useCreateLead(organizationId)
@@ -74,8 +78,14 @@ export function CreateLeadModal({
 
     const valueCents = parseValueToCents(form.value)
     const phoneDigits = form.phone.replace(/\D/g, '')
-    if (!form.name.trim() || !form.segment.trim() || !form.source.trim() || valueCents === null) {
-      setFormError('Preencha nome, telefone, segmento, origem e um valor de cota válido.')
+    // Cliente criado direto no ADM não pede origem: entra como "ADM".
+    const source = isClient ? CLIENT_SOURCE : form.source.trim()
+    if (!form.name.trim() || !form.segment.trim() || !source || valueCents === null) {
+      setFormError(
+        isClient
+          ? 'Preencha nome, telefone, segmento e um valor de cota válido.'
+          : 'Preencha nome, telefone, segmento, origem e um valor de cota válido.',
+      )
       return
     }
     if (phoneDigits.length < 10) {
@@ -90,7 +100,7 @@ export function CreateLeadModal({
         segment: form.segment.trim(),
         valueCents,
         quotaCount: Math.max(1, Number.parseInt(form.quotaCount, 10) || 1),
-        source: form.source,
+        source,
         funnelId,
         assignedUserId: form.assignedUserId || null,
         notes: form.notes.trim() || null,
@@ -172,10 +182,12 @@ export function CreateLeadModal({
           value={form.quotaCount}
           onChange={(e) => updateField('quotaCount', e.target.value.replace(/[^0-9]/g, ''))}
         />
-        <label htmlFor="lead-source" className={styles.label}>
-          Origem
-        </label>
-        {leadSources.length > 0 ? (
+        {!isClient && (
+          <label htmlFor="lead-source" className={styles.label}>
+            Origem
+          </label>
+        )}
+        {isClient ? null : leadSources.length > 0 ? (
           <select
             id="lead-source"
             className={styles.select}
