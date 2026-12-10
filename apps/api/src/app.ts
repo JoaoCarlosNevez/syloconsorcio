@@ -128,6 +128,7 @@ const NO_OP_CHAT_REPOSITORY: IChatRepository = {
   listParticipantIds: async () => [],
   addParticipants: async () => {},
   markRead: async () => {},
+  setArchived: async () => {},
   countUnreadConversations: async () => 0,
 }
 

@@ -79,6 +79,8 @@ export interface ChatConversationSummary {
   otherUser: ChatUser | null
   lastMessage: { body: string; kind: ChatMessageKind; authorName: string | null } | null
   unreadCount: number
+  /** Arquivada por este usuário e sem mensagem nova desde então. */
+  archived: boolean
 }
 
 export interface NewChatMessage {
@@ -107,8 +109,13 @@ export interface IChatRepository {
   /** Leads do cliente na organização, mais recentes primeiro. */
   listClientLeads(organizationId: string, clientId: string): Promise<ChatClientLead[]>
 
-  /** Conversas que o usuário acompanha na organização, mais recentes primeiro. */
-  listForUser(userId: string, organizationId: string): Promise<ChatConversationSummary[]>
+  /** Conversas que o usuário acompanha na organização, mais recentes primeiro.
+   * `archived`: true = só as arquivadas; false/ausente = só as não arquivadas. */
+  listForUser(
+    userId: string,
+    organizationId: string,
+    options?: { archived?: boolean },
+  ): Promise<ChatConversationSummary[]>
 
   /** Um resumo só (cabeçalho da conversa aberta). */
   summarize(conversationId: string, userId: string): Promise<ChatConversationSummary | null>
@@ -130,6 +137,10 @@ export interface IChatRepository {
 
   /** Marca lida até `at` (e entra como participante se ainda não era). */
   markRead(conversationId: string, userId: string, at: Date): Promise<void>
+
+  /** Arquiva (at = agora; também marca lida até lá) ou desarquiva (null) só
+   * pra este usuário. Entra como participante se ainda não era. */
+  setArchived(conversationId: string, userId: string, at: Date | null): Promise<void>
 
   /** Quantas conversas têm mensagem não lida pro usuário na organização. */
   countUnreadConversations(userId: string, organizationId: string): Promise<number>

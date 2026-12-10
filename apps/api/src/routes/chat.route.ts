@@ -8,6 +8,9 @@
 // GET  /chat/conversations/:id/messages    — últimas 50; ?before= pagina pra trás
 // POST /chat/conversations/:id/messages    — manda uma mensagem
 // POST /chat/conversations/:id/read        — marca como lida
+// POST /chat/conversations/:id/archive     — arquiva só pra mim (volta com mensagem nova)
+// DELETE /chat/conversations/:id/archive   — desarquiva
+// GET  /chat/conversations?archived=true   — só as arquivadas
 // POST /chat/conversations/:id/tasks       — cria uma tarefa pela conversa
 // POST /chat/direct-messages               — mensagem direta pra alguém sobre um
 //                                            cliente (vai pra conversa direta,
@@ -83,6 +86,7 @@ function serializeSummary(summary: ChatConversationSummary) {
     otherUser: summary.otherUser,
     lastMessage: summary.lastMessage,
     unreadCount: summary.unreadCount,
+    archived: summary.archived,
   }
 }
 
@@ -121,7 +125,8 @@ export const chatRoute: FastifyPluginAsync<ChatRouteOptions> = async (fastify, o
   const { chat } = options
 
   fastify.get('/chat/conversations', { preHandler }, async (request) => {
-    const summaries = await chat.list(actor(request))
+    const archived = (request.query as { archived?: string } | undefined)?.archived === 'true'
+    const summaries = await chat.list({ ...actor(request), archived })
     return { items: summaries.map(serializeSummary) }
   })
 
@@ -201,6 +206,27 @@ export const chatRoute: FastifyPluginAsync<ChatRouteOptions> = async (fastify, o
     const ok = await chat.markRead({ ...actor(request), conversationId: params.data.id })
     return ok ? reply.status(204).send() : notFound(reply)
   })
+
+  for (const [method, archived] of [
+    ['POST', true],
+    ['DELETE', false],
+  ] as const) {
+    fastify.route({
+      method,
+      url: '/chat/conversations/:id/archive',
+      preHandler,
+      handler: async (request, reply) => {
+        const params = idParams.safeParse(request.params)
+        if (!params.success) return notFound(reply)
+        const ok = await chat.setArchived({
+          ...actor(request),
+          conversationId: params.data.id,
+          archived,
+        })
+        return ok ? reply.status(204).send() : notFound(reply)
+      },
+    })
+  }
 
   fastify.post('/chat/conversations/:id/tasks', { preHandler }, async (request, reply) => {
     const params = idParams.safeParse(request.params)

@@ -74,6 +74,13 @@ type SummaryRow = {
   last_author_name: string | null
   last_author_email: string | null
   unread_count: number | string
+  archived_at: string | null
+}
+
+/** Arquivada e sem mensagem nova depois disso. */
+function isArchived(archivedAt: string | null, lastMessageAt: string | null): boolean {
+  if (!archivedAt) return false
+  return !lastMessageAt || new Date(lastMessageAt).getTime() <= new Date(archivedAt).getTime()
 }
 
 function toSummary(row: SummaryRow): ChatConversationSummary {
@@ -113,6 +120,7 @@ function toSummary(row: SummaryRow): ChatConversationSummary {
           }
         : null,
     unreadCount: Number(row.unread_count),
+    archived: isArchived(row.archived_at, row.last_message_at),
   }
 }
 
@@ -200,14 +208,19 @@ export class DrizzleChatRepository implements IChatRepository {
   /** Resumo das conversas — a mesma consulta serve pra lista e pra uma só. */
   private async summaries(
     userId: string,
-    filter: { organizationId: string } | { conversationId: string },
+    filter: { organizationId: string; archived: boolean } | { conversationId: string },
   ): Promise<ChatConversationSummary[]> {
+    // Arquivada = o usuário arquivou e não chegou mensagem depois.
+    const archivedCondition = sql`EXISTS (SELECT 1 FROM ${chatParticipants} pa
+      WHERE pa.conversation_id = c.id AND pa.user_id = ${userId}
+        AND pa.archived_at IS NOT NULL AND c.last_message_at <= pa.archived_at)`
     const where =
       'organizationId' in filter
         ? sql`c.organization_id = ${filter.organizationId}
             AND EXISTS (SELECT 1 FROM ${chatParticipants} p
                         WHERE p.conversation_id = c.id AND p.user_id = ${userId})
-            AND c.last_message_at IS NOT NULL`
+            AND c.last_message_at IS NOT NULL
+            AND ${filter.archived ? archivedCondition : sql`NOT ${archivedCondition}`}`
         : sql`c.id = ${filter.conversationId}`
     const rows = await this.db.execute<SummaryRow>(sql`
       SELECT c.id, c.organization_id, c.kind, c.client_id, c.direct_key,
@@ -226,7 +239,9 @@ export class DrizzleChatRepository implements IChatRepository {
               (SELECT p.last_read_at FROM ${chatParticipants} p
                WHERE p.conversation_id = c.id AND p.user_id = ${userId}),
               '-infinity'::timestamptz)
-        ) AS unread_count
+        ) AS unread_count,
+        (SELECT p.archived_at FROM ${chatParticipants} p
+         WHERE p.conversation_id = c.id AND p.user_id = ${userId}) AS archived_at
       FROM ${chatConversations} c
       LEFT JOIN LATERAL (
         SELECT l.id, l.name, l.funnel_id FROM ${leads} l
@@ -251,8 +266,12 @@ export class DrizzleChatRepository implements IChatRepository {
     return [...rows].map(toSummary)
   }
 
-  listForUser(userId: string, organizationId: string): Promise<ChatConversationSummary[]> {
-    return this.summaries(userId, { organizationId })
+  listForUser(
+    userId: string,
+    organizationId: string,
+    options: { archived?: boolean } = {},
+  ): Promise<ChatConversationSummary[]> {
+    return this.summaries(userId, { organizationId, archived: options.archived ?? false })
   }
 
   async summarize(conversationId: string, userId: string): Promise<ChatConversationSummary | null> {
@@ -406,6 +425,22 @@ export class DrizzleChatRepository implements IChatRepository {
         set: {
           lastReadAt: sql`greatest(coalesce(${chatParticipants.lastReadAt}, '-infinity'::timestamptz), ${at.toISOString()}::timestamptz)`,
         },
+      })
+  }
+
+  async setArchived(conversationId: string, userId: string, at: Date | null): Promise<void> {
+    await this.db
+      .insert(chatParticipants)
+      .values({ conversationId, userId, archivedAt: at, lastReadAt: at })
+      .onConflictDoUpdate({
+        target: [chatParticipants.conversationId, chatParticipants.userId],
+        set: at
+          ? {
+              archivedAt: at,
+              // Arquivar também marca como lida (nunca volta a leitura pra trás).
+              lastReadAt: sql`greatest(coalesce(${chatParticipants.lastReadAt}, '-infinity'::timestamptz), ${at.toISOString()}::timestamptz)`,
+            }
+          : { archivedAt: null },
       })
   }
 

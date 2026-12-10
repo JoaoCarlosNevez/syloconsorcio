@@ -9,7 +9,7 @@
 //     ordem, separados por ':' — garante uma conversa só por par.
 //
 // chat_participants: quem acompanha a conversa (aparece na lista dele e
-// recebe push) e até onde leu (last_read_at). Entra quem escreve, quem é
+// recebe push), até onde leu (last_read_at) e se arquivou (archived_at). Entra quem escreve, quem é
 // avisado de uma mensagem e quem abre a conversa.
 //
 // chat_messages.kind: 'text' (mensagem) ou 'task' (tarefa criada pela
@@ -56,6 +56,9 @@ export const chatParticipants = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     lastReadAt: timestamp('last_read_at', { withTimezone: true }),
+    // Arquivada pra esta pessoa (só pra ela). Volta sozinha quando chega
+    // mensagem nova: arquivada = last_message_at <= archived_at.
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

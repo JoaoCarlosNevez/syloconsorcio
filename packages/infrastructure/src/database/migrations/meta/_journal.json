@@ -407,6 +407,13 @@
       "when": 1796827040280,
       "tag": "0057_funnel_adhesion_hidden_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796827100280,
+      "tag": "0058_chat_participant_archived_at",
+      "breakpoints": true
     }
   ]
 }

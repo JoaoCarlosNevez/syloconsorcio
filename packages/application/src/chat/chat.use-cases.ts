@@ -14,6 +14,9 @@
 //     Pós-venda → setor Pós-venda; Vendedores ficam de fora, eles só veem os
 //     próprios clientes).
 //
+// Arquivar: só pra quem arquiva (chat_participants.archived_at). A conversa
+// sai da lista dele e volta sozinha quando chega mensagem nova.
+//
 // Tarefa pela conversa: vai pra uma pessoa ou pra fila de um setor, sem prazo
 // por padrão, tipo "Pendência", ligada ao lead do cliente. Qualquer um pode
 // pedir pra qualquer um (é um pedido, não uma atribuição de gestor). Quem
@@ -160,8 +163,11 @@ export class ChatUseCases {
 
   // ── Listas ────────────────────────────────────────────────────────────────
 
-  async list(input: Actor): Promise<ChatConversationSummary[]> {
-    const all = await this.chat.listForUser(input.userId, input.membership.organizationId)
+  /** `archived`: true = só as arquivadas pelo usuário; senão, as outras. */
+  async list(input: Actor & { archived?: boolean }): Promise<ChatConversationSummary[]> {
+    const all = await this.chat.listForUser(input.userId, input.membership.organizationId, {
+      archived: input.archived ?? false,
+    })
     if (!hasRestrictedScope(input.membership)) return all
     // Vendedor/Supervisor com time: o lead pode ter mudado de dono depois que
     // a pessoa entrou na conversa — só lista a que ela ainda enxerga.
@@ -201,6 +207,21 @@ export class ChatUseCases {
     const access = await this.access(input.conversationId, input)
     if (!access) return false
     await this.chat.markRead(input.conversationId, input.userId, new Date())
+    return true
+  }
+
+  /** Arquiva (ou desarquiva) só pra quem pediu — os outros continuam vendo.
+   * Mensagem nova desarquiva sozinha. false = sem acesso. */
+  async setArchived(
+    input: Actor & { conversationId: string; archived: boolean },
+  ): Promise<boolean> {
+    const access = await this.access(input.conversationId, input)
+    if (!access) return false
+    await this.chat.setArchived(
+      input.conversationId,
+      input.userId,
+      input.archived ? new Date() : null,
+    )
     return true
   }
 

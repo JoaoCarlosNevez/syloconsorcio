@@ -114,6 +114,7 @@ function buildChatRepository(overrides: Partial<IChatRepository> = {}): IChatRep
     listParticipantIds: vi.fn().mockResolvedValue([]),
     addParticipants: vi.fn(),
     markRead: vi.fn(),
+    setArchived: vi.fn(),
     countUnreadConversations: vi.fn().mockResolvedValue(0),
     ...overrides,
   }
@@ -286,6 +287,7 @@ describe('ChatUseCases.list', () => {
       otherUser: null,
       lastMessage: null,
       unreadCount: 2,
+      archived: false,
     }
     const chat = buildChatRepository({ listForUser: vi.fn().mockResolvedValue([summary]) })
     const { useCases } = setup(chat)
@@ -293,6 +295,49 @@ describe('ChatUseCases.list', () => {
     expect(await useCases.list({ userId: OTHER_SELLER, membership: SELLER_CTX })).toEqual([])
     expect(await useCases.unreadCount({ userId: OTHER_SELLER, membership: SELLER_CTX })).toBe(0)
     expect(await useCases.list({ userId: SELLER, membership: SELLER_CTX })).toEqual([summary])
+  })
+})
+
+describe('ChatUseCases.setArchived', () => {
+  it('archives only for whoever asked (and lists archived ones apart)', async () => {
+    const chat = buildChatRepository()
+    const { useCases } = setup(chat)
+    expect(
+      await useCases.setArchived({
+        userId: SELLER,
+        membership: SELLER_CTX,
+        conversationId: 'conv-1',
+        archived: true,
+      }),
+    ).toBe(true)
+    expect(chat.setArchived).toHaveBeenCalledWith('conv-1', SELLER, expect.any(Date))
+
+    await useCases.setArchived({
+      userId: SELLER,
+      membership: SELLER_CTX,
+      conversationId: 'conv-1',
+      archived: false,
+    })
+    expect(chat.setArchived).toHaveBeenLastCalledWith('conv-1', SELLER, null)
+
+    await useCases.list({ userId: SELLER, membership: SELLER_CTX, archived: true })
+    expect(chat.listForUser).toHaveBeenCalledWith(SELLER, SELLER_CTX.organizationId, {
+      archived: true,
+    })
+  })
+
+  it('refuses a conversation the user cannot see', async () => {
+    const chat = buildChatRepository()
+    const { useCases } = setup(chat)
+    expect(
+      await useCases.setArchived({
+        userId: OTHER_SELLER,
+        membership: SELLER_CTX,
+        conversationId: 'conv-1',
+        archived: true,
+      }),
+    ).toBe(false)
+    expect(chat.setArchived).not.toHaveBeenCalled()
   })
 })
 
