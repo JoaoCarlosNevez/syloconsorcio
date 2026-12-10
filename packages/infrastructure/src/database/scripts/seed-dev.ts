@@ -154,7 +154,9 @@ async function main() {
     }
   }
 
-  console.log(`✓ "${ORG_NAME}" criada com ${team.length + 1} pessoas e ${n} leads.`)
+  console.log(
+    `✓ "${ORG_NAME}" criada com ${team.length + 2} pessoas (com o Super Admin) e ${n} leads.`,
+  )
   console.log(`  Logins (senha ${PASSWORD}): admin, dono, supervisor, adm, vendedor1..3 @${DOMAIN}`)
   process.exit(0)
 }

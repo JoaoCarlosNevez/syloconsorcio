@@ -20,7 +20,7 @@
     "db:migrate:dev": "pnpm --filter @sylocrm/infrastructure db:migrate --target=dev",
     "db:migrate:prod": "pnpm --filter @sylocrm/infrastructure db:migrate --target=prod",
     "db:bootstrap-dev": "pnpm --filter @sylocrm/infrastructure db:bootstrap-dev",
-    "db:seed-dev": "pnpm --filter @sylocrm/infrastructure db:seed-dev"
+    "db:seed-dev": "pnpm --filter @sylocrm/infrastructure db:seed-dev --target=dev"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
