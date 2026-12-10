@@ -31,6 +31,8 @@ export const ADHESION_FIELD_OPTIONS: readonly AdhesionFieldOption[] = [
   { key: 'quota.groupCode', label: 'Grupo', group: 'cota' },
   { key: 'quota.quotaNumber', label: 'Número da cota', group: 'cota' },
   { key: 'quota.downPayment', label: 'Entrada', group: 'cota' },
+  { key: 'quota.termMonths', label: 'Prazo (meses)', group: 'cota' },
+  { key: 'quota.installments', label: 'Parcelas', group: 'cota' },
   { key: 'quota.prepaidInstallments', label: 'Parcelas antecipadas', group: 'cota' },
   { key: 'quota.paymentMethod', label: 'Forma de pagamento', group: 'cota' },
   { key: 'quota.installmentDueDay', label: 'Dia do vencimento do boleto', group: 'cota' },

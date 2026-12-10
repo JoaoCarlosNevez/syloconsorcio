@@ -47,6 +47,8 @@ const EMPTY_QUOTA: AdhesionQuotaFields = {
   prepaidInstallments: null,
   paymentMethod: null,
   installmentDueDay: null,
+  termMonths: null,
+  installments: [],
 }
 
 const EMPTY_FIELDS: LeadAdhesionFields = {

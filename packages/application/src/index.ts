@@ -141,9 +141,11 @@ export {
   ADHESION_DOCUMENT_NAME_MAX,
   LEGACY_DOCUMENT_LABELS,
   MAX_ADHESION_QUOTAS,
+  MAX_INSTALLMENT_TIERS,
 } from './ports/lead-adhesion.repository'
 export type {
   AdhesionDocumentKind,
+  InstallmentTier,
   ILeadAdhesionRepository,
   LeadAdhesionDocumentRecord,
   AdhesionQuotaFields,

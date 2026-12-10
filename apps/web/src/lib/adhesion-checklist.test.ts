@@ -14,12 +14,17 @@ import {
   emptyQuota,
   formatPercentInput,
   formatZipCode,
+  installmentTiers,
+  installmentsText,
   isCommissionLocked,
   leadChanges,
   needsSpouse,
   parsePercent,
   withQuotaAdded,
   withQuotaRemoved,
+  withTermMonths,
+  withTierAdded,
+  withTierChanged,
   wonBlockers,
 } from './adhesion-checklist'
 import { ApiError } from './api-client'
@@ -46,6 +51,8 @@ function filledQuota(overrides: Partial<QuotaForm> = {}): QuotaForm {
     planTable: 'Imóvel 200',
     assetType: 'Imóvel',
     paymentMethod: 'Boleto',
+    termMonths: '200',
+    installments: [{ from: '1', to: '200', value: '534,92' }],
     commissionPercent: '1,5',
     ...overrides,
   }
@@ -99,11 +106,13 @@ describe('adhesionProgress', () => {
   it('counts the required items and lists the missing ones', () => {
     const progress = adhesionProgress(buildAdhesionForm(CARD, null, null))
 
-    // 10 da venda/pessoais + 6 da cota; os anexos não contam.
-    expect(progress.total).toBe(16)
+    // 10 da venda/pessoais + 8 da cota; os anexos não contam.
+    expect(progress.total).toBe(18)
     expect(progress.missing).toEqual([
       'Administradora / intermediação',
       'Tabela / plano',
+      'Prazo (meses)',
+      'Parcelas',
       'Forma de pagamento',
       'Comissão (%)',
       'E-mail',
@@ -118,7 +127,7 @@ describe('adhesionProgress', () => {
       filledForm({ quotas: [filledQuota(), filledQuota({ planTable: '', groupCode: '5678' })] }),
     )
 
-    expect(progress.total).toBe(22)
+    expect(progress.total).toBe(26)
     expect(progress.missing).toEqual(['Cota 2: Tabela / plano'])
   })
 
@@ -130,8 +139,8 @@ describe('adhesionProgress', () => {
 
   it('is complete when every required item is filled', () => {
     expect(adhesionProgress(filledForm())).toMatchObject({
-      done: 16,
-      total: 16,
+      done: 18,
+      total: 18,
       missing: [],
     })
   })
@@ -274,6 +283,60 @@ describe('adhesionText', () => {
   })
 })
 
+describe('parcelas em faixas', () => {
+  it('converts tiers to the API and writes them in the ficha', () => {
+    const quota = filledQuota({
+      installments: [
+        { from: '1', to: '12', value: '800,00' },
+        { from: '13', to: '200', value: '534,92' },
+      ],
+    })
+    expect(installmentTiers(quota.installments)).toEqual([
+      { from: 1, to: 12, valueCents: 800_00 },
+      { from: 13, to: 200, valueCents: 534_92 },
+    ])
+    const text = adhesionText(filledForm({ quotas: [quota] }), {
+      organizationName: 'Sylo',
+      sellerName: 'Ana',
+    })
+    expect(text).toContain('Prazo (meses): 200')
+    expect(text).toContain('Parcelas: 1ª a 12ª: R$ 800 · 13ª a 200ª: R$ 534,92')
+  })
+
+  it('a fixed installment is a single tier', () => {
+    expect(installmentsText([{ from: 1, to: 200, valueCents: 534_92 }])).toBe('R$ 534,92')
+  })
+
+  it('rejects gaps, overlaps and tiers without value', () => {
+    expect(
+      installmentTiers([
+        { from: '1', to: '12', value: '800,00' },
+        { from: '14', to: '200', value: '1,00' },
+      ]),
+    ).toBeNull()
+    expect(
+      installmentTiers([
+        { from: '1', to: '12', value: '800,00' },
+        { from: '12', to: '200', value: '1,00' },
+      ]),
+    ).toBeNull()
+    expect(installmentTiers([{ from: '1', to: '200', value: '' }])).toBeNull()
+    expect(installmentTiers([{ from: '', to: '', value: '' }])).toEqual([])
+  })
+
+  it('the last tier follows the term, and a new tier splits the rest', () => {
+    const withTerm = withTermMonths(emptyQuota(), '200')
+    expect(withTerm.installments).toEqual([{ from: '1', to: '200', value: '' }])
+    const split = withTierAdded(withTerm)
+    expect(split.installments).toEqual([
+      { from: '1', to: '', value: '' },
+      { from: '', to: '200', value: '' },
+    ])
+    const typed = withTierChanged(split, 0, 'to', '12', (raw) => raw)
+    expect(typed.installments[1]?.from).toBe('13')
+  })
+})
+
 describe('withQuotaAdded / withQuotaRemoved', () => {
   it('adds a quota that repeats the administrator, type, payment and due day', () => {
     const form = filledForm({ quotas: [filledQuota({ installmentDueDay: '10', groupCode: 'G1' })] })
@@ -285,6 +348,8 @@ describe('withQuotaAdded / withQuotaRemoved', () => {
       assetType: 'Imóvel',
       paymentMethod: 'Boleto',
       installmentDueDay: '10',
+      termMonths: '200',
+      installments: [{ from: '1', to: '200', value: '534,92' }],
       commissionPercent: '1,5',
     })
   })

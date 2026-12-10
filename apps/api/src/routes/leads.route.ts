@@ -84,6 +84,7 @@ import {
   ListLeadProposalsUseCase,
   ListLeadsUseCase,
   MAX_ADHESION_QUOTAS,
+  MAX_INSTALLMENT_TIERS,
   RenameAdhesionDocumentUseCase,
   SaveLeadAdhesionUseCase,
   ShareLeadProposalUseCase,
@@ -127,6 +128,27 @@ const optionalText = (max: number) =>
 
 const optionalCents = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable()
 
+// Faixas de parcela: em ordem, sem buraco nem sobreposição (1–12, 13–200).
+const installmentTiersSchema = z
+  .array(
+    z.object({
+      from: z.number().int().min(1).max(999),
+      to: z.number().int().min(1).max(999),
+      valueCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    }),
+  )
+  .max(MAX_INSTALLMENT_TIERS)
+  .refine(
+    (tiers) =>
+      tiers.every(
+        (tier, index) =>
+          tier.to >= tier.from && (index === 0 || tier.from === (tiers[index - 1]?.to ?? 0) + 1),
+      ),
+    'As faixas de parcela precisam seguir em ordem, sem pular nem repetir parcela.',
+  )
+  // Opcional pra uma aba antiga do front, que ainda não manda.
+  .default([])
+
 const adhesionQuotaSchema = z.object({
   administrator: optionalText(120),
   assetValueCents: optionalCents,
@@ -139,6 +161,8 @@ const adhesionQuotaSchema = z.object({
   prepaidInstallments: z.number().int().min(0).max(999).nullable(),
   paymentMethod: optionalText(60),
   installmentDueDay: z.number().int().min(1).max(31).nullable(),
+  termMonths: z.number().int().min(1).max(999).nullable().default(null),
+  installments: installmentTiersSchema,
   // 1.5 = 1,5%. Opcional pra uma aba antiga do front, que ainda não manda.
   commissionPercent: z
     .number()

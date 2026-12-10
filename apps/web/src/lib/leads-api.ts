@@ -202,6 +202,13 @@ export interface LeadOutcomeChange {
  * que o lead não tem. Nome, telefone, e-mail, profissão, renda e estado civil
  * ficam no próprio lead. Ver lead-adhesion.repository.ts no backend. */
 /** Dados do plano de UMA cota — uma venda pode ter várias. */
+/** Da parcela `from` até a `to`, cada uma de `valueCents` (ex: 1–12 a R$ 800). */
+export interface InstallmentTier {
+  from: number
+  to: number
+  valueCents: number
+}
+
 export interface AdhesionQuotaFields {
   administrator: string | null
   assetValueCents: number | null
@@ -216,6 +223,10 @@ export interface AdhesionQuotaFields {
   paymentMethod: string | null
   /** Dia do mês do vencimento do boleto (1–31). */
   installmentDueDay: number | null
+  /** Prazo do plano em meses. */
+  termMonths: number | null
+  /** Parcelas em faixas, em ordem (vazio = não informado). */
+  installments: InstallmentTier[]
   /** Comissão do vendedor nesta cota, em % (1.5 = 1,5%). null = não informada. */
   commissionPercent: number | null
 }
