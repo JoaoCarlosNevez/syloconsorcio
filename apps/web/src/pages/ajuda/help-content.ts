@@ -37,8 +37,13 @@ const OWNER_SETTINGS: HelpAudience = { all: ['organization.update'] }
 /** Todos menos o Administrativo, que fica só no ADM (role-access.ts + lead-scope.ts):
  * sem Comercial, Pós-venda, Ranking e Comissões. */
 const NOT_BACKOFFICE: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'] }
-/** Comercial e Pós-venda: quem trabalha com leads, menos o Administrativo. */
+/** Comercial: quem trabalha com leads, menos o Administrativo. */
 const SALES_FUNNELS: HelpAudience = { all: ['lead.read'], roles: ['SELLER', 'MANAGER', 'ADMIN'] }
+/** Pós-venda: quem trabalha com leads, o Administrativo incluído. */
+const POST_SALE_FUNNEL: HelpAudience = {
+  all: ['lead.read'],
+  roles: ['SELLER', 'MANAGER', 'ADMIN', 'BACKOFFICE'],
+}
 const BACKOFFICE: HelpAudience = { roles: ['BACKOFFICE'] }
 
 export const HELP_MANUAL: readonly HelpSection[] = [
@@ -88,7 +93,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: SALES_FUNNELS,
               },
               {
-                text: '**ADM** — o funil das cotas vendidas, onde você confere e efetiva cada uma.',
+                text: '**ADM** e **Pós-venda** — o funil das cotas vendidas, onde você confere e efetiva cada uma, e o acompanhamento do cliente depois.',
                 audience: BACKOFFICE,
               },
               {
@@ -171,8 +176,9 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               {
                 text: 'Trabalha no funil **ADM**: confere documentos, efetiva as cotas vendidas e escolhe o responsável por cada cliente.',
               },
+              { text: 'Acompanha o **Pós-venda** dos clientes efetivados.' },
               {
-                text: 'Não acessa o Comercial, o Pós-venda, o Ranking nem as Comissões — nem no computador, nem no celular.',
+                text: 'Não acessa o Comercial, o Ranking nem as Comissões — nem no computador, nem no celular.',
               },
               { text: 'Cria tarefas para qualquer pessoa ou para a fila de um setor.' },
               { text: 'Não gerencia equipe nem configurações da organização.' },
@@ -960,7 +966,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     title: 'Pós-venda',
     summary: 'Acompanhe o cliente depois da efetivação: boas-vindas, boletos e contemplação.',
     icon: 'postSale',
-    audience: SALES_FUNNELS,
+    audience: POST_SALE_FUNNEL,
     topics: [
       {
         id: 'como-funciona',

@@ -46,8 +46,14 @@ export function MobileLeadsPage() {
 
   const rawFunnel = params.get('funil')
   const funnelParam: FunnelParam =
-    // O Administrativo só enxerga o ADM (a API também só devolve esses leads).
-    profile === 'adm' ? 'adm' : canAssign && isFunnelParam(rawFunnel) ? rawFunnel : 'comercial'
+    // O Administrativo só enxerga o ADM e o Pós-venda (a API também só devolve esses leads).
+    profile === 'adm'
+      ? rawFunnel === 'pos'
+        ? 'pos'
+        : 'adm'
+      : canAssign && isFunnelParam(rawFunnel)
+        ? rawFunnel
+        : 'comercial'
   const stageId = params.get('etapa')
   const sellerId = canAssign ? params.get('vendedor') : null
 
@@ -104,7 +110,7 @@ export function MobileLeadsPage() {
               aria-label="Funil"
             >
               {(profile === 'adm'
-                ? ['adm' as const]
+                ? (['adm', 'pos'] as const)
                 : (Object.keys(FUNNEL_LABEL) as FunnelParam[])
               ).map((key) => (
                 <option key={key} value={key}>

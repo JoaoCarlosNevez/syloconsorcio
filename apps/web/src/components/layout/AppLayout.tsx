@@ -364,7 +364,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     if (basePlan && !isPathOnBasePlan(location.pathname)) {
       navigate(BASE_PLAN_HOME, { replace: true })
     } else if (isPathBlockedForRole(membership, location.pathname)) {
-      // Administrativo: fora de Comercial, Pós-venda, Ranking e Comissões.
+      // Administrativo: fora de Comercial, Ranking e Comissões.
       navigate(ROLE_BLOCKED_REDIRECT, { replace: true })
     }
   }, [basePlan, membership, location.pathname, navigate])

@@ -309,10 +309,10 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).not.toContain('patentes/definir-patente')
   })
 
-  it('Administrativo: não vê Comercial, Pós-venda, Ranking nem proposta', () => {
+  it('Administrativo: vê ADM e Pós-venda, mas não Comercial, Ranking nem proposta', () => {
     const sections = sectionIds(filterManual(HELP_MANUAL, BACKOFFICE))
-    expect(sections).toContain('adm')
-    for (const s of ['comercial', 'pos-venda', 'ranking', 'proposta', 'ganho-perdido']) {
+    expect(sections).toEqual(expect.arrayContaining(['adm', 'pos-venda']))
+    for (const s of ['comercial', 'ranking', 'proposta', 'ganho-perdido']) {
       expect(sections).not.toContain(s)
     }
   })
