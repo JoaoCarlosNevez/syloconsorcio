@@ -1,8 +1,10 @@
 .overlay {
   position: fixed;
   inset: 0;
-  /* Acima do modal "Editar perfil" e das folhas do celular. */
-  z-index: var(--z-drawer);
+  /* Acima do modal "Editar perfil" (z-index 500) e das folhas do celular —
+   * abaixo disso o recorte abre atrás do modal e o clique em "Usar foto" cai
+   * no fundo dele, que fecha tudo sem enviar a foto. */
+  z-index: calc(var(--z-toast) + 1);
   background: rgba(15, 23, 42, 0.6);
   display: grid;
   place-items: center;
