@@ -33,14 +33,27 @@ async function main() {
 
   const sql = postgres(db.databaseUrl, { max: 1, prepare: false, onnotice: () => {} })
   try {
-    await sql`CREATE SCHEMA IF NOT EXISTS sylo_meta`
-    await sql`CREATE TABLE IF NOT EXISTS sylo_meta.migrations (
-      name text PRIMARY KEY,
-      applied_at timestamptz NOT NULL DEFAULT now()
-    )`
+    // --status só lê: não cria nada no banco.
+    const [meta] = await sql<{ exists: boolean }[]>`
+      SELECT to_regclass('sylo_meta.migrations') IS NOT NULL AS exists`
+    if (!meta?.exists && !statusOnly) {
+      await sql`CREATE SCHEMA IF NOT EXISTS sylo_meta`
+      await sql`CREATE TABLE IF NOT EXISTS sylo_meta.migrations (
+        name text PRIMARY KEY,
+        applied_at timestamptz NOT NULL DEFAULT now()
+      )`
+    }
     const applied = new Set(
-      (await sql<{ name: string }[]>`SELECT name FROM sylo_meta.migrations`).map((r) => r.name),
+      meta?.exists || !statusOnly
+        ? (await sql<{ name: string }[]>`SELECT name FROM sylo_meta.migrations`).map((r) => r.name)
+        : [],
     )
+    // Registro vazio = banco nunca rastreado: rodar tudo de novo seria um desastre.
+    if (!baseline && !statusOnly && applied.size === 0) {
+      throw new Error(
+        'Este banco ainda não tem registro de migrations. Se ele já está em dia, rode com --baseline primeiro.',
+      )
+    }
     const pending = migrationFiles().filter((name) => !applied.has(name))
 
     if (pending.length === 0) {
