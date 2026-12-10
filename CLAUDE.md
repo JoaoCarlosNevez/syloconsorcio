@@ -21,15 +21,23 @@ Mapa do sistema (funcionalidade → tela, hook, rota, use case, repositório, ta
 
 ---
 
-## Workflow — commit direto, sem Issue/PR obrigatório
+## Workflow — branch por feature, PR pra `dev`, release pra `main`
 
-Time é o próprio dev solo, revisando o código antes de subir. **Issue e PR não são obrigatórios** —
-commitar direto na `main` é o fluxo padrão. Não crie issues nem PRs por conta própria; só abra um PR
-se o usuário pedir explicitamente (ex: pra revisar algo pontual antes de mesclar).
+Dois ambientes separados (detalhes: nota Maestri "Dev × Prod"):
+`dev` → dev.sylocrm.com.br + api-dev + banco Supabase de **dev** (dados fictícios);
+`main` → app.sylocrm.com.br + api + banco de **produção**.
 
-- Commits vão direto pra `main` (ou pra um branch de trabalho, se o usuário pedir), sem passar por PR
-- Nunca dar push sem o usuário ter pedido explicitamente
+1. **Toda mudança nasce num branch** a partir da `dev`: `feat/…`, `fix/…`, `docs/…`, `chore/…`
+2. **PR do branch pra `dev`** (`gh pr create --base dev`). Merge = vai pro ambiente de dev
+   (deploy da api-dev: `bash /root/sylo-deploy-dev.sh` no VPS, se a API mudou)
+3. **Release: PR de `dev` pra `main`** quando o dev estiver testado. No merge: migrations em prod
+   (`pnpm db:migrate:prod`) e deploy da API de prod (`bash /root/sylo-deploy.sh`)
+
+- Nunca commitar direto na `dev` nem na `main`
+- Migration nova roda no dev (`pnpm db:migrate:dev`) junto com o PR; em prod só no release
+- Nunca dar push, abrir PR nem fazer merge sem o usuário ter pedido
 - Sem squash artificial de histórico — cada commit já deve ser atômico e ter mensagem clara
+- Issues continuam opcionais
 
 ---
 
