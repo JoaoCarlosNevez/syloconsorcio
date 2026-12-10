@@ -414,6 +414,13 @@
       "when": 1796827100280,
       "tag": "0058_chat_participant_archived_at",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796920000000,
+      "tag": "0059_quota_term_and_installments",
+      "breakpoints": true
     }
   ]
 }

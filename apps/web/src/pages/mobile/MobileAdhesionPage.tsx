@@ -16,6 +16,7 @@ import {
   type AdhesionFieldKey,
   type AdhesionForm,
   type AdhesionSection,
+  MAX_INSTALLMENT_TIERS,
   MAX_QUOTAS,
   PAYMENT_METHOD_OPTIONS,
   type QuotaForm,
@@ -23,6 +24,8 @@ import {
   documentBaseName,
   formatPercentInput,
   formatZipCode,
+  installmentTiers,
+  installmentsText,
   isCommissionLocked,
   isFilled,
   isQuotaFilled,
@@ -32,6 +35,10 @@ import {
   shownQuotaItems,
   withQuotaAdded,
   withQuotaRemoved,
+  withTermMonths,
+  withTierAdded,
+  withTierChanged,
+  withTierRemoved,
 } from '../../lib/adhesion-checklist'
 import { formatMoneyInput, formatPhoneBR } from '../../lib/lead-adapters'
 import { formatMoney } from '../../lib/mobile'
@@ -82,6 +89,7 @@ const NUMBER_KEYS: ReadonlySet<string> = new Set([
   'zipCode',
   'prepaidInstallments',
   'installmentDueDay',
+  'termMonths',
 ])
 
 const PLACEHOLDER: Partial<Record<string, string>> = {
@@ -97,12 +105,14 @@ const PLACEHOLDER: Partial<Record<string, string>> = {
   quotaNumber: 'Ex: 0123',
   prepaidInstallments: 'Quantidade',
   installmentDueDay: 'Ex: 10 (todo dia 10)',
+  termMonths: 'Ex: 200',
   commissionPercent: 'Ex: 1,5',
 }
 
 type Target =
   | { kind: 'field'; key: AdhesionFieldKey; label: string }
-  | { kind: 'quota'; index: number; key: keyof QuotaForm; label: string }
+  | { kind: 'quota'; index: number; key: Exclude<keyof QuotaForm, 'installments'>; label: string }
+  | { kind: 'installments'; index: number }
   | { kind: 'newDoc'; file: File }
   | { kind: 'doc'; documentId: string }
   | { kind: 'removeQuota'; index: number }
@@ -113,7 +123,8 @@ function formatValue(key: string, raw: string): string {
   if (PHONE_KEYS.has(key)) return formatPhoneBR(raw)
   if (key === 'zipCode') return formatZipCode(raw)
   if (key === 'commissionPercent') return formatPercentInput(raw)
-  if (key === 'prepaidInstallments') return raw.replace(/\D/g, '').slice(0, 3)
+  if (key === 'prepaidInstallments' || key === 'termMonths')
+    return raw.replace(/\D/g, '').slice(0, 3)
   if (key === 'installmentDueDay') {
     const digits = raw.replace(/\D/g, '').slice(0, 2)
     return digits && Number(digits) > 31 ? '31' : digits
@@ -193,6 +204,8 @@ export function MobileAdhesionPage() {
   const toast = useToast()
   const [target, setTarget] = useState<Target | null>(null)
   const [draft, setDraft] = useState('')
+  /** Cota sendo editada na folha das parcelas (faixas), antes de salvar. */
+  const [tierDraft, setTierDraft] = useState<QuotaForm | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const cameraInput = useRef<HTMLInputElement | null>(null)
   const fileInput = useRef<HTMLInputElement | null>(null)
@@ -267,7 +280,13 @@ export function MobileAdhesionPage() {
       }
       next = {
         ...form,
-        quotas: form.quotas.map((q, i) => (i === index ? { ...q, [key]: value } : q)),
+        quotas: form.quotas.map((q, i) =>
+          i !== index
+            ? q
+            : key === 'termMonths'
+              ? withTermMonths(q, value)
+              : { ...q, [key]: value },
+        ),
       }
     }
     try {
@@ -277,6 +296,28 @@ export function MobileAdhesionPage() {
     } catch (error) {
       toast.show(error instanceof Error ? error.message : 'Não deu pra salvar. Tente de novo.')
     }
+  }
+
+  function openInstallments(index: number) {
+    const quota = form?.quotas[index]
+    if (!quota) return
+    setConfirmRemove(false)
+    setTierDraft({ ...quota, installments: quota.installments.map((tier) => ({ ...tier })) })
+    setTarget({ kind: 'installments', index })
+  }
+
+  async function saveInstallments(event: FormEvent) {
+    event.preventDefault()
+    if (!form || !tierDraft || target?.kind !== 'installments') return
+    if (installmentTiers(tierDraft.installments) === null) {
+      toast.show('Confira as faixas: em ordem, sem pular nem repetir parcela, com valor.')
+      return
+    }
+    const { index } = target
+    await saveQuotas(
+      { ...form, quotas: form.quotas.map((q, i) => (i === index ? tierDraft : q)) },
+      'Parcelas salvas',
+    )
   }
 
   function onSubmit(event: FormEvent) {
@@ -541,7 +582,32 @@ export function MobileAdhesionPage() {
                 )
               }
               const done = isQuotaFilled(quota, item.key)
-              const isCommission = item.key === 'commissionPercent'
+              if (item.key === 'installments') {
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={styles.row}
+                    onClick={() => openInstallments(index)}
+                  >
+                    <CheckMark done={done} required={item.required} />
+                    <span className={styles.grow}>
+                      <span className={styles.rowTitle}>{item.label}</span>
+                      <span
+                        className={`${styles.rowSub} ${!done && item.required ? styles.rowMissing : ''}`}
+                      >
+                        {done
+                          ? installmentsText(installmentTiers(quota.installments) ?? [])
+                          : item.required
+                            ? 'Falta preencher'
+                            : 'Opcional'}
+                      </span>
+                    </span>
+                  </button>
+                )
+              }
+              const key = item.key
+              const isCommission = key === 'commissionPercent'
               const locked = isCommission && isCommissionLocked(quota, a.canManageCommissions)
               return (
                 <button
@@ -551,7 +617,7 @@ export function MobileAdhesionPage() {
                   onClick={() =>
                     locked
                       ? toast.show('Comissão confirmada — só o Dono ou o Supervisor altera o %.')
-                      : openField({ kind: 'quota', index, key: item.key, label: item.label })
+                      : openField({ kind: 'quota', index, key, label: item.label })
                   }
                 >
                   <CheckMark done={done} required={item.required} />
@@ -563,7 +629,7 @@ export function MobileAdhesionPage() {
                       {isCommission
                         ? commissionSummary(quota.commissionPercent, index, locked)
                         : done
-                          ? quota[item.key]
+                          ? quota[key]
                           : item.required
                             ? 'Falta preencher'
                             : 'Opcional'}
@@ -619,6 +685,105 @@ export function MobileAdhesionPage() {
         <ClipboardIcon />
         Copiar ficha pra administradora
       </button>
+
+      {target?.kind === 'installments' && tierDraft && (
+        <Sheet onClose={() => setTarget(null)}>
+          <h3>Parcelas</h3>
+          <p className={styles.note}>
+            Parcela fixa = uma faixa só. Valor diferente em algumas parcelas? Adicione outra faixa
+            (ex: da 1ª à 12ª R$ 800,00 e da 13ª à 200ª R$ 534,92).
+          </p>
+          <form className={styles.form} onSubmit={saveInstallments}>
+            {tierDraft.installments.map((tier, tierIndex) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: faixas não têm id; a ordem é a identidade
+              <div key={tierIndex} className={styles.tierRow}>
+                <input
+                  className={`${styles.input} ${styles.tierNumber}`}
+                  inputMode="numeric"
+                  placeholder="De"
+                  aria-label={`Faixa ${tierIndex + 1}: da parcela`}
+                  value={tier.from}
+                  onChange={(event) =>
+                    setTierDraft(
+                      withTierChanged(
+                        tierDraft,
+                        tierIndex,
+                        'from',
+                        event.target.value,
+                        formatMoneyInput,
+                      ),
+                    )
+                  }
+                />
+                <span className={styles.tierLabel}>até</span>
+                <input
+                  className={`${styles.input} ${styles.tierNumber}`}
+                  inputMode="numeric"
+                  placeholder={tierDraft.termMonths || 'Até'}
+                  aria-label={`Faixa ${tierIndex + 1}: até a parcela`}
+                  value={tier.to}
+                  onChange={(event) =>
+                    setTierDraft(
+                      withTierChanged(
+                        tierDraft,
+                        tierIndex,
+                        'to',
+                        event.target.value,
+                        formatMoneyInput,
+                      ),
+                    )
+                  }
+                />
+                <input
+                  className={styles.input}
+                  inputMode="decimal"
+                  placeholder="R$ 0,00"
+                  aria-label={`Faixa ${tierIndex + 1}: valor da parcela`}
+                  value={tier.value}
+                  onChange={(event) =>
+                    setTierDraft(
+                      withTierChanged(
+                        tierDraft,
+                        tierIndex,
+                        'value',
+                        event.target.value,
+                        formatMoneyInput,
+                      ),
+                    )
+                  }
+                />
+                {tierDraft.installments.length > 1 && (
+                  <button
+                    type="button"
+                    className={styles.tierRemove}
+                    aria-label={`Remover faixa ${tierIndex + 1}`}
+                    onClick={() => setTierDraft(withTierRemoved(tierDraft, tierIndex))}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+            {tierDraft.installments.length < MAX_INSTALLMENT_TIERS && (
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnLine}`}
+                onClick={() => setTierDraft(withTierAdded(tierDraft))}
+              >
+                <PlusIcon />
+                Parcela com outro valor
+              </button>
+            )}
+            <button
+              type="submit"
+              className={`${styles.btn} ${styles.btnPrimary}`}
+              disabled={a.isSaving}
+            >
+              {a.isSaving ? 'Salvando…' : 'Salvar'}
+            </button>
+          </form>
+        </Sheet>
+      )}
 
       {target?.kind === 'removeQuota' && (
         <Sheet onClose={() => setTarget(null)}>

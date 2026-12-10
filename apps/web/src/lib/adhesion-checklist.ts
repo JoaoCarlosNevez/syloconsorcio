@@ -12,11 +12,22 @@ import { centsToMoneyInput, formatBRL, parseValueToCents } from './lead-adapters
 import type {
   AdhesionQuota,
   AdhesionQuotaFields,
+  InstallmentTier,
   LeadAdhesion,
   LeadAdhesionFields,
   LeadProposal,
   UpdateLeadPayload,
 } from './leads-api'
+
+/** Uma faixa de parcelas como o usuário digita: da parcela `from` até a `to`,
+ * cada uma de `value` (dinheiro com máscara). */
+export interface InstallmentTierForm {
+  from: string
+  to: string
+  value: string
+}
+
+export const MAX_INSTALLMENT_TIERS = 10
 
 /** Dados do plano de uma cota, como o usuário digita (dinheiro com máscara). */
 export interface QuotaForm {
@@ -31,6 +42,10 @@ export interface QuotaForm {
   prepaidInstallments: string
   paymentMethod: string
   installmentDueDay: string
+  /** Prazo do plano em meses, como digitado ("200"). */
+  termMonths: string
+  /** Parcelas em faixas. Parcela fixa = uma faixa só (1 até o prazo). */
+  installments: InstallmentTierForm[]
   /** Comissão do vendedor nesta cota, como digitada ("1,5"). Vazio = não informada. */
   commissionPercent: string
   /** Só leitura (vem da API): quando o Dono ou o Supervisor confirmou a comissão.
@@ -126,6 +141,8 @@ export const QUOTA_ITEMS: QuotaItem[] = [
   { key: 'groupCode', label: 'Grupo', required: false },
   { key: 'quotaNumber', label: 'Número da cota', required: false },
   { key: 'downPayment', label: 'Entrada', required: false },
+  { key: 'termMonths', label: 'Prazo (meses)', required: true },
+  { key: 'installments', label: 'Parcelas', required: true },
   { key: 'prepaidInstallments', label: 'Parcelas antecipadas', required: false },
   { key: 'paymentMethod', label: 'Forma de pagamento', required: true },
   { key: 'installmentDueDay', label: 'Dia do vencimento do boleto', required: false },
@@ -211,7 +228,125 @@ export function isFilled(form: AdhesionForm, key: AdhesionFieldKey): boolean {
 export function isQuotaFilled(quota: QuotaForm, key: keyof QuotaForm): boolean {
   // % fora de 0–100 não salva, então não conta como preenchido.
   if (key === 'commissionPercent') return parsePercent(quota.commissionPercent) !== null
+  if (key === 'installments') {
+    const tiers = installmentTiers(quota.installments)
+    return tiers !== null && tiers.length > 0
+  }
+  if (key === 'termMonths') return termMonthsOrNull(quota.termMonths) !== null
   return quota[key].trim() !== ''
+}
+
+/** "200" → 200; vazio ou fora de 1–999 → null. */
+export function termMonthsOrNull(raw: string): number | null {
+  const months = Number.parseInt(raw, 10)
+  return Number.isInteger(months) && months >= 1 && months <= 999 ? months : null
+}
+
+/** Faixa nova: começa logo depois da anterior e vai até o fim do prazo. */
+export function nextInstallmentTier(quota: QuotaForm): InstallmentTierForm {
+  const last = quota.installments[quota.installments.length - 1]
+  const lastTo = last ? Number.parseInt(last.to, 10) : 0
+  return {
+    from: String(Number.isInteger(lastTo) && lastTo > 0 ? lastTo + 1 : 1),
+    to: quota.termMonths.trim(),
+    value: '',
+  }
+}
+
+/** Troca o prazo. A última faixa acompanha o prazo quando terminava nele
+ * (ou ainda estava em branco). */
+export function withTermMonths(quota: QuotaForm, raw: string): QuotaForm {
+  const termMonths = raw.replace(/\D/g, '').slice(0, 3)
+  const lastIndex = quota.installments.length - 1
+  const last = quota.installments[lastIndex]
+  const follows = last && (last.to.trim() === '' || last.to === quota.termMonths)
+  return {
+    ...quota,
+    termMonths,
+    installments: follows
+      ? quota.installments.map((tier, i) => (i === lastIndex ? { ...tier, to: termMonths } : tier))
+      : quota.installments,
+  }
+}
+
+/** Muda um campo de uma faixa (parcelas só dígitos; valor com máscara de R$
+ * — `formatMoney` vem da tela). Mexer no "até" puxa o "de" da faixa seguinte. */
+export function withTierChanged(
+  quota: QuotaForm,
+  index: number,
+  field: keyof InstallmentTierForm,
+  raw: string,
+  formatMoney: (raw: string) => string,
+): QuotaForm {
+  const value = field === 'value' ? formatMoney(raw) : raw.replace(/\D/g, '').slice(0, 3)
+  const installments = quota.installments.map((tier, i) => {
+    if (i === index) return { ...tier, [field]: value }
+    if (field === 'to' && i === index + 1 && value) {
+      return { ...tier, from: String(Number.parseInt(value, 10) + 1) }
+    }
+    return tier
+  })
+  return { ...quota, installments }
+}
+
+/** Mais uma faixa. Se a última já ia até o fim do prazo, ela passa a terminar
+ * em branco (a pessoa digita até onde vai) e a nova fica com o resto. */
+export function withTierAdded(quota: QuotaForm): QuotaForm {
+  if (quota.installments.length >= MAX_INSTALLMENT_TIERS) return quota
+  const lastIndex = quota.installments.length - 1
+  const last = quota.installments[lastIndex]
+  const term = quota.termMonths.trim()
+  if (last && term && last.to === term) {
+    return {
+      ...quota,
+      installments: [
+        ...quota.installments.map((tier, i) => (i === lastIndex ? { ...tier, to: '' } : tier)),
+        { from: '', to: term, value: '' },
+      ],
+    }
+  }
+  return { ...quota, installments: [...quota.installments, nextInstallmentTier(quota)] }
+}
+
+/** Tira uma faixa — sempre sobra pelo menos uma. */
+export function withTierRemoved(quota: QuotaForm, index: number): QuotaForm {
+  if (quota.installments.length <= 1) return quota
+  return { ...quota, installments: quota.installments.filter((_, i) => i !== index) }
+}
+
+/** Sem "até" nem valor = faixa em branco (o "de" vem preenchido sozinho). */
+function emptyTier(tier: InstallmentTierForm): boolean {
+  return !tier.to.trim() && !tier.value.trim()
+}
+
+/** Faixas digitadas → API. Linhas totalmente vazias são ignoradas. `null` =
+ * alguma faixa incompleta, fora de ordem, pulando ou repetindo parcela. */
+export function installmentTiers(tiers: readonly InstallmentTierForm[]): InstallmentTier[] | null {
+  const result: InstallmentTier[] = []
+  for (const tier of tiers) {
+    if (emptyTier(tier)) continue
+    const from = Number.parseInt(tier.from, 10)
+    const to = Number.parseInt(tier.to, 10)
+    const valueCents = tier.value.trim() ? parseValueToCents(tier.value) : null
+    const previous = result[result.length - 1]
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > 999) {
+      return null
+    }
+    if (valueCents === null || valueCents <= 0) return null
+    if ((previous ? previous.to + 1 : from) !== from) return null
+    result.push({ from, to, valueCents })
+  }
+  return result
+}
+
+/** "R$ 534,92" (parcela fixa) ou "1ª a 12ª: R$ 800,00 · 13ª a 200ª: R$ 534,92". */
+export function installmentsText(tiers: readonly InstallmentTier[]): string {
+  if (tiers.length === 0) return ''
+  const only = tiers[0]
+  if (tiers.length === 1 && only) return `R$ ${formatBRL(only.valueCents)}`
+  return tiers
+    .map((tier) => `${tier.from}ª a ${tier.to}ª: R$ ${formatBRL(tier.valueCents)}`)
+    .join(' · ')
 }
 
 export interface AdhesionProgress {
@@ -300,6 +435,8 @@ export function emptyQuota(): QuotaForm {
     prepaidInstallments: '',
     paymentMethod: '',
     installmentDueDay: '',
+    termMonths: '',
+    installments: [{ from: '1', to: '', value: '' }],
     commissionPercent: '',
     commissionConfirmedAt: '',
   }
@@ -348,6 +485,8 @@ export function withQuotaAdded(form: AdhesionForm): AdhesionForm {
     assetType: base.assetType,
     paymentMethod: base.paymentMethod,
     installmentDueDay: base.installmentDueDay,
+    termMonths: base.termMonths,
+    installments: base.installments.map((tier) => ({ ...tier })),
   }
   return { ...form, quotas: [...form.quotas, next] }
 }
@@ -371,6 +510,15 @@ function quotaToForm(quota: AdhesionQuota): QuotaForm {
     prepaidInstallments: numberOrEmpty(quota.prepaidInstallments),
     paymentMethod: quota.paymentMethod ?? '',
     installmentDueDay: numberOrEmpty(quota.installmentDueDay),
+    termMonths: numberOrEmpty(quota.termMonths),
+    installments:
+      (quota.installments ?? []).length > 0
+        ? (quota.installments ?? []).map((tier) => ({
+            from: String(tier.from),
+            to: String(tier.to),
+            value: centsToMoneyInput(tier.valueCents),
+          }))
+        : [{ from: '1', to: numberOrEmpty(quota.termMonths), value: '' }],
     commissionPercent: percentToInput(quota.commissionPercent),
     commissionConfirmedAt: quota.commissionConfirmedAt ?? '',
   }
@@ -434,6 +582,9 @@ function quotaFields(quota: QuotaForm): AdhesionQuotaFields {
     prepaidInstallments: Number.isNaN(prepaid) ? null : prepaid,
     paymentMethod: textOrNull(quota.paymentMethod),
     installmentDueDay: dueDayOrNull(quota.installmentDueDay),
+    termMonths: termMonthsOrNull(quota.termMonths),
+    // Faixa incompleta não salva: a API recusaria a lista inteira.
+    installments: installmentTiers(quota.installments) ?? [],
     commissionPercent: parsePercent(quota.commissionPercent),
   }
 }
@@ -492,6 +643,20 @@ const INTERNAL_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set(['commissionPe
 
 const MONEY_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set(['assetValue', 'downPayment'])
 
+/** Valor de um campo da cota como sai na ficha em texto. */
+function quotaValueText(
+  quota: QuotaForm,
+  key: keyof QuotaForm,
+  money: (raw: string) => string,
+): string {
+  if (key === 'installments') return installmentsText(installmentTiers(quota.installments) ?? [])
+  if (key === 'termMonths') {
+    const months = termMonthsOrNull(quota.termMonths)
+    return months === null ? '' : String(months)
+  }
+  return MONEY_QUOTA_KEYS.has(key) ? money(quota[key]) : quota[key].trim()
+}
+
 /** Ficha em texto, pra colar no portal da administradora ou mandar no chat. */
 export function adhesionText(
   form: AdhesionForm,
@@ -520,7 +685,7 @@ export function adhesionText(
     )
     for (const item of shownQuotaItems(hidden)) {
       if (INTERNAL_QUOTA_KEYS.has(item.key)) continue
-      const value = MONEY_QUOTA_KEYS.has(item.key) ? money(quota[item.key]) : quota[item.key].trim()
+      const value = quotaValueText(quota, item.key, money)
       lines.push(`${item.label}: ${value || '—'}`)
     }
     lines.push('')

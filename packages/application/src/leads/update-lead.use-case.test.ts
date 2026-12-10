@@ -347,6 +347,8 @@ describe('UpdateLeadUseCase', () => {
         prepaidInstallments: null,
         paymentMethod: 'Boleto',
         installmentDueDay: 10,
+        termMonths: 200,
+        installments: [{ from: 1, to: 200, valueCents: 534_92 }],
       })
       const adhesion = {
         leadId: SAMPLE_LEAD.id,

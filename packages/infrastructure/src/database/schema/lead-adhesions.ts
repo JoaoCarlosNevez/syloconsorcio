@@ -12,6 +12,7 @@ import {
   bigint,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -128,6 +129,14 @@ export const leadAdhesionQuotas = pgTable(
     prepaidInstallments: integer('prepaid_installments'),
     paymentMethod: text('payment_method'),
     installmentDueDay: integer('installment_due_day'),
+    /** Prazo do plano em meses (ex: 200). */
+    termMonths: integer('term_months'),
+    /** Parcelas em faixas: [{ from: 1, to: 12, valueCents }, { from: 13, to: 200, … }].
+     * Parcela fixa = uma faixa só. Vazio = não informado. */
+    installments: jsonb('installments')
+      .$type<{ from: number; to: number; valueCents: number }[]>()
+      .notNull()
+      .default([]),
     /** Comissão do vendedor nesta cota (1.5 = 1,5%) — espelhada em
      * commissions depois do Ganho (ver schema/commissions.ts). */
     commissionPercent: numeric('commission_percent', { precision: 5, scale: 2 }),
