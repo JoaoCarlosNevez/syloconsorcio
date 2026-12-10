@@ -100,6 +100,18 @@ describe('missingAdhesionForWin', () => {
     ])
   })
 
+  it('fields hidden in the funnel do not block the win', () => {
+    expect(
+      missingAdhesionForWin(
+        { ...LEAD, profession: null, maritalStatus: 'Casada' },
+        { ...ADHESION, birthplace: null, quotas: [quota({ commissionPercent: null })] },
+        ['profession', 'birthplace', 'maritalStatus', 'quota.commissionPercent'],
+      ),
+    ).toEqual([])
+    // Nome não se esconde
+    expect(missingAdhesionForWin({ ...LEAD, name: '' }, ADHESION, ['name'])).toEqual(['Nome'])
+  })
+
   it('a zero income or value still counts as filled', () => {
     expect(
       missingAdhesionForWin(

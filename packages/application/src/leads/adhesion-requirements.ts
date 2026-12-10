@@ -13,6 +13,7 @@
 import { ValidationError } from '@sylocrm/domain'
 import type { AdhesionQuotaFields, LeadAdhesionRecord } from '../ports/lead-adhesion.repository'
 import type { LeadRecord } from '../ports/lead.repository'
+import { isAdhesionFieldKey } from './adhesion-fields'
 
 type Value = string | number | null | undefined
 
@@ -25,20 +26,23 @@ export function needsSpouse(maritalStatus: string | null): boolean {
   return /casad|uni[aã]o/i.test(maritalStatus ?? '')
 }
 
-/** Obrigatórios de cada cota, na ordem do checklist. */
+/** Obrigatórios de cada cota, na ordem do checklist. `field` = chave do
+ * campo em adhesion-fields.ts (pra esconder no funil). */
 export const REQUIRED_QUOTA_FIELDS: readonly {
   key: keyof AdhesionQuotaFields
+  field: string
   label: string
 }[] = [
-  { key: 'administrator', label: 'Administradora / intermediação' },
-  { key: 'assetValueCents', label: 'Valor do bem' },
-  { key: 'planTable', label: 'Tabela / plano' },
-  { key: 'assetType', label: 'Tipo do bem' },
-  { key: 'paymentMethod', label: 'Forma de pagamento' },
-  { key: 'commissionPercent', label: 'Comissão (%)' },
+  { key: 'administrator', field: 'quota.administrator', label: 'Administradora / intermediação' },
+  { key: 'assetValueCents', field: 'quota.assetValue', label: 'Valor do bem' },
+  { key: 'planTable', field: 'quota.planTable', label: 'Tabela / plano' },
+  { key: 'assetType', field: 'quota.assetType', label: 'Tipo do bem' },
+  { key: 'paymentMethod', field: 'quota.paymentMethod', label: 'Forma de pagamento' },
+  { key: 'commissionPercent', field: 'quota.commissionPercent', label: 'Comissão (%)' },
 ]
 
-/** Rótulos do que falta pro Ganho, na ordem do adhesionProgress do web. */
+/** Rótulos do que falta pro Ganho, na ordem do adhesionProgress do web.
+ * `hiddenFields`: campos escondidos no funil do lead — não travam. */
 export function missingAdhesionForWin(
   lead: Pick<
     LeadRecord,
@@ -48,7 +52,10 @@ export function missingAdhesionForWin(
     LeadAdhesionRecord,
     'sellerUserId' | 'birthplace' | 'spouseName' | 'address' | 'zipCode' | 'quotas'
   > | null,
+  hiddenFields: readonly string[] = [],
 ): string[] {
+  // Só os campos que dá pra esconder (Vendedor e Nome ficam sempre).
+  const hidden = new Set(hiddenFields.filter(isAdhesionFieldKey))
   const missing: string[] = []
   if (!filled(adhesion?.sellerUserId)) missing.push('Vendedor')
 
@@ -57,26 +64,30 @@ export function missingAdhesionForWin(
   const several = quotas.length > 1
   for (const [index, quota] of quotas.entries()) {
     for (const field of REQUIRED_QUOTA_FIELDS) {
-      if (filled(quota?.[field.key])) continue
+      if (hidden.has(field.field) || filled(quota?.[field.key])) continue
       missing.push(several ? `Cota ${index + 1}: ${field.label}` : field.label)
     }
   }
 
-  const personal: [string, Value][] = [
-    ['Nome', lead.name],
-    ['Profissão', lead.profession],
-    ['Renda', lead.incomeCents],
-    ['E-mail', lead.email],
-    ['Naturalidade', adhesion?.birthplace],
-    ['Estado civil', lead.maritalStatus],
-    ...(needsSpouse(lead.maritalStatus)
-      ? ([['Cônjuge', adhesion?.spouseName]] as [string, Value][])
+  // [rótulo, valor, chave do campo] — Nome fica sempre.
+  const personal: [string, Value, string][] = [
+    ['Nome', lead.name, 'name'],
+    ['Profissão', lead.profession, 'profession'],
+    ['Renda', lead.incomeCents, 'income'],
+    ['E-mail', lead.email, 'email'],
+    ['Naturalidade', adhesion?.birthplace, 'birthplace'],
+    ['Estado civil', lead.maritalStatus, 'maritalStatus'],
+    // Sem o estado civil na ficha, o cônjuge também não trava.
+    ...(needsSpouse(lead.maritalStatus) && !hidden.has('maritalStatus')
+      ? ([['Cônjuge', adhesion?.spouseName, 'spouseName']] as [string, Value, string][])
       : []),
-    ['Telefone', lead.phone],
-    ['Endereço', adhesion?.address],
-    ['CEP atualizado', adhesion?.zipCode],
+    ['Telefone', lead.phone, 'phone'],
+    ['Endereço', adhesion?.address, 'address'],
+    ['CEP atualizado', adhesion?.zipCode, 'zipCode'],
   ]
-  for (const [label, value] of personal) if (!filled(value)) missing.push(label)
+  for (const [label, value, field] of personal) {
+    if (!hidden.has(field) && !filled(value)) missing.push(label)
+  }
   return missing
 }
 

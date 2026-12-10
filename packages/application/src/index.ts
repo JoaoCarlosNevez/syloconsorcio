@@ -544,3 +544,9 @@ export {
   REQUIRED_QUOTA_FIELDS,
   missingAdhesionForWin,
 } from './leads/adhesion-requirements'
+export {
+  ADHESION_FIELD_OPTIONS,
+  type AdhesionFieldOption,
+  isAdhesionFieldKey,
+  normalizeHiddenAdhesionFields,
+} from './leads/adhesion-fields'

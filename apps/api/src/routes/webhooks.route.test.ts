@@ -36,6 +36,7 @@ const FUNNEL: FunnelRecord = {
   isDefault: true,
   duplicateToFunnelId: null,
   isActive: true,
+  adhesionHiddenFields: [],
   kind: 'SALES' as const,
   stages: [{ id: 'stage-01', funnelId: 'funnel-01', name: 'Lead', color: '#000', position: 0 }],
   createdAt: new Date('2026-01-01T00:00:00Z'),

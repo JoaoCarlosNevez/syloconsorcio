@@ -46,6 +46,9 @@ export const funnels = pgTable(
       .notNull()
       .default('SALES'),
     isActive: boolean('is_active').notNull().default(true),
+    // Campos da ficha de adesão escondidos neste funil (chaves de
+    // ADHESION_FIELD_OPTIONS). Vazio = ficha completa. Só o Super Admin muda.
+    adhesionHiddenFields: text('adhesion_hidden_fields').array().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },

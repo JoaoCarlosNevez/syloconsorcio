@@ -1,0 +1,1 @@
+ALTER TABLE "funnels" ADD COLUMN IF NOT EXISTS "adhesion_hidden_fields" text[] DEFAULT '{}' NOT NULL;

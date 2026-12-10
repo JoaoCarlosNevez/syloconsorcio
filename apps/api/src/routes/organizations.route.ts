@@ -10,6 +10,9 @@
 // POST   /organizations/:id/restore — desfaz o arquivamento
 // POST   /organizations/:id/icon    — envia o ícone (upload para Supabase Storage)
 // GET    /organizations/:id/members — lista a equipe ativa de uma organização qualquer
+// GET    /organizations/:id/funnels — funis da organização (com os campos da ficha escondidos)
+// PATCH  /organizations/:id/funnels/:funnelId/adhesion-fields — campos da ficha
+//         de adesão escondidos naquele funil
 // GET    /organizations/members     — lista TODOS os membros da plataforma (qualquer status, cross-org)
 // POST   /organizations/members     — cria um usuário com qualquer Role em qualquer Representação
 // DELETE /organizations/members/:userId — apaga a conta da pessoa da plataforma inteira
@@ -27,7 +30,11 @@ import type {
   IStorageProvider,
   IUserRepository,
 } from '@sylocrm/application'
-import { STORAGE_BUCKETS } from '@sylocrm/application'
+import {
+  STORAGE_BUCKETS,
+  isAdhesionFieldKey,
+  normalizeHiddenAdhesionFields,
+} from '@sylocrm/application'
 import {
   CreatePlatformUserUseCase,
   CreateRepresentationUseCase,
@@ -70,6 +77,12 @@ const createRepresentationSchema = z
     message: 'Informe nome e e-mail do dono, ou deixe os dois em branco.',
     path: ['ownerEmail'],
   })
+
+const adhesionFieldsSchema = z.object({
+  hiddenFields: z
+    .array(z.string().refine(isAdhesionFieldKey, 'Campo da ficha desconhecido.'))
+    .max(50),
+})
 
 const updateOrganizationSchema = z.object({
   name: z.string().min(1).optional(),
@@ -392,6 +405,57 @@ export const organizationsRoute: FastifyPluginAsync<OrganizationsRouteOptions> =
         request.params.id,
       )
       return { members }
+    },
+  )
+
+  // ── GET /organizations/:id/funnels ────────────────────────────────────────
+  fastify.get<{ Params: { id: string } }>(
+    '/organizations/:id/funnels',
+    { preHandler: [authMiddleware, platformAdminMiddleware] },
+    async (request) => {
+      const funnels = await options.funnelRepository.listByOrganization(request.params.id)
+      return {
+        funnels: funnels.map((funnel) => ({
+          id: funnel.id,
+          name: funnel.name,
+          kind: funnel.kind,
+          isActive: funnel.isActive,
+          adhesionHiddenFields: funnel.adhesionHiddenFields,
+        })),
+      }
+    },
+  )
+
+  // ── PATCH /organizations/:id/funnels/:funnelId/adhesion-fields ────────────
+  // Campos da ficha de adesão escondidos no funil: somem da ficha e não
+  // travam o Ganho. Só o Super Admin muda (o Dono não).
+  fastify.patch<{ Params: { id: string; funnelId: string } }>(
+    '/organizations/:id/funnels/:funnelId/adhesion-fields',
+    { preHandler: [authMiddleware, platformAdminMiddleware] },
+    async (request, reply) => {
+      const parsed = adhesionFieldsSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(validationErrorResponse(parsed.error.flatten().fieldErrors))
+      }
+      const funnel = await options.funnelRepository.update(
+        request.params.funnelId,
+        request.params.id,
+        { adhesionHiddenFields: normalizeHiddenAdhesionFields(parsed.data.hiddenFields) },
+      )
+      if (!funnel) {
+        return reply
+          .status(404)
+          .send({ error: 'Funil não encontrado.', code: 'FUNNEL_NOT_FOUND', status: 404 })
+      }
+      return {
+        funnel: {
+          id: funnel.id,
+          name: funnel.name,
+          kind: funnel.kind,
+          isActive: funnel.isActive,
+          adhesionHiddenFields: funnel.adhesionHiddenFields,
+        },
+      }
     },
   )
 }

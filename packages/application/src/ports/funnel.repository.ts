@@ -42,6 +42,9 @@ export interface FunnelRecord {
   /** false = desligado pelo Dono (só ADM e Pós-venda): some do menu e o Ganho
    * pula ele. Os cards continuam guardados. */
   isActive: boolean
+  /** Campos da ficha de adesão escondidos neste funil (ver adhesion-fields.ts).
+   * Vazio = ficha completa. */
+  adhesionHiddenFields: string[]
   /** Sempre ordenados por position asc. */
   stages: FunnelStageRecord[]
   createdAt: Date
@@ -80,6 +83,8 @@ export interface UpdateFunnelInput {
   duplicateToFunnelId?: string | null
   /** Liga/desliga o ADM ou o Pós-venda (validado no use case). */
   isActive?: boolean
+  /** Campos da ficha escondidos (só o Super Admin, já normalizados). */
+  adhesionHiddenFields?: string[]
 }
 
 export interface IFunnelRepository {

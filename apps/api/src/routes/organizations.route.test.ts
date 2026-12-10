@@ -5,6 +5,7 @@
 // PATCH /organizations/:id         — edita nome e o Master da Representação
 // POST  /organizations/:id/icon    — upload de ícone
 // GET   /organizations/:id/members — equipe de uma organização qualquer
+// PATCH /organizations/:id/funnels/:funnelId/adhesion-fields — campos da ficha por funil
 
 import type {
   IAuthProvider,
@@ -131,6 +132,7 @@ function buildFunnelRepository(): IFunnelRepository {
         isDefault: true,
         duplicateToFunnelId: null,
         isActive: true,
+        adhesionHiddenFields: [],
         kind: 'SALES' as const,
         stages: [],
         createdAt: new Date(),
@@ -1271,5 +1273,83 @@ describe('POST /organizations/:id/archive | /restore', () => {
         (await missing.app.inject({ method: 'POST', url, headers: AUTH_HEADERS })).statusCode,
       ).toBe(404)
     }
+  })
+})
+
+describe('PATCH /organizations/:id/funnels/:funnelId/adhesion-fields', () => {
+  const ORG = 'b0000000-0000-4000-8000-000000000001'
+  const FUNNEL = 'c0000000-0000-4000-8000-000000000001'
+  const URL = `/organizations/${ORG}/funnels/${FUNNEL}/adhesion-fields`
+
+  it('saves the hidden fields of a funnel, deduped and in the options order', async () => {
+    const funnelRepository = buildFunnelRepository()
+    funnelRepository.update = vi.fn().mockResolvedValue({
+      id: 'funnel-uuid',
+      name: 'Comercial',
+      kind: 'COMMERCIAL',
+      isActive: true,
+      adhesionHiddenFields: ['birthplace', 'quota.assetCode'],
+    })
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(true),
+      organizationRepository: buildOrganizationRepository(),
+      membershipRepository: buildMembershipRepository(),
+      funnelRepository,
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: URL,
+      headers: AUTH_HEADERS,
+      payload: { hiddenFields: ['quota.assetCode', 'birthplace', 'birthplace'] },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(funnelRepository.update).toHaveBeenCalledWith(FUNNEL, ORG, {
+      adhesionHiddenFields: ['birthplace', 'quota.assetCode'],
+    })
+  })
+
+  it('rejects an unknown field (Nome and Vendedor always stay)', async () => {
+    const funnelRepository = buildFunnelRepository()
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(true),
+      organizationRepository: buildOrganizationRepository(),
+      membershipRepository: buildMembershipRepository(),
+      funnelRepository,
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: URL,
+      headers: AUTH_HEADERS,
+      payload: { hiddenFields: ['name'] },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(funnelRepository.update).not.toHaveBeenCalled()
+  })
+
+  it('is only for the platform admin', async () => {
+    const funnelRepository = buildFunnelRepository()
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(false),
+      organizationRepository: buildOrganizationRepository(),
+      membershipRepository: buildMembershipRepository(),
+      funnelRepository,
+    })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: URL,
+      headers: AUTH_HEADERS,
+      payload: { hiddenFields: [] },
+    })
+
+    expect(response.statusCode).toBe(403)
+    expect(funnelRepository.update).not.toHaveBeenCalled()
   })
 })

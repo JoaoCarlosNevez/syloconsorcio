@@ -195,7 +195,11 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
         const adhesion = this.adhesionCopy
           ? await this.adhesionCopy.leadAdhesionRepository.findByLead(before.id)
           : null
-        const missing = missingAdhesionForWin(before, adhesion)
+        const missing = missingAdhesionForWin(
+          before,
+          adhesion,
+          wonFunnel.adhesionHiddenFields ?? [],
+        )
         if (missing.length > 0) throw new AdhesionIncompleteError(missing)
       }
     }

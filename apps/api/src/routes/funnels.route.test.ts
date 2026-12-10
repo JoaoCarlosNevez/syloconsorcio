@@ -61,6 +61,7 @@ const SAMPLE_FUNNEL: FunnelRecord = {
   isDefault: true,
   duplicateToFunnelId: null,
   isActive: true,
+  adhesionHiddenFields: [],
   kind: 'SALES' as const,
   stages: [
     { id: STAGE_1_ID, funnelId: FUNNEL_ID, name: 'Lead', color: '#94a3b8', position: 0 },
@@ -77,6 +78,7 @@ const OTHER_FUNNEL: FunnelRecord = {
   isDefault: false,
   duplicateToFunnelId: null,
   isActive: true,
+  adhesionHiddenFields: [],
   kind: 'SALES' as const,
 }
 
