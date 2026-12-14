@@ -3,12 +3,24 @@
 // embaixo, o desempenho de supervisores e vendedores. As contas ficam na API
 // (GetManagementDashboardUseCase); aqui só apresentação. O Vendedor continua
 // com o início dele (SellerHome).
+//
+// Período: um filtro só (PeriodPicker, guardado na URL) vale pra todos os
+// cards do período, cada um com a variação contra o período anterior. Saúde,
+// funis, ADM e pós-venda são retrato de agora — marcados com "Agora".
 
 import { Skeleton } from '@sylocrm/ui'
 import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import {
+  type CardComparison,
+  DeltaIndicator,
+  NowBadge,
+  comparisonOf,
+} from '../../components/dashboard/DeltaIndicator'
+import { PeriodPicker } from '../../components/dashboard/PeriodPicker'
 import { AppLayout } from '../../components/layout/AppLayout'
 import { useManagementDashboardQuery, useMyPerformanceQuery } from '../../hooks/useDashboard'
+import { useDashboardPeriod } from '../../hooks/useDashboardPeriod'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import type {
   BackofficeSummary,
@@ -16,20 +28,36 @@ import type {
   ManagementFilters,
   ManagementPeriod,
   PerformanceMetrics,
+  PeriodInfo,
 } from '../../lib/dashboard-api'
 import { FunnelChart } from './FunnelChart'
 import styles from './ManagementHome.module.css'
 
-export const PERIODS: { key: ManagementPeriod; label: string }[] = [
-  { key: 'week', label: 'Semana' },
-  { key: 'month', label: 'Mês' },
-  { key: 'last_month', label: 'Mês anterior' },
-]
-
 export const PERIOD_NOUN: Record<ManagementPeriod, string> = {
+  today: 'hoje',
   week: 'na semana',
   month: 'no mês',
   last_month: 'no mês anterior',
+  custom: 'no período',
+}
+
+function shortDate(iso: string): string {
+  const [, month, day] = iso.split('-')
+  return `${day}/${month}`
+}
+
+/** "Esta semana · 14/12 – 20/12 · comparando com 7–9 dez". */
+export function PeriodNote({ data }: { data: PeriodInfo }) {
+  const range =
+    data.periodFrom === data.periodTo
+      ? shortDate(data.periodFrom)
+      : `${shortDate(data.periodFrom)} – ${shortDate(data.periodTo)}`
+  return (
+    <p className={styles.periodNote}>
+      <strong>{data.periodLabel}</strong>
+      {data.period !== 'custom' && ` · ${range}`} · comparando com {data.comparison.label}
+    </p>
+  )
 }
 
 // ── Formatação ───────────────────────────────────────────────────────────────
@@ -136,6 +164,12 @@ export const AlertIcon = () => (
     <line x1="12" y1="17" x2="12.01" y2="17" />
   </Icon>
 )
+const TagIcon = () => (
+  <Icon>
+    <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+    <circle cx="7" cy="7" r="1.5" />
+  </Icon>
+)
 const QueueIcon = () => (
   <Icon>
     <path d="M3 6h18M3 12h18M3 18h12" />
@@ -152,6 +186,8 @@ export function StatCard({
   caption,
   icon,
   tone = 'default',
+  comparison,
+  snapshot = false,
   children,
 }: {
   label: string
@@ -159,42 +195,56 @@ export function StatCard({
   caption: string
   icon: ReactNode
   tone?: CardTone
+  /** Variação contra o período anterior (cards do período). */
+  comparison?: CardComparison
+  /** Retrato de agora: não muda com o período — mostra a marca "Agora". */
+  snapshot?: boolean
   children?: ReactNode
 }) {
   const toneClass = tone === 'gold' ? styles.cardGold : tone === 'danger' ? styles.cardDanger : ''
   return (
     <div className={`${styles.card} ${toneClass}`}>
       <div className={styles.cardHeader}>
-        <span className={styles.cardLabel}>{label}</span>
+        <span className={styles.cardLabel}>
+          {label}
+          {snapshot && <NowBadge />}
+        </span>
         <span className={styles.cardIcon}>{icon}</span>
       </div>
       <span className={styles.cardValue}>{value}</span>
       <span className={styles.cardCaption}>{caption}</span>
+      {comparison && <DeltaIndicator comparison={comparison} />}
       {children}
     </div>
   )
 }
 
+/** Meta do período em barra — no mês, no mês anterior e no personalizado (na
+ * semana e no dia a meta proporcional é pequena demais pra dizer algo). */
+export function showsGoalBar(period: ManagementPeriod): boolean {
+  return period === 'month' || period === 'last_month' || period === 'custom'
+}
+
 function SalesCard({ data }: { data: ManagementDashboard }) {
-  const { wonValueCents, wonCount, goalCents, projectedCents, avgTicketCents } = data.summary
+  const { wonValueCents, goalCents, projectedCents } = data.summary
   const goalPercent = goalCents ? Math.min(100, (wonValueCents / goalCents) * 100) : null
   return (
     <StatCard
       label="Vendas"
       value={formatMoneyShort(wonValueCents)}
-      caption={`${plural(wonCount, 'venda', 'vendas')} ${PERIOD_NOUN[data.period]}${
-        avgTicketCents ? ` · ticket ${formatMoneyShort(avgTicketCents)}` : ''
-      }`}
+      caption={`Valor ganho ${PERIOD_NOUN[data.period]}`}
       icon={<TrophyIcon />}
       tone="gold"
+      comparison={comparisonOf(data, 'wonValueCentsPercent')}
     >
-      {goalCents && data.period !== 'week' ? (
+      {goalCents && showsGoalBar(data.period) ? (
         <div className={styles.goal}>
           <div className={styles.goalTrack}>
             <div className={styles.goalFill} style={{ width: `${goalPercent ?? 0}%` }} />
           </div>
           <span className={styles.goalText}>
-            {Math.round(goalPercent ?? 0)}% da meta de {formatMoneyShort(goalCents)}
+            {Math.round(goalPercent ?? 0)}% da meta
+            {data.period === 'custom' ? ' proporcional' : ''} de {formatMoneyShort(goalCents)}
             {projectedCents !== null && ` · projeção ${formatMoneyShort(projectedCents)}`}
           </span>
         </div>
@@ -206,6 +256,53 @@ function SalesCard({ data }: { data: ManagementDashboard }) {
         )
       )}
     </StatCard>
+  )
+}
+
+/** Cards do período, com a variação contra o anterior. Mesma ordem no painel
+ * do gestor e no do Vendedor. */
+function PeriodCards({
+  data,
+  newLeadsCaption,
+}: {
+  data: ManagementDashboard
+  newLeadsCaption: string
+}) {
+  const noun = PERIOD_NOUN[data.period]
+  return (
+    <div className={styles.cardGridAuto}>
+      <StatCard
+        label="Novos leads"
+        value={data.summary.newLeads.toLocaleString('pt-BR')}
+        caption={`${newLeadsCaption} ${noun}`}
+        icon={<UsersIcon />}
+        comparison={comparisonOf(data, 'newLeadsPercent')}
+      />
+      <StatCard
+        label="Taxa de conversão"
+        value={formatPercent(data.summary.conversionPercent)}
+        caption={`Ganhos ÷ (ganhos + perdidos) ${noun}`}
+        icon={<TrendIcon />}
+        comparison={comparisonOf(data, 'conversionPoints')}
+      />
+      <SalesCard data={data} />
+      <StatCard
+        label="Quantidade de vendas"
+        value={data.summary.wonCount.toLocaleString('pt-BR')}
+        caption={`${plural(data.summary.lostCount, 'perdido', 'perdidos')} ${noun}`}
+        icon={<TrophyIcon />}
+        comparison={comparisonOf(data, 'wonCountPercent')}
+      />
+      <StatCard
+        label="Ticket médio"
+        value={
+          data.summary.avgTicketCents === null ? '—' : formatMoneyShort(data.summary.avgTicketCents)
+        }
+        caption={`Valor ÷ vendas ${noun}`}
+        icon={<TagIcon />}
+        comparison={comparisonOf(data, 'avgTicketPercent')}
+      />
+    </div>
   )
 }
 
@@ -221,7 +318,9 @@ function SalesFunnelCard({
   return (
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
-        <h2 className={styles.panelTitle}>Funil de Conversão</h2>
+        <h2 className={styles.panelTitle}>
+          Funil de Conversão <NowBadge />
+        </h2>
         {data.salesFunnels.length > 1 && (
           <select
             className={styles.select}
@@ -297,7 +396,9 @@ export function BackofficePanel({ adm }: { adm: BackofficeSummary }) {
   return (
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
-        <h2 className={styles.panelTitle}>Funil {adm.name ?? 'ADM'}</h2>
+        <h2 className={styles.panelTitle}>
+          Funil {adm.name ?? 'ADM'} <NowBadge />
+        </h2>
         {adm.staleCount > 0 ? (
           <span className={styles.badgeDanger}>
             {plural(adm.staleCount, 'card parado', 'cards parados')} há mais de 2 dias
@@ -364,7 +465,9 @@ function PostSaleCard({ data }: { data: ManagementDashboard }) {
   return (
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
-        <h2 className={styles.panelTitle}>Pós-venda · inadimplência</h2>
+        <h2 className={styles.panelTitle}>
+          Pós-venda · inadimplência <NowBadge />
+        </h2>
         {post.activeCount > 0 &&
           (post.lateCount > 0 ? (
             <span className={styles.badgeDanger}>
@@ -402,8 +505,8 @@ function PostSaleCard({ data }: { data: ManagementDashboard }) {
 function DashboardSkeleton() {
   return (
     <>
-      <div className={styles.cardGrid}>
-        {[0, 1, 2, 3].map((i) => (
+      <div className={styles.cardGridAuto}>
+        {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton
             key={i}
             variant="rect"
@@ -413,7 +516,7 @@ function DashboardSkeleton() {
           />
         ))}
       </div>
-      <div className={styles.cardGrid}>
+      <div className={styles.cardGridAuto}>
         {[0, 1, 2, 3].map((i) => (
           <Skeleton
             key={i}
@@ -624,7 +727,7 @@ function parseFilter(value: string): ManagementFilters {
 
 export function ManagementHome() {
   const { organizationId, membership } = useActiveOrganization()
-  const [period, setPeriod] = useState<ManagementPeriod>('month')
+  const { value: period, setPeriod } = useDashboardPeriod()
   const [funnelId, setFunnelId] = useState<string | null>(null)
   const [filters, setFilters] = useState<ManagementFilters>({
     sellerUserId: null,
@@ -691,22 +794,7 @@ export function ManagementHome() {
                 )}
               </select>
             )}
-            <fieldset className={styles.periodToggle} aria-label="Período">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  className={
-                    p.key === period
-                      ? `${styles.periodBtn} ${styles.periodBtnActive}`
-                      : styles.periodBtn
-                  }
-                  onClick={() => setPeriod(p.key)}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </fieldset>
+            <PeriodPicker value={period} onChange={setPeriod} />
           </div>
         </header>
 
@@ -724,30 +812,19 @@ export function ManagementHome() {
           <DashboardSkeleton />
         ) : (
           <>
-            <div className={styles.cardGrid}>
+            <PeriodNote data={data} />
+            <PeriodCards data={data} newLeadsCaption="Entraram" />
+
+            <h2 className={styles.sectionTitle}>
+              Saúde do Pipeline <NowBadge label="Situação atual" />
+            </h2>
+            <div className={styles.cardGridAuto}>
               <StatCard
                 label="Leads em aberto"
                 value={data.summary.openLeads.toLocaleString('pt-BR')}
                 caption="No pipeline de vendas"
                 icon={<TargetIcon />}
               />
-              <StatCard
-                label="Novos leads"
-                value={data.summary.newLeads.toLocaleString('pt-BR')}
-                caption={`Entraram ${PERIOD_NOUN[period]}`}
-                icon={<UsersIcon />}
-              />
-              <StatCard
-                label="Taxa de conversão"
-                value={formatPercent(data.summary.conversionPercent)}
-                caption={`Ganhos ÷ (ganhos + perdidos) ${PERIOD_NOUN[period]}`}
-                icon={<TrendIcon />}
-              />
-              <SalesCard data={data} />
-            </div>
-
-            <h2 className={styles.sectionTitle}>Saúde do Pipeline</h2>
-            <div className={styles.cardGrid}>
               <StatCard
                 label="Sem vendedor"
                 value={String(data.health.unassigned)}
@@ -800,7 +877,7 @@ export function ManagementHome() {
 /** Painel do Vendedor na home dele: os mesmos números do gestor (período,
  * saúde do pipeline e funil), só com os leads dele. */
 export function SellerPerformancePanel({ organizationId }: { organizationId: string | null }) {
-  const [period, setPeriod] = useState<ManagementPeriod>('month')
+  const { value: period, setPeriod } = useDashboardPeriod()
   const [funnelId, setFunnelId] = useState<string | null>(null)
   const { data, isLoading, isError, error, refetch } = useMyPerformanceQuery(
     organizationId,
@@ -811,22 +888,7 @@ export function SellerPerformancePanel({ organizationId }: { organizationId: str
     <section className={styles.sellerPanel} aria-label="Meus números">
       <header className={styles.sellerPanelHeader}>
         <h2 className={styles.sectionTitle}>Meus números</h2>
-        <fieldset className={styles.periodToggle} aria-label="Período">
-          {PERIODS.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              className={
-                p.key === period
-                  ? `${styles.periodBtn} ${styles.periodBtnActive}`
-                  : styles.periodBtn
-              }
-              onClick={() => setPeriod(p.key)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </fieldset>
+        <PeriodPicker value={period} onChange={setPeriod} />
       </header>
       {isError ? (
         <div className={styles.errorBox}>
@@ -842,23 +904,12 @@ export function SellerPerformancePanel({ organizationId }: { organizationId: str
         <DashboardSkeleton />
       ) : (
         <>
-          <div className={styles.cardGrid}>
-            <StatCard
-              label="Novos leads"
-              value={data.summary.newLeads.toLocaleString('pt-BR')}
-              caption={`Chegaram pra você ${PERIOD_NOUN[period]}`}
-              icon={<UsersIcon />}
-            />
-            <StatCard
-              label="Taxa de conversão"
-              value={formatPercent(data.summary.conversionPercent)}
-              caption={`Ganhos ÷ (ganhos + perdidos) ${PERIOD_NOUN[period]}`}
-              icon={<TrendIcon />}
-            />
-            <SalesCard data={data} />
-          </div>
+          <PeriodNote data={data} />
+          <PeriodCards data={data} newLeadsCaption="Chegaram pra você" />
 
-          <h2 className={styles.sectionTitle}>Saúde do meu pipeline</h2>
+          <h2 className={styles.sectionTitle}>
+            Saúde do meu pipeline <NowBadge label="Situação atual" />
+          </h2>
           <div className={styles.cardGrid}>
             <StatCard
               label="Leads em aberto"
