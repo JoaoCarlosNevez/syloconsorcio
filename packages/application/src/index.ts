@@ -373,7 +373,9 @@ export {
   MAX_CUSTOM_PERIOD_DAYS,
   PERIOD_PRESETS,
   PERIOD_TIME_ZONE,
+  countBusinessDays,
   parseLocalDate,
+  remainingBusinessDays,
   resolvePeriod,
 } from './shared/period'
 export type { PeriodPreset, PeriodSelection, ResolvedPeriod } from './shared/period'
@@ -403,8 +405,11 @@ export type {
   RepresentationPerformance,
 } from './dashboard/get-master-dashboard.use-case'
 export type {
+  DashboardDiagnostics,
   DashboardScopeKind,
+  DayActions,
   FunnelStageMetrics,
+  GoalGap,
   GetManagementDashboardInput,
   ManagementDashboard,
   ManagementPeriod,
@@ -416,9 +421,16 @@ export type {
   SupervisorPerformance,
 } from './dashboard/get-management-dashboard.use-case'
 export type {
+  ActivityRow,
   AssigneePeriodStats,
+  FirstResponseRow,
   IManagementDashboardRepository,
+  LostReasonRow,
   OpenLeadSnapshot,
+  PendingTasksRow,
+  PeriodDiagnosticsRows,
+  ProposalRow,
+  SalesCycleRow,
 } from './ports/management-dashboard.repository'
 export {
   ACHIEVEMENT_XP,

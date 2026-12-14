@@ -21,6 +21,18 @@ const IDENTITY = { id: 'user-uuid', email: 'user@empresa.com' }
 const ORG_ID = 'org-rep-01'
 const AUTH_HEADERS = { authorization: 'Bearer valid-token', 'x-organization-id': ORG_ID }
 
+/** Diagnóstico e ação do dia vazios — os testes que não olham pra eles. */
+const NEW_INDICATORS = {
+  periodDiagnostics: vi.fn().mockResolvedValue({
+    firstResponse: [],
+    salesCycle: [],
+    lostReasons: [],
+    activities: [],
+    proposals: [],
+  }),
+  pendingTasksByAssignee: vi.fn().mockResolvedValue([]),
+}
+
 const SELLER_MEMBERSHIP: UserMembership = {
   organizationId: ORG_ID,
   organizationType: OrganizationType.REPRESENTACAO,
@@ -287,6 +299,7 @@ describe('GET /dashboard/management', () => {
         ]),
         countPendingQueueOffers: vi.fn().mockResolvedValue(0),
         wonInFunnelByAssignee: vi.fn().mockResolvedValue([]),
+        ...NEW_INDICATORS,
       },
     })
 
@@ -336,6 +349,7 @@ describe('GET /dashboard/management — período', () => {
         statsByAssignee,
         countPendingQueueOffers: vi.fn().mockResolvedValue(0),
         wonInFunnelByAssignee: vi.fn().mockResolvedValue([]),
+        ...NEW_INDICATORS,
       },
     })
     return { app, statsByAssignee }
@@ -470,10 +484,84 @@ describe('GET /dashboard/me/performance', () => {
         statsByAssignee,
         countPendingQueueOffers: vi.fn().mockResolvedValue(3),
         wonInFunnelByAssignee: vi.fn().mockResolvedValue([]),
+        periodDiagnostics: vi.fn().mockResolvedValue({
+          firstResponse: [
+            {
+              assignedUserId: IDENTITY.id,
+              created: 5,
+              contacted: 4,
+              totalResponseSeconds: 4 * 3600,
+            },
+            {
+              assignedUserId: 'colega-01',
+              created: 9,
+              contacted: 9,
+              totalResponseSeconds: 90 * 3600,
+            },
+          ],
+          salesCycle: [
+            { assignedUserId: IDENTITY.id, wonCount: 2, totalCycleSeconds: 2 * 10 * 86400 },
+            { assignedUserId: 'colega-01', wonCount: 7, totalCycleSeconds: 7 * 40 * 86400 },
+          ],
+          lostReasons: [
+            { assignedUserId: IDENTITY.id, reason: 'Preço', count: 2, valueCents: 100_00 },
+            { assignedUserId: 'colega-01', reason: 'Concorrência', count: 5, valueCents: 900_00 },
+          ],
+          activities: [
+            { assignedUserId: IDENTITY.id, type: 'Ligação', count: 3 },
+            { assignedUserId: 'colega-01', type: 'Ligação', count: 30 },
+          ],
+          proposals: [
+            { assignedUserId: IDENTITY.id, count: 1 },
+            { assignedUserId: 'colega-01', count: 8 },
+          ],
+        }),
+        pendingTasksByAssignee: vi.fn().mockResolvedValue([
+          { assignedUserId: IDENTITY.id, overdue: 1, dueToday: 2 },
+          { assignedUserId: 'colega-01', overdue: 10, dueToday: 20 },
+        ]),
       },
     })
     return app
   }
+
+  it('gives a seller only their own diagnostics and day actions', async () => {
+    const app = buildSellerApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/dashboard/me/performance?period=month',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    const body = response.json()
+    expect(body.goalGap).toMatchObject({ goalCents: 310_000_00, soldCents: 200_000_00 })
+    expect(body.diagnostics).toEqual({
+      firstResponse: {
+        avgMinutes: 60,
+        leadsCreated: 5,
+        contacted: 4,
+        withoutContact: 1,
+        previousAvgMinutes: 60,
+        deltaPercent: 0,
+      },
+      salesCycle: { avgDays: 10, wonCount: 2, previousAvgDays: 10, deltaPercent: 0 },
+      activities: {
+        calls: 3,
+        meetings: 0,
+        visits: 0,
+        followUps: 0,
+        proposals: 1,
+        total: 4,
+        previousTotal: 4,
+        deltaPercent: 0,
+      },
+      lostReasons: [{ reason: 'Preço', count: 2, valueCents: 100_00 }],
+    })
+    expect(body.dayActions).toMatchObject({ overdueTasks: 1, dueTodayTasks: 2 })
+    expect(JSON.stringify(body)).not.toContain('Concorrência')
+  })
 
   it('gives a seller only their own numbers, without the team', async () => {
     const app = buildSellerApp()
@@ -733,6 +821,7 @@ describe('GET /dashboard/master', () => {
         ]),
         countPendingQueueOffers: vi.fn().mockResolvedValue(0),
         wonInFunnelByAssignee: vi.fn().mockResolvedValue([]),
+        ...NEW_INDICATORS,
       },
     })
   }
