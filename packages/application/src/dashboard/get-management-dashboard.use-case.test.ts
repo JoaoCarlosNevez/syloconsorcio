@@ -12,6 +12,7 @@ import type {
 } from '../ports/management-dashboard.repository'
 import type { IMembershipRepository, TeamMember } from '../ports/membership.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
+import { goalForPeriod } from '../shared/sales-goal'
 import {
   type GetManagementDashboardInput,
   GetManagementDashboardUseCase,
@@ -166,6 +167,22 @@ describe('GetManagementDashboardUseCase', () => {
     })
     expect(result.summary.projectedCents).toBeGreaterThan(800_000_00)
     expect(result.summary.projectedCents).toBeLessThan(900_000_00)
+  })
+
+  it('makes the monthly goal proportional in the week', async () => {
+    const { useCase } = setup([])
+
+    const result = await useCase.execute({ ...OWNER, period: 'week' })
+
+    const monthly = 1_000_000_00
+    expect(result.summary.goalCents).toBe(
+      goalForPeriod(monthly, new Date(result.periodStart), new Date(result.periodEnd)),
+    )
+    expect(result.summary.goalCents).toBeLessThan(monthly)
+    // Ninguém passa de 100% da meta mensal só porque o período é curto.
+    for (const seller of result.sellers) {
+      if (seller.goalCents !== null) expect(seller.goalCents).toBeLessThan(monthly)
+    }
   })
 
   it('uses the previous month for last_month, without projection', async () => {
