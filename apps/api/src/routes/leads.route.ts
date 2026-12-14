@@ -91,6 +91,8 @@ import {
   ToggleLeadChecklistItemUseCase,
   UpdateLeadUseCase,
   UploadAdhesionDocumentUseCase,
+  WON_LEAD_NOT_DELETABLE_CODE,
+  WonLeadNotDeletableError,
 } from '@sylocrm/application'
 import { AuthorizationError, Permission, ValidationError } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
@@ -1158,11 +1160,22 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     async (request, reply) => {
       const context = request.authContext as NonNullable<typeof request.authContext>
 
-      const deleted = await deleteLead.execute({
-        id: request.params.id,
-        userId: context.userId,
-        membership: context.currentMembership,
-      })
+      let deleted: boolean
+      try {
+        deleted = await deleteLead.execute({
+          id: request.params.id,
+          userId: context.userId,
+          membership: context.currentMembership,
+        })
+      } catch (error) {
+        // Lead ganho é uma venda: não pode ser apagado (reabrir antes).
+        if (error instanceof WonLeadNotDeletableError) {
+          return reply
+            .status(409)
+            .send({ error: error.message, code: WON_LEAD_NOT_DELETABLE_CODE, status: 409 })
+        }
+        throw error
+      }
 
       if (!deleted) {
         return reply

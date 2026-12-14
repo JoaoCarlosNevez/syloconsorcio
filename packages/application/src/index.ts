@@ -90,7 +90,11 @@ export { CreateLeadUseCase } from './leads/create-lead.use-case'
 export type { CreateLeadInput } from './leads/create-lead.use-case'
 export { UpdateLeadUseCase } from './leads/update-lead.use-case'
 export type { UpdateLeadUseCaseInput } from './leads/update-lead.use-case'
-export { DeleteLeadUseCase } from './leads/delete-lead.use-case'
+export {
+  DeleteLeadUseCase,
+  WON_LEAD_NOT_DELETABLE_CODE,
+  WonLeadNotDeletableError,
+} from './leads/delete-lead.use-case'
 export type { DeleteLeadInput } from './leads/delete-lead.use-case'
 export { GetLeadHistoryUseCase } from './leads/get-lead-history.use-case'
 export type {

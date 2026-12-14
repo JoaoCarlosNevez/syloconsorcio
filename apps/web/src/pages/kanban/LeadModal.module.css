@@ -204,8 +204,13 @@
   transition: background-color var(--duration-normal);
 }
 
-.btnDanger:hover {
+.btnDanger:hover:not(:disabled) {
   background: #fff1f2;
+}
+
+.btnDanger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btnGanho {

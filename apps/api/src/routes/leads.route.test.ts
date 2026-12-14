@@ -1504,6 +1504,28 @@ describe('DELETE /leads/:id', () => {
     expect(response.statusCode).toBe(204)
     expect(leadRepository.delete).toHaveBeenCalled()
   })
+
+  it('returns 409 LEAD_WON_NOT_DELETABLE when the lead is won', async () => {
+    const leadRepository = buildLeadRepository({
+      findById: vi.fn().mockResolvedValue({
+        ...SAMPLE_LEAD,
+        wonAt: new Date('2026-02-01T00:00:00Z'),
+        wonByUserId: SAMPLE_LEAD.assignedUserId,
+        wonValueCents: SAMPLE_LEAD.valueCents,
+      }),
+    })
+    const app = buildTestApp({ membership: ADMIN_MEMBERSHIP, leadRepository })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toMatchObject({ code: 'LEAD_WON_NOT_DELETABLE', status: 409 })
+    expect(leadRepository.delete).not.toHaveBeenCalled()
+  })
 })
 
 // ── GET/PUT /leads/:id/adhesion ──────────────────────────────────────────────

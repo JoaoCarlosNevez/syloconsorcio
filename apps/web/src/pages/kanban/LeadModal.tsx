@@ -1892,6 +1892,13 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
                   type="button"
                   className={styles.btnDanger}
                   onClick={() => setConfirmingDelete(true)}
+                  // Lead ganho é uma venda: a API recusa a exclusão (409).
+                  disabled={Boolean(card.wonAt)}
+                  title={
+                    card.wonAt
+                      ? 'Lead ganho não pode ser excluído: é uma venda. Reabra o lead antes, se a venda não aconteceu.'
+                      : undefined
+                  }
                 >
                   <TrashIcon />
                   Excluir Lead
