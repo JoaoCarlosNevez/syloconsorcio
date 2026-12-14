@@ -90,6 +90,7 @@ export { CreateLeadUseCase } from './leads/create-lead.use-case'
 export type { CreateLeadInput } from './leads/create-lead.use-case'
 export { UpdateLeadUseCase } from './leads/update-lead.use-case'
 export type { UpdateLeadUseCaseInput } from './leads/update-lead.use-case'
+export { BUSINESS_TIME_ZONE, BUSINESS_UTC_OFFSET_HOURS } from './shared/business-time-zone'
 export {
   OTHER_LOST_REASON,
   normalizeLostReasonList,
