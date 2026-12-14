@@ -1087,7 +1087,7 @@ describe('PATCH /leads/:id', () => {
     expect(response.json<{ lostAt: string | null }>().lostAt).not.toBeNull()
   })
 
-  it('returns 400 when the loss reason is not in the organization list', async () => {
+  it('returns 400 when the loss reason is "Outro" without text', async () => {
     const update = vi.fn()
     const app = buildTestApp({ leadRepository: buildLeadRepository({ update }) })
 
@@ -1095,7 +1095,7 @@ describe('PATCH /leads/:id', () => {
       method: 'PATCH',
       url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
-      payload: { lost: true, lostReason: 'Fechou com o banco' },
+      payload: { lost: true, lostReason: 'Outro' },
     })
 
     expect(response.statusCode).toBe(400)

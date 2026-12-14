@@ -23,9 +23,17 @@ describe('resolveLostReason', () => {
     expect(resolveLostReason(allowed, 'Outro', '  Mudou de cidade ')).toBe('Outro: Mudou de cidade')
   })
 
-  it('rejects "Outro" without text and reasons outside the list', () => {
+  it('rejects "Outro" without text and an empty reason', () => {
     expect(() => resolveLostReason(allowed, 'Outro', ' ')).toThrow(ValidationError)
     expect(() => resolveLostReason(allowed, 'Outro', undefined)).toThrow(ValidationError)
-    expect(() => resolveLostReason(allowed, 'Achou caro', undefined)).toThrow(ValidationError)
+    expect(() => resolveLostReason(allowed, '  ', undefined)).toThrow(ValidationError)
+  })
+
+  it('keeps old apps working: free text becomes "Outro: <text>"', () => {
+    expect(resolveLostReason(allowed, 'Achou caro', undefined)).toBe('Outro: Achou caro')
+    expect(resolveLostReason(allowed, 'preço', undefined)).toBe('Preço')
+    expect(resolveLostReason(allowed, 'Outro: Mudou de cidade', undefined)).toBe(
+      'Outro: Mudou de cidade',
+    )
   })
 })

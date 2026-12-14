@@ -5,6 +5,11 @@
 //   { lost: true, lostReason: '<um item da lista da organização>' }
 //   { lost: true, lostReason: 'Outro', lostReasonOther: '<texto livre>' }
 //
+// Compatibilidade: apps antigos (PWA já instalado, aba aberta antes do
+// deploy) mandam o motivo como texto livre. Em vez de recusar, um texto fora
+// da lista vira "Outro: <texto>" (e um item da lista com outra capitalização
+// vira o item da lista) — perder o lead nunca falha por causa do motivo.
+//
 // O lead guarda o texto escolhido em leads.lost_reason: o próprio item da
 // lista, ou "Outro: <texto>" — o prefixo deixa o painel agrupar todos os
 // "Outro" num balde só sem depender da lista atual. "Outro" é reservado:
@@ -47,10 +52,15 @@ export function resolveLostReason(
     }
     return `${OTHER_PREFIX}${text}`
   }
-  if (!allowed.includes(chosen)) {
+  if (!chosen) {
     throw new ValidationError([
       { field: 'lostReason', message: 'Escolha um motivo da lista ou "Outro".' },
     ])
   }
-  return chosen
+  const key = chosen.toLocaleLowerCase('pt-BR')
+  const listed = allowed.find((item) => item.toLocaleLowerCase('pt-BR') === key)
+  if (listed) return listed
+  // Já veio no formato guardado ("Outro: …") ou é texto livre de app antigo.
+  if (chosen.startsWith(OTHER_PREFIX)) return chosen
+  return `${OTHER_PREFIX}${chosen}`
 }

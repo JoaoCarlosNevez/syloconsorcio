@@ -753,7 +753,7 @@ describe('UpdateLeadUseCase', () => {
     expect(changes).not.toHaveProperty('lostReasonOther')
   })
 
-  it('rejects a reason outside the organization list, or "Outro" without text', async () => {
+  it('rejects "Outro" without text', async () => {
     const leadRepository = buildLeadRepository()
     const useCase = new UpdateLeadUseCase(
       leadRepository,
@@ -762,7 +762,6 @@ describe('UpdateLeadUseCase', () => {
     )
 
     for (const changes of [
-      { lost: true, lostReason: 'Achou a parcela alta' },
       { lost: true, lostReason: 'Outro' },
       { lost: true, lostReason: 'Outro', lostReasonOther: '   ' },
     ]) {
@@ -771,6 +770,28 @@ describe('UpdateLeadUseCase', () => {
       ).rejects.toThrow(ValidationError)
     }
     expect(leadRepository.update).not.toHaveBeenCalled()
+  })
+
+  it('stores free text from an old app as "Outro: <text>" instead of failing', async () => {
+    const leadRepository = buildLeadRepository()
+    const useCase = new UpdateLeadUseCase(
+      leadRepository,
+      buildOrganizationRepository(),
+      buildFunnelRepository(),
+    )
+
+    await useCase.execute({
+      id: 'lead-01',
+      userId: 'user-01',
+      membership: MEMBERSHIP,
+      changes: { lost: true, lostReason: 'Achou a parcela alta' },
+    })
+
+    expect(leadRepository.update).toHaveBeenCalledWith(
+      'lead-01',
+      expect.anything(),
+      expect.objectContaining({ lost: true, lostReason: 'Outro: Achou a parcela alta' }),
+    )
   })
 
   it('keeps the previous reason when an already lost lead is marked lost again', async () => {
