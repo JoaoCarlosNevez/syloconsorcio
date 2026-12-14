@@ -1,6 +1,12 @@
 import { ValidationError } from '@sylocrm/domain'
 import { describe, expect, it } from 'vitest'
-import { formatDayRange, parseLocalDate, resolvePeriod } from './period'
+import {
+  countBusinessDays,
+  formatDayRange,
+  parseLocalDate,
+  remainingBusinessDays,
+  resolvePeriod,
+} from './period'
 
 // Recife = UTC-3: o dia local D começa em D 03:00Z.
 const at = (iso: string) => new Date(iso)
@@ -141,5 +147,44 @@ describe('formatDayRange', () => {
     expect(formatDayRange(d('2026-12-14'), d('2026-12-14'))).toBe('14 dez')
     expect(formatDayRange(d('2026-11-28'), d('2026-12-04'))).toBe('28 nov – 4 dez')
     expect(formatDayRange(d('2026-12-28'), d('2027-01-03'))).toBe('28 dez 2026 – 3 jan 2027')
+  })
+})
+
+describe('dias úteis', () => {
+  const day = (iso: string) => parseLocalDate(iso) as number
+
+  it('counts Monday to Friday, inclusive, skipping weekends', () => {
+    // 12/10/2026 é segunda.
+    expect(countBusinessDays(day('2026-10-12'), day('2026-10-18'))).toBe(5)
+    expect(countBusinessDays(day('2026-10-17'), day('2026-10-18'))).toBe(0)
+    expect(countBusinessDays(day('2026-10-16'), day('2026-10-19'))).toBe(2)
+    expect(countBusinessDays(day('2026-10-19'), day('2026-10-18'))).toBe(0)
+  })
+
+  it('counts what is left of the month from today, today included', () => {
+    // Quinta, 15/10/2026 12:00 em Recife; 31/10 é sábado.
+    const now = new Date('2026-10-15T15:00:00Z')
+    expect(remainingBusinessDays({ from: '2026-10-01', to: '2026-10-31' }, now)).toBe(12)
+  })
+
+  it('uses the Recife date late at night (Friday 23:30 is still Friday)', () => {
+    const fridayNight = new Date('2026-10-31T02:30:00Z') // 30/10 23:30 em Recife
+    expect(remainingBusinessDays({ from: '2026-10-01', to: '2026-10-31' }, fridayNight)).toBe(1)
+    const saturday = new Date('2026-10-31T15:00:00Z')
+    expect(remainingBusinessDays({ from: '2026-10-01', to: '2026-10-31' }, saturday)).toBe(0)
+  })
+
+  it('crosses a month end and counts a future period whole', () => {
+    const now = new Date('2026-10-15T15:00:00Z')
+    // Qui 29, sex 30, seg 2, ter 3.
+    expect(remainingBusinessDays({ from: '2026-10-29', to: '2026-11-03' }, now)).toBe(4)
+    expect(remainingBusinessDays({ from: '2026-11-01', to: '2026-11-30' }, now)).toBe(21)
+  })
+
+  it('returns null once the period is over', () => {
+    const now = new Date('2026-10-15T15:00:00Z')
+    expect(remainingBusinessDays({ from: '2026-09-01', to: '2026-09-30' }, now)).toBeNull()
+    expect(remainingBusinessDays({ from: '2026-10-01', to: '2026-10-14' }, now)).toBeNull()
+    expect(remainingBusinessDays({ from: '2026-10-01', to: '2026-10-15' }, now)).toBe(1)
   })
 })
