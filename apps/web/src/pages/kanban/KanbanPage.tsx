@@ -188,6 +188,26 @@ function ChevronDownIcon() {
   )
 }
 
+function StageIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="5" height="16" rx="1" />
+      <rect x="10" y="4" width="5" height="11" rx="1" />
+      <rect x="17" y="4" width="4" height="7" rx="1" />
+    </svg>
+  )
+}
+
 function TagIcon() {
   return (
     <svg
@@ -469,10 +489,12 @@ interface ListViewProps {
   board: Record<string, CardData[]>
   columns: ColumnMeta[]
   members: TeamMember[]
+  /** Estágios escolhidos no filtro da lista (vazio = todos). */
+  stageIds: readonly string[]
   onCardClick: (card: CardData) => void
 }
 
-function ListView({ board, columns, members, onCardClick }: ListViewProps) {
+function ListView({ board, columns, members, stageIds, onCardClick }: ListViewProps) {
   const stageById = useMemo(() => new Map(columns.map((meta) => [meta.id, meta])), [columns])
 
   // Lista única, sem agrupar por estágio — o estágio vira só mais uma coluna
@@ -481,8 +503,9 @@ function ListView({ board, columns, members, onCardClick }: ListViewProps) {
     () =>
       Object.values(board)
         .flat()
+        .filter((card) => stageIds.length === 0 || stageIds.includes(card.stageId))
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    [board],
+    [board, stageIds],
   )
 
   return (
@@ -630,6 +653,10 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [tagFilterOpen, setTagFilterOpen] = useState(false)
   const tagFilterRef = useRef<HTMLDivElement>(null)
+  // Filtro por estágio — só no modo lista (no Kanban os estágios já são as colunas).
+  const [selectedStages, setSelectedStages] = useState<string[]>([])
+  const [stageFilterOpen, setStageFilterOpen] = useState(false)
+  const stageFilterRef = useRef<HTMLDivElement>(null)
 
   // ── Funil ativo ────────────────────────────────────────────────────────────
   const { data: funnelsData } = useFunnelsQuery(organizationId)
@@ -731,6 +758,8 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
       })),
     [activeStages],
   )
+  // Só os estágios do funil aberto contam (trocar de funil não deixa filtro fantasma).
+  const activeStageIds = selectedStages.filter((id) => columns.some((column) => column.id === id))
 
   // pageSize=100: suficiente para o volume inicial do MVP. Lazy loading por
   // coluna (AGENTS.md §12) fica para quando o volume real exigir — ver nota
@@ -797,6 +826,21 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [tagFilterOpen])
+
+  useEffect(() => {
+    if (!stageFilterOpen) return
+    function handler(e: MouseEvent) {
+      if (!stageFilterRef.current?.contains(e.target as Node)) setStageFilterOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [stageFilterOpen])
+
+  function toggleStage(stageId: string) {
+    setSelectedStages((prev) =>
+      prev.includes(stageId) ? prev.filter((id) => id !== stageId) : [...prev, stageId],
+    )
+  }
 
   function toggleTag(tag: string) {
     setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))
@@ -1150,6 +1194,46 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
                 ]}
               />
             )}
+            {viewMode === 'list' && (
+              <div className={styles.tagFilterWrapper} ref={stageFilterRef}>
+                <button
+                  type="button"
+                  className={`${styles.filterBtn} ${activeStageIds.length > 0 ? styles.filterBtnActive : ''}`}
+                  onClick={() => setStageFilterOpen((v) => !v)}
+                >
+                  <StageIcon />
+                  {activeStageIds.length === 1
+                    ? (columns.find((c) => c.id === activeStageIds[0])?.name ?? '1 estágio')
+                    : activeStageIds.length > 1
+                      ? `${activeStageIds.length} estágios`
+                      : 'Todos os estágios'}
+                  <ChevronDownIcon />
+                </button>
+                {stageFilterOpen && (
+                  <div className={styles.tagFilterPanel}>
+                    {columns.map((column) => (
+                      <label key={column.id} className={styles.tagFilterItem}>
+                        <input
+                          type="checkbox"
+                          checked={activeStageIds.includes(column.id)}
+                          onChange={() => toggleStage(column.id)}
+                        />
+                        {column.name}
+                      </label>
+                    ))}
+                    {activeStageIds.length > 0 && (
+                      <button
+                        type="button"
+                        className={styles.tagFilterClear}
+                        onClick={() => setSelectedStages([])}
+                      >
+                        Limpar seleção
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <div className={styles.tagFilterWrapper} ref={tagFilterRef}>
               <button
                 type="button"
@@ -1385,6 +1469,7 @@ export function KanbanPage({ systemFunnel }: { systemFunnel?: SystemFunnelTab } 
             board={board}
             columns={columns}
             members={members}
+            stageIds={activeStageIds}
             onCardClick={setSelectedCard}
           />
         )}
