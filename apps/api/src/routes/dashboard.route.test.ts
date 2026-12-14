@@ -317,6 +317,104 @@ describe('GET /dashboard/management', () => {
   })
 })
 
+describe('GET /dashboard/me/performance', () => {
+  const member = (userId: string, name: string) => ({
+    userId,
+    email: `${userId}@empresa.com`,
+    name,
+    avatarUrl: null,
+    role: Role.SELLER,
+    status: 'ACTIVE',
+    salesGoalCents: 310_000_00,
+    supervisorUserId: null,
+    tier: null,
+    sectors: [],
+  })
+
+  function buildSellerApp() {
+    const membershipRepository = buildMembershipRepository(SELLER_MEMBERSHIP)
+    membershipRepository.findActiveByOrganizationId = vi
+      .fn()
+      .mockResolvedValue([member(IDENTITY.id, 'Eu'), member('colega-01', 'Colega')])
+    const statsByAssignee = vi.fn().mockResolvedValue([
+      {
+        assignedUserId: IDENTITY.id,
+        created: 5,
+        wonCount: 2,
+        wonValueCents: 200_000_00,
+        lostCount: 2,
+      },
+      {
+        assignedUserId: 'colega-01',
+        created: 9,
+        wonCount: 7,
+        wonValueCents: 900_000_00,
+        lostCount: 0,
+      },
+    ])
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(),
+      membershipRepository,
+      managementDashboardRepository: {
+        listOpenLeads: vi.fn().mockResolvedValue([]),
+        statsByAssignee,
+        countPendingQueueOffers: vi.fn().mockResolvedValue(3),
+        wonInFunnelByAssignee: vi.fn().mockResolvedValue([]),
+      },
+    })
+    return app
+  }
+
+  it('gives a seller only their own numbers, without the team', async () => {
+    const app = buildSellerApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/dashboard/me/performance?period=month',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    const body = response.json()
+    expect(body.scope).toMatchObject({ kind: 'seller' })
+    expect(body.summary).toMatchObject({
+      newLeads: 5,
+      wonCount: 2,
+      wonValueCents: 200_000_00,
+      conversionPercent: 50,
+      goalCents: 310_000_00,
+    })
+    expect(body.filters).toEqual({ supervisors: [], sellers: [] })
+    expect(body.health).toMatchObject({ unassigned: 0, pendingQueue: 0 })
+    expect(body.sellers.map((row: { userId: string }) => row.userId)).toEqual([IDENTITY.id])
+    expect(body.supervisors).toBeNull()
+    expect(body.backoffice).toBeNull()
+    expect(JSON.stringify(body)).not.toContain('Colega')
+  })
+
+  it('ignores a sellerUserId sent by the client', async () => {
+    const app = buildSellerApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/dashboard/me/performance?sellerUserId=8d6c6a5e-2f7b-4b5e-9c1d-1a2b3c4d5e6f',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().summary.wonValueCents).toBe(200_000_00)
+  })
+
+  it('returns 401 without a token', async () => {
+    const app = buildSellerApp()
+
+    const response = await app.inject({ method: 'GET', url: '/dashboard/me/performance' })
+
+    expect(response.statusCode).toBe(401)
+  })
+})
+
 describe('GET /dashboard/management — recorte', () => {
   it('returns 403 when a supervisor filters by supervisor', async () => {
     const { app } = buildTestApp({ ...SELLER_MEMBERSHIP, role: Role.MANAGER })

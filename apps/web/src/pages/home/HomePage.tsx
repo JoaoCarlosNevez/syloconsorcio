@@ -32,7 +32,7 @@ import {
   formatTaskDue,
 } from '../tarefas/tarefas.types'
 import styles from './HomePage.module.css'
-import { BackofficePanel, ManagementHome } from './ManagementHome'
+import { BackofficePanel, ManagementHome, SellerPerformancePanel } from './ManagementHome'
 import { MasterHome } from './MasterHome'
 
 // ── Ícones ────────────────────────────────────────────────────────────────────
@@ -893,6 +893,11 @@ function SellerHome() {
                 </div>
               </div>
             ))}
+
+          {/* ── Meus números — o painel do gestor, só com os leads do Vendedor ── */}
+          {membership?.role === 'SELLER' && (
+            <SellerPerformancePanel organizationId={organizationId} />
+          )}
         </div>
       </div>
     </AppLayout>
