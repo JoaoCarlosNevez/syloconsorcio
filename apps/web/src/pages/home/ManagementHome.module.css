@@ -698,3 +698,23 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
+
+/* Painel "Meus números" na home do Vendedor */
+.sellerPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.sellerPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sellerPanelHeader .sectionTitle {
+  margin: 0;
+}

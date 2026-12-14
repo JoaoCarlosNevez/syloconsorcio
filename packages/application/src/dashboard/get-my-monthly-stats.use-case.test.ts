@@ -51,6 +51,22 @@ describe('GetMyMonthlyStatsUseCase', () => {
     expect(taskRepository.count).toHaveBeenCalledWith({ ...expected, status: 'concluida' })
   })
 
+  it('counts as visits the Visita tasks completed this month, by completion date', async () => {
+    const { useCase, taskRepository } = build({ scheduled: 8, completed: 3, wonCents: 0, won: 0 })
+
+    const stats = await useCase.execute({ organizationId: ORG_ID, userId: USER_ID, now: NOW })
+
+    expect(stats.visitsCompleted).toBe(3)
+    expect(taskRepository.count).toHaveBeenCalledWith({
+      organizationId: ORG_ID,
+      assignedUserId: USER_ID,
+      type: 'Visita',
+      status: 'concluida',
+      completedFrom: SEPT_START,
+      completedTo: OCT_START,
+    })
+  })
+
   it('returns the won total and the average ticket for the user this month', async () => {
     const { useCase, leadRepository } = build({
       scheduled: 0,

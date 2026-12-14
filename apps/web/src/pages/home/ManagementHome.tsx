@@ -8,7 +8,7 @@ import { Skeleton } from '@sylocrm/ui'
 import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '../../components/layout/AppLayout'
-import { useManagementDashboardQuery } from '../../hooks/useDashboard'
+import { useManagementDashboardQuery, useMyPerformanceQuery } from '../../hooks/useDashboard'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import type {
   BackofficeSummary,
@@ -740,7 +740,7 @@ export function ManagementHome() {
               <StatCard
                 label="Taxa de conversão"
                 value={formatPercent(data.summary.conversionPercent)}
-                caption={`Dos novos leads ${PERIOD_NOUN[period]}, já ganhos`}
+                caption={`Ganhos ÷ (ganhos + perdidos) ${PERIOD_NOUN[period]}`}
                 icon={<TrendIcon />}
               />
               <SalesCard data={data} />
@@ -794,5 +794,97 @@ export function ManagementHome() {
         )}
       </div>
     </AppLayout>
+  )
+}
+
+/** Painel do Vendedor na home dele: os mesmos números do gestor (período,
+ * saúde do pipeline e funil), só com os leads dele. */
+export function SellerPerformancePanel({ organizationId }: { organizationId: string | null }) {
+  const [period, setPeriod] = useState<ManagementPeriod>('month')
+  const [funnelId, setFunnelId] = useState<string | null>(null)
+  const { data, isLoading, isError, error, refetch } = useMyPerformanceQuery(
+    organizationId,
+    period,
+    funnelId,
+  )
+  return (
+    <section className={styles.sellerPanel} aria-label="Meus números">
+      <header className={styles.sellerPanelHeader}>
+        <h2 className={styles.sectionTitle}>Meus números</h2>
+        <fieldset className={styles.periodToggle} aria-label="Período">
+          {PERIODS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              className={
+                p.key === period
+                  ? `${styles.periodBtn} ${styles.periodBtnActive}`
+                  : styles.periodBtn
+              }
+              onClick={() => setPeriod(p.key)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </fieldset>
+      </header>
+      {isError ? (
+        <div className={styles.errorBox}>
+          <p>
+            Não foi possível carregar seus números
+            {error instanceof Error ? `: ${error.message}` : '.'}
+          </p>
+          <button type="button" className={styles.retryBtn} onClick={() => refetch()}>
+            Tentar de novo
+          </button>
+        </div>
+      ) : isLoading || !data ? (
+        <DashboardSkeleton />
+      ) : (
+        <>
+          <div className={styles.cardGrid}>
+            <StatCard
+              label="Novos leads"
+              value={data.summary.newLeads.toLocaleString('pt-BR')}
+              caption={`Chegaram pra você ${PERIOD_NOUN[period]}`}
+              icon={<UsersIcon />}
+            />
+            <StatCard
+              label="Taxa de conversão"
+              value={formatPercent(data.summary.conversionPercent)}
+              caption={`Ganhos ÷ (ganhos + perdidos) ${PERIOD_NOUN[period]}`}
+              icon={<TrendIcon />}
+            />
+            <SalesCard data={data} />
+          </div>
+
+          <h2 className={styles.sectionTitle}>Saúde do meu pipeline</h2>
+          <div className={styles.cardGrid}>
+            <StatCard
+              label="Leads em aberto"
+              value={data.summary.openLeads.toLocaleString('pt-BR')}
+              caption="No seu pipeline de vendas"
+              icon={<TargetIcon />}
+            />
+            <StatCard
+              label="Parados +7 dias"
+              value={String(data.health.staleAttention)}
+              caption="Atenção necessária"
+              icon={<ClockIcon />}
+              tone={data.health.staleAttention > 0 ? 'danger' : 'default'}
+            />
+            <StatCard
+              label="Parados +14 dias"
+              value={String(data.health.staleRisk)}
+              caption="Risco de perda"
+              icon={<AlertIcon />}
+              tone={data.health.staleRisk > 0 ? 'danger' : 'default'}
+            />
+          </div>
+
+          <SalesFunnelCard data={data} onSelectFunnel={setFunnelId} />
+        </>
+      )}
+    </section>
   )
 }

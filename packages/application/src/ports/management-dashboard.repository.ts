@@ -21,11 +21,12 @@ export interface AssigneePeriodStats {
   assignedUserId: string | null
   /** Leads que entraram nos funis de VENDAS no período (cópias do ADM não contam). */
   created: number
-  /** Desses, quantos já foram ganhos. */
-  wonOfCreated: number
   /** Vendas no período: Ganho no funil padrão (mesmo recorte das metas). */
   wonCount: number
   wonValueCents: number
+  /** Perdidos no período (data da perda), no mesmo funil das vendas — com
+   * wonCount dá a conversão: ganhos ÷ (ganhos + perdidos). */
+  lostCount: number
 }
 
 export interface IManagementDashboardRepository {

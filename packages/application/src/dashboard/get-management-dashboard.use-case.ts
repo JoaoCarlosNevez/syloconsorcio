@@ -14,8 +14,8 @@
 //   pelo desempenho: leads novos, vendas, conversão, tíquete. Vendas = Ganho
 //   no funil padrão, o mesmo recorte das metas e do ranking (o "Efetivado" do
 //   ADM não é venda).
-// - Conversão do período = dos leads que entraram no período, quantos já
-//   foram ganhos (coorte — nunca passa de 100%).
+// - Conversão do período = ganhos ÷ (ganhos + perdidos), contados pela data
+//   de fechamento (do Ganho ou da Perda) no período, no funil das vendas.
 // - Saúde, funis e ADM são retrato de agora (leads em aberto).
 // - Parado = há X dias sem mudar de etapa (stageChangedAt).
 // - Conversão da etapa = quantos dos que chegaram nela seguiram adiante:
@@ -23,8 +23,11 @@
 //   conversão(i) = alcançou(i + 1) ÷ alcançou(i). A última etapa converte em
 //   Ganho. Lead perdido sai da conta (não dá pra saber até onde chegou).
 // - ADM: pendente = há mais de ADM_STALE_DAYS dias na mesma etapa.
-// - Meta: da representação no recorte inteiro; nos filtros, a soma das metas
-//   dos vendedores do recorte (null se nenhum tiver meta).
+// - Meta: da representação no recorte inteiro (sem meta própria, a soma das
+//   metas dos membros — resolveOrganizationGoal, a mesma regra das metas do
+//   início e do ranking); nos filtros, a soma das metas dos vendedores do
+//   recorte. As metas são mensais: na semana viram proporcionais aos dias
+//   (goalForPeriod). No mês anterior vale a meta atual (não há histórico).
 
 import { AuthorizationError, Role } from '@sylocrm/domain'
 import { POST_SALE_LATE_STAGE } from '../funnels/system-funnels'
@@ -43,6 +46,7 @@ import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
 import { currentMonthInBrasilia } from '../shared/current-month-in-brasilia'
 import { currentWeekInBrasilia } from '../shared/current-week-in-brasilia'
+import { goalForPeriod, resolveOrganizationGoal } from '../shared/sales-goal'
 import { type BackofficeSummary, buildBackofficeSummary } from './backoffice-summary'
 
 export type ManagementPeriod = 'week' | 'month' | 'last_month'
@@ -88,6 +92,7 @@ export interface PerformanceMetrics {
   newLeads: number
   wonCount: number
   wonValueCents: number
+  lostCount: number
   conversionPercent: number | null
   goalCents: number | null
   /** % da meta atingida; null sem meta. */
@@ -125,7 +130,9 @@ export interface ManagementDashboard {
     newLeads: number
     wonCount: number
     wonValueCents: number
-    /** Dos leads novos do período, % já ganhos; null sem leads novos. */
+    /** Perdidos no período (data da perda). */
+    lostCount: number
+    /** Ganhos ÷ (ganhos + perdidos) fechados no período; null sem fechamentos. */
     conversionPercent: number | null
     avgTicketCents: number | null
     goalCents: number | null
@@ -228,12 +235,13 @@ function performanceOf(
   selection: Selection,
   openSales: OpenLeadSnapshot[],
   stats: AssigneePeriodStats[],
+  /** Meta do período (já proporcional — ver goalForPeriod). */
   goalCents: number | null,
   now: Date,
 ): PerformanceMetrics {
   const leads = openSales.filter((lead) => matches(selection, lead.assignedUserId))
   const rows = stats.filter((row) => matches(selection, row.assignedUserId))
-  const sum = (key: 'created' | 'wonOfCreated' | 'wonCount' | 'wonValueCents') =>
+  const sum = (key: 'created' | 'wonCount' | 'wonValueCents' | 'lostCount') =>
     rows.reduce((total, row) => total + row[key], 0)
   const wonValueCents = sum('wonValueCents')
   return {
@@ -241,7 +249,8 @@ function performanceOf(
     newLeads: sum('created'),
     wonCount: sum('wonCount'),
     wonValueCents,
-    conversionPercent: percent(sum('wonOfCreated'), sum('created')),
+    lostCount: sum('lostCount'),
+    conversionPercent: percent(sum('wonCount'), sum('wonCount') + sum('lostCount')),
     goalCents,
     goalPercent: goalCents ? Math.round((wonValueCents / goalCents) * 1000) / 10 : null,
     staleLeads: leads.filter((lead) => daysSince(lead.stageChangedAt, now) > STALE_DAYS.attention)
@@ -301,9 +310,10 @@ export class GetManagementDashboardUseCase
     const visibleSellers = sellers.filter((m) => matches(base, m.userId))
 
     let selection = base
+    // Meta mensal do recorte; nos números do período vira goalForPeriod.
     let goalCents: number | null =
       scope.kind === 'organization'
-        ? (organization?.salesGoalCents ?? null)
+        ? resolveOrganizationGoal(organization?.salesGoalCents, members)
         : sumGoals(visibleSellers)
     let tableSellers = visibleSellers
 
@@ -341,7 +351,8 @@ export class GetManagementDashboardUseCase
     const openSales = openSalesAll.filter(inSelection)
 
     // ── Resumo ──
-    const totals = performanceOf(selection, openSalesAll, stats, goalCents, now)
+    const periodGoal = (monthly: number | null) => goalForPeriod(monthly, start, end)
+    const totals = performanceOf(selection, openSalesAll, stats, periodGoal(goalCents), now)
     let projectedCents: number | null = null
     if (period === 'month') {
       const elapsed = now.getTime() - start.getTime()
@@ -412,7 +423,7 @@ export class GetManagementDashboardUseCase
             { userIds: new Set([seller.userId]), includeUnassigned: false },
             openSalesAll,
             stats,
-            seller.salesGoalCents,
+            periodGoal(seller.salesGoalCents),
             now,
           ),
         }
@@ -434,7 +445,7 @@ export class GetManagementDashboardUseCase
             },
             openSalesAll,
             stats,
-            sumGoals(team),
+            periodGoal(sumGoals(team)),
             now,
           ),
         }
@@ -449,7 +460,7 @@ export class GetManagementDashboardUseCase
             { userIds: new Set(unlinked.map((m) => m.userId)), includeUnassigned: false },
             openSalesAll,
             stats,
-            sumGoals(unlinked),
+            periodGoal(sumGoals(unlinked)),
             now,
           ),
         })
@@ -477,10 +488,11 @@ export class GetManagementDashboardUseCase
         newLeads: totals.newLeads,
         wonCount: totals.wonCount,
         wonValueCents: totals.wonValueCents,
+        lostCount: totals.lostCount,
         conversionPercent: totals.conversionPercent,
         avgTicketCents:
           totals.wonCount > 0 ? Math.round(totals.wonValueCents / totals.wonCount) : null,
-        goalCents,
+        goalCents: periodGoal(goalCents),
         projectedCents,
       },
       health: {

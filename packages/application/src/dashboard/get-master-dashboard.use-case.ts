@@ -107,14 +107,16 @@ function networkTotals(rows: RepresentationPerformance[]): MasterDashboard['tota
   const newLeads = sum((r) => r.summary.newLeads)
   const wonCount = sum((r) => r.summary.wonCount)
   const wonValueCents = sum((r) => r.summary.wonValueCents)
-  const weightedConversion = sum((r) => (r.summary.conversionPercent ?? 0) * r.summary.newLeads)
+  const lostCount = sum((r) => r.summary.lostCount)
   const goalCents = sumOrNull(rows.map((r) => r.summary.goalCents))
   return {
     openLeads: sum((r) => r.summary.openLeads),
     newLeads,
     wonCount,
     wonValueCents,
-    conversionPercent: newLeads > 0 ? Math.round((weightedConversion / newLeads) * 10) / 10 : null,
+    lostCount,
+    conversionPercent:
+      wonCount + lostCount > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 1000) / 10 : null,
     avgTicketCents: wonCount > 0 ? Math.round(wonValueCents / wonCount) : null,
     goalCents,
     projectedCents: sumOrNull(rows.map((r) => r.summary.projectedCents)),

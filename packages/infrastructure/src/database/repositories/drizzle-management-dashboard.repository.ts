@@ -41,19 +41,17 @@ export class DrizzleManagementDashboardRepository implements IManagementDashboar
     const toAt = sql`${to.toISOString()}::timestamptz`
     const createdInPeriod = sql`${funnels.kind} in ('COMMERCIAL', 'SALES') and ${leads.createdAt} >= ${fromAt} and ${leads.createdAt} < ${toAt}`
     const wonInPeriod = sql`${funnels.isDefault} and ${leads.wonAt} >= ${fromAt} and ${leads.wonAt} < ${toAt}`
+    const lostInPeriod = sql`${funnels.isDefault} and ${leads.lostAt} >= ${fromAt} and ${leads.lostAt} < ${toAt}`
     const rows = await this.db
       .select({
         assignedUserId: leads.assignedUserId,
         created: sql<number>`count(*) filter (where ${createdInPeriod})`.mapWith(Number),
-        wonOfCreated:
-          sql<number>`count(*) filter (where ${createdInPeriod} and ${leads.wonAt} is not null)`.mapWith(
-            Number,
-          ),
         wonCount: sql<number>`count(*) filter (where ${wonInPeriod})`.mapWith(Number),
         wonValueCents:
           sql<number>`coalesce(sum(${leads.valueCents}) filter (where ${wonInPeriod}), 0)`.mapWith(
             Number,
           ),
+        lostCount: sql<number>`count(*) filter (where ${lostInPeriod})`.mapWith(Number),
       })
       .from(leads)
       .innerJoin(funnels, eq(funnels.id, leads.funnelId))

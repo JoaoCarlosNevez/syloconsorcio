@@ -12,6 +12,7 @@ import {
   getMyAchievements,
   getMyEngagement,
   getMyMonthlyStats,
+  getMyPerformance,
   getMyStreak,
   getMyXp,
   getSalesRanking,
@@ -82,6 +83,21 @@ export function useManagementDashboardQuery(
   return useQuery({
     queryKey: ['dashboard', 'management', organizationId, period, funnelId, filters],
     queryFn: () => getManagementDashboard(organizationId as string, period, funnelId, filters),
+    enabled: Boolean(organizationId),
+    refetchInterval: 2 * 60_000,
+    placeholderData: (previous) => previous,
+  })
+}
+
+/** Painel do próprio Vendedor (mesmos números do gestor, só os leads dele). */
+export function useMyPerformanceQuery(
+  organizationId: string | null,
+  period: ManagementPeriod,
+  funnelId: string | null,
+) {
+  return useQuery({
+    queryKey: ['dashboard', 'me', 'performance', organizationId, period, funnelId],
+    queryFn: () => getMyPerformance(organizationId as string, period, funnelId),
     enabled: Boolean(organizationId),
     refetchInterval: 2 * 60_000,
     placeholderData: (previous) => previous,

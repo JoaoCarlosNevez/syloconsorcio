@@ -32,7 +32,7 @@ import {
   formatTaskDue,
 } from '../tarefas/tarefas.types'
 import styles from './HomePage.module.css'
-import { BackofficePanel, ManagementHome } from './ManagementHome'
+import { BackofficePanel, ManagementHome, SellerPerformancePanel } from './ManagementHome'
 import { MasterHome } from './MasterHome'
 
 // ── Ícones ────────────────────────────────────────────────────────────────────
@@ -826,18 +826,8 @@ function SellerHome() {
                       </svg>
                     </span>
                   </div>
-                  <span className={styles.kpiValue}>{monthlyStats.meetingsCompleted}</span>
-                  <span className={styles.kpiDesc}>
-                    Reuniões concluídas de {monthlyStats.meetingsScheduled} agendadas
-                  </span>
-                  {monthlyStats.meetingsScheduled > 0 && (
-                    <span className={`${styles.kpiAccent} ${styles.kpiAccentGreen}`}>
-                      {Math.round(
-                        (monthlyStats.meetingsCompleted / monthlyStats.meetingsScheduled) * 100,
-                      )}
-                      % realizadas
-                    </span>
-                  )}
+                  <span className={styles.kpiValue}>{monthlyStats.visitsCompleted}</span>
+                  <span className={styles.kpiDesc}>Visitas concluídas neste mês</span>
                 </div>
 
                 <div className={styles.kpiCard}>
@@ -903,6 +893,11 @@ function SellerHome() {
                 </div>
               </div>
             ))}
+
+          {/* ── Meus números — o painel do gestor, só com os leads do Vendedor ── */}
+          {membership?.role === 'SELLER' && (
+            <SellerPerformancePanel organizationId={organizationId} />
+          )}
         </div>
       </div>
     </AppLayout>

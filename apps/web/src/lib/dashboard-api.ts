@@ -10,6 +10,8 @@ export interface MyMonthlyStats {
   meetingsScheduled: number
   /** Dessas, as concluídas. */
   meetingsCompleted: number
+  /** Tarefas de Visita concluídas no mês (data da conclusão). */
+  visitsCompleted: number
   /** Centavos de crédito dos leads ganhos no mês (funil padrão). */
   wonTotalCents: number
   wonCount: number
@@ -124,6 +126,8 @@ export interface PerformanceMetrics {
   newLeads: number
   wonCount: number
   wonValueCents: number
+  lostCount: number
+  /** Ganhos ÷ (ganhos + perdidos) fechados no período. */
   conversionPercent: number | null
   goalCents: number | null
   goalPercent: number | null
@@ -174,6 +178,8 @@ export interface ManagementDashboard {
     newLeads: number
     wonCount: number
     wonValueCents: number
+    lostCount: number
+    /** Ganhos ÷ (ganhos + perdidos) fechados no período. */
     conversionPercent: number | null
     avgTicketCents: number | null
     goalCents: number | null
@@ -231,6 +237,20 @@ export function getManagementDashboard(
   if (filters.sellerUserId) params.set('sellerUserId', filters.sellerUserId)
   if (filters.supervisorUserId) params.set('supervisorUserId', filters.supervisorUserId)
   return apiClient.get<ManagementDashboard>(`/dashboard/management?${params}`, { organizationId })
+}
+
+/** O mesmo painel só com os leads de quem está logado (home do Vendedor). O
+ * servidor força o recorte e tira colegas, fila, ADM e Pós-venda. */
+export function getMyPerformance(
+  organizationId: string,
+  period: ManagementPeriod,
+  funnelId: string | null,
+): Promise<ManagementDashboard> {
+  const params = new URLSearchParams({ period })
+  if (funnelId) params.set('funnelId', funnelId)
+  return apiClient.get<ManagementDashboard>(`/dashboard/me/performance?${params}`, {
+    organizationId,
+  })
 }
 
 // ── Painel do Master (comparativo das Representações) ────────────────────────

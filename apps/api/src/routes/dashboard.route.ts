@@ -38,6 +38,11 @@
 //                             papel (Supervisor com time vê o time) e pelos
 //                             filtros ?sellerUserId e ?supervisorUserId (só o
 //                             Dono) (GetManagementDashboardUseCase).
+// GET /dashboard/me/performance — o mesmo painel, pro próprio usuário (a home
+//                             do Vendedor): números do período, saúde e funil
+//                             só dos leads dele (?period, ?funnelId). O
+//                             recorte é forçado no servidor e a resposta sai
+//                             sem colegas, fila, ADM nem Pós-venda.
 // GET /dashboard/master     — início do Master (network.read): comparativo
 //                             das Representações ligadas a ele e ranking
 //                             unificado dos vendedores (?period, como acima)
@@ -397,6 +402,50 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
     async (request) => {
       const context = request.authContext as NonNullable<typeof request.authContext>
       return getMyStreak.execute({ userId: context.userId })
+    },
+  )
+
+  // ── GET /dashboard/me/performance ─────────────────────────────────────────
+  fastify.get(
+    '/dashboard/me/performance',
+    { preHandler: [authMiddleware, tenantMiddleware] },
+    async (request, reply) => {
+      const query = managementQuerySchema
+        .pick({ period: true, funnelId: true })
+        .safeParse(request.query)
+      if (!query.success) {
+        return reply
+          .status(400)
+          .send({ error: 'Filtro inválido.', code: 'VALIDATION_ERROR', status: 400 })
+      }
+      const context = request.authContext as NonNullable<typeof request.authContext>
+      try {
+        // Sempre os leads de quem está vendo — nunca vem do cliente.
+        const dashboard = await getManagementDashboard.execute({
+          organizationId: context.currentMembership.organizationId,
+          period: query.data.period,
+          funnelId: query.data.funnelId,
+          sellerUserId: context.userId,
+          viewer: { userId: context.userId, role: context.currentMembership.role },
+        })
+        return {
+          ...dashboard,
+          periodStart: dashboard.periodStart.toISOString(),
+          periodEnd: dashboard.periodEnd.toISOString(),
+          // Nada da equipe nem da representação.
+          filters: { supervisors: [], sellers: [] },
+          health: { ...dashboard.health, unassigned: 0, pendingQueue: 0 },
+          backoffice: null,
+          postSale: null,
+          sellers: dashboard.sellers.filter((row) => row.userId === context.userId),
+          supervisors: null,
+        }
+      } catch (error) {
+        if (error instanceof AuthorizationError) {
+          return reply.status(403).send({ error: error.message, code: error.code, status: 403 })
+        }
+        throw error
+      }
     },
   )
 
