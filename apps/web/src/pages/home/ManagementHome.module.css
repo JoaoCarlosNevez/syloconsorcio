@@ -93,6 +93,13 @@
   gap: 20px;
 }
 
+/* Seis cards do período: duas linhas de três na tela larga. */
+@media (min-width: 1200px) {
+  .cardGridSix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Cinco ou mais cards por linha: valor menor pra "R$ 560 mil" caber. */
 .cardGridAuto .cardValue {
   font-size: 30px;
@@ -748,4 +755,122 @@
 
 .sellerPanelHeader .sectionTitle {
   margin: 0;
+}
+
+/* ── Meta, diagnóstico e ação do dia ──────────────────────────────────── */
+
+.cardHighlight {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-accent-badge-text);
+}
+
+.cardAlert {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-error-text);
+}
+
+.cardNote {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.cardLink {
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-accent-link);
+  text-decoration: none;
+}
+
+.cardLink:hover {
+  text-decoration: underline;
+}
+
+.cardDanger .cardLink {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.breakdown dt {
+  margin: 0;
+}
+
+.breakdown dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  color: #0b1c30;
+}
+
+.reasonList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasonRow {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) 1fr 40px 90px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.reasonName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #0b1c30;
+  font-weight: 600;
+}
+
+.reasonTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.reasonFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-error);
+}
+
+.reasonCount {
+  font-weight: 700;
+  text-align: right;
+  color: #0b1c30;
+}
+
+.reasonValue {
+  text-align: right;
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .reasonRow {
+    grid-template-columns: 1fr 32px 80px;
+  }
+
+  .reasonTrack {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
