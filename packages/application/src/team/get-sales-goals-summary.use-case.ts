@@ -18,6 +18,7 @@ import type { IMembershipRepository } from '../ports/membership.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
 import { currentMonthInBrasilia } from '../shared/current-month-in-brasilia'
+import { resolveOrganizationGoal } from '../shared/sales-goal'
 
 export interface GetSalesGoalsSummaryInput {
   organizationId: string
@@ -74,9 +75,6 @@ export class GetSalesGoalsSummaryUseCase
         }),
       ])
 
-    const memberGoals = members
-      .map((m) => m.salesGoalCents)
-      .filter((goal): goal is number => goal !== null)
     const teamGoal = members.find((m) => m.userId === input.userId)?.salesGoalCents ?? null
 
     return {
@@ -88,9 +86,7 @@ export class GetSalesGoalsSummaryUseCase
         achievedCents: personalAchieved,
       },
       organization: {
-        goalCents:
-          organization?.salesGoalCents ??
-          (memberGoals.length > 0 ? memberGoals.reduce((sum, g) => sum + g, 0) : null),
+        goalCents: resolveOrganizationGoal(organization?.salesGoalCents, members),
         achievedCents: organizationAchieved,
       },
     }

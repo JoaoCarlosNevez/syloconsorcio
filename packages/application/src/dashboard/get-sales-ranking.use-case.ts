@@ -20,6 +20,7 @@ import type { IStreakRepository } from '../ports/streak.repository'
 import type { UseCase } from '../ports/use-case'
 import { currentMonthInBrasilia } from '../shared/current-month-in-brasilia'
 import { currentWeekInBrasilia } from '../shared/current-week-in-brasilia'
+import { resolveOrganizationGoal } from '../shared/sales-goal'
 import { computeStreak } from './get-my-streak.use-case'
 
 export type SalesRankingPeriod = 'week' | 'month'
@@ -121,19 +122,13 @@ export class GetSalesRankingUseCase implements UseCase<GetSalesRankingInput, Sal
         a.name.localeCompare(b.name, 'pt-BR'),
     )
 
-    const memberGoals = active
-      .map((m) => m.salesGoalCents)
-      .filter((goal): goal is number => goal !== null)
-
     return {
       period,
       periodStart: start,
       periodEnd: end,
       organization: {
         name: organization?.name ?? '',
-        goalCents:
-          organization?.salesGoalCents ??
-          (memberGoals.length > 0 ? memberGoals.reduce((sum, g) => sum + g, 0) : null),
+        goalCents: resolveOrganizationGoal(organization?.salesGoalCents, active),
         achievedCents,
       },
       sellers: entries,
