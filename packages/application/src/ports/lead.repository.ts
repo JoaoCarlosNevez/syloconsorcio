@@ -40,6 +40,14 @@ export interface LeadRecord {
   lostReason: string | null
   /** Null enquanto o lead não foi ganho; setado ao marcar como Ganho. */
   wonAt: Date | null
+  /** Responsável no momento do Ganho — dono da venda no painel, metas e
+   * ranking (reatribuir depois não move a venda). Null se não está ganho. */
+  wonByUserId: string | null
+  /** valueCents no momento do Ganho — valor da venda. Null se não está ganho. */
+  wonValueCents: number | null
+  /** Primeiro contato: o primeiro de tarefa do lead concluída, comentário no
+   * lead ou saída da primeira etapa do funil. Null = nunca contatado. */
+  firstContactAt: Date | null
   /** Tags livres (ex: "Quente", "Frio") — um lead pode ter várias ao mesmo tempo. */
   tags: string[]
   notes: string | null
