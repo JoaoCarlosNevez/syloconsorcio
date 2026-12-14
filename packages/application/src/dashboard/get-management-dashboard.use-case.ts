@@ -14,8 +14,8 @@
 //   pelo desempenho: leads novos, vendas, conversão, tíquete. Vendas = Ganho
 //   no funil padrão, o mesmo recorte das metas e do ranking (o "Efetivado" do
 //   ADM não é venda).
-// - Conversão do período = dos leads que entraram no período, quantos já
-//   foram ganhos (coorte — nunca passa de 100%).
+// - Conversão do período = ganhos ÷ (ganhos + perdidos), contados pela data
+//   de fechamento (do Ganho ou da Perda) no período, no funil das vendas.
 // - Saúde, funis e ADM são retrato de agora (leads em aberto).
 // - Parado = há X dias sem mudar de etapa (stageChangedAt).
 // - Conversão da etapa = quantos dos que chegaram nela seguiram adiante:
@@ -88,6 +88,7 @@ export interface PerformanceMetrics {
   newLeads: number
   wonCount: number
   wonValueCents: number
+  lostCount: number
   conversionPercent: number | null
   goalCents: number | null
   /** % da meta atingida; null sem meta. */
@@ -125,7 +126,9 @@ export interface ManagementDashboard {
     newLeads: number
     wonCount: number
     wonValueCents: number
-    /** Dos leads novos do período, % já ganhos; null sem leads novos. */
+    /** Perdidos no período (data da perda). */
+    lostCount: number
+    /** Ganhos ÷ (ganhos + perdidos) fechados no período; null sem fechamentos. */
     conversionPercent: number | null
     avgTicketCents: number | null
     goalCents: number | null
@@ -233,7 +236,7 @@ function performanceOf(
 ): PerformanceMetrics {
   const leads = openSales.filter((lead) => matches(selection, lead.assignedUserId))
   const rows = stats.filter((row) => matches(selection, row.assignedUserId))
-  const sum = (key: 'created' | 'wonOfCreated' | 'wonCount' | 'wonValueCents') =>
+  const sum = (key: 'created' | 'wonCount' | 'wonValueCents' | 'lostCount') =>
     rows.reduce((total, row) => total + row[key], 0)
   const wonValueCents = sum('wonValueCents')
   return {
@@ -241,7 +244,8 @@ function performanceOf(
     newLeads: sum('created'),
     wonCount: sum('wonCount'),
     wonValueCents,
-    conversionPercent: percent(sum('wonOfCreated'), sum('created')),
+    lostCount: sum('lostCount'),
+    conversionPercent: percent(sum('wonCount'), sum('wonCount') + sum('lostCount')),
     goalCents,
     goalPercent: goalCents ? Math.round((wonValueCents / goalCents) * 1000) / 10 : null,
     staleLeads: leads.filter((lead) => daysSince(lead.stageChangedAt, now) > STALE_DAYS.attention)
@@ -477,6 +481,7 @@ export class GetManagementDashboardUseCase
         newLeads: totals.newLeads,
         wonCount: totals.wonCount,
         wonValueCents: totals.wonValueCents,
+        lostCount: totals.lostCount,
         conversionPercent: totals.conversionPercent,
         avgTicketCents:
           totals.wonCount > 0 ? Math.round(totals.wonValueCents / totals.wonCount) : null,

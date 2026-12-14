@@ -278,7 +278,7 @@ describe('GET /dashboard/management', () => {
           {
             assignedUserId: 'seller-01',
             created: 4,
-            wonOfCreated: 1,
+            lostCount: 1,
             wonCount: 2,
             wonValueCents: 300_000_00,
           },
@@ -494,7 +494,7 @@ describe('GET /dashboard/master', () => {
           {
             assignedUserId: null,
             created: 3,
-            wonOfCreated: 0,
+            lostCount: 0,
             wonCount: 1,
             wonValueCents: 500_00,
           },

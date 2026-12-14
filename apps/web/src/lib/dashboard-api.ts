@@ -124,6 +124,8 @@ export interface PerformanceMetrics {
   newLeads: number
   wonCount: number
   wonValueCents: number
+  lostCount: number
+  /** Ganhos ÷ (ganhos + perdidos) fechados no período. */
   conversionPercent: number | null
   goalCents: number | null
   goalPercent: number | null
@@ -174,6 +176,8 @@ export interface ManagementDashboard {
     newLeads: number
     wonCount: number
     wonValueCents: number
+    lostCount: number
+    /** Ganhos ÷ (ganhos + perdidos) fechados no período. */
     conversionPercent: number | null
     avgTicketCents: number | null
     goalCents: number | null

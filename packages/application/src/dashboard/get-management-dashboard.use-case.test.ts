@@ -91,17 +91,17 @@ function stats(
   return {
     assignedUserId,
     created: 0,
-    wonOfCreated: 0,
     wonCount: 0,
     wonValueCents: 0,
+    lostCount: 0,
     ...overrides,
   }
 }
 
 const STATS = [
-  stats('ana', { created: 6, wonOfCreated: 2, wonCount: 3, wonValueCents: 300_000_00 }),
-  stats('bia', { created: 2, wonOfCreated: 0, wonCount: 1, wonValueCents: 100_000_00 }),
-  stats('duda', { created: 2, wonOfCreated: 0 }),
+  stats('ana', { created: 6, wonCount: 3, wonValueCents: 300_000_00, lostCount: 3 }),
+  stats('bia', { created: 2, wonCount: 1, wonValueCents: 100_000_00, lostCount: 0 }),
+  stats('duda', { created: 2, lostCount: 1 }),
 ]
 
 function setup(
@@ -145,7 +145,7 @@ const SUPERVISOR: GetManagementDashboardInput = {
 }
 
 describe('GetManagementDashboardUseCase', () => {
-  it('summarizes the period: new leads, sales, cohort conversion, ticket and projection', async () => {
+  it('summarizes the period: new leads, sales, conversion by close date, ticket and projection', async () => {
     const { useCase } = setup([lead({}), lead({})])
 
     const result = await useCase.execute(OWNER)
@@ -156,7 +156,9 @@ describe('GetManagementDashboardUseCase', () => {
       newLeads: 10,
       wonCount: 4,
       wonValueCents: 400_000_00,
-      conversionPercent: 20,
+      lostCount: 4,
+      // 4 ganhos ÷ (4 ganhos + 4 perdidos) no período.
+      conversionPercent: 50,
       avgTicketCents: 100_000_00,
       goalCents: 1_000_000_00,
       // 400 mil em ~14,5 de 31 dias → ~855 mil no fim do mês.
@@ -293,7 +295,7 @@ describe('GetManagementDashboardUseCase', () => {
         newLeads: 6,
         wonCount: 3,
         wonValueCents: 300_000_00,
-        conversionPercent: 33.3,
+        conversionPercent: 50,
         goalCents: 500_000_00,
         goalPercent: 60,
       })
