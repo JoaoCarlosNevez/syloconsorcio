@@ -21,10 +21,11 @@
 //                dias imediatamente antes de `from`.
 
 import { ValidationError } from '@sylocrm/domain'
+import { BUSINESS_TIME_ZONE, BUSINESS_UTC_OFFSET_HOURS } from './business-time-zone'
 
-export const PERIOD_TIME_ZONE = 'America/Recife'
-/** Recife é UTC-3 fixo. */
-const UTC_OFFSET_HOURS = 3
+/** Mesmo fuso do resto do sistema (business-time-zone.ts). */
+export const PERIOD_TIME_ZONE = BUSINESS_TIME_ZONE
+const UTC_OFFSET_HOURS = BUSINESS_UTC_OFFSET_HOURS
 const DAY_MS = 24 * 60 * 60 * 1000
 /** Maior período personalizado aceito (inclusivo). */
 export const MAX_CUSTOM_PERIOD_DAYS = 366
