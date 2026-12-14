@@ -10,6 +10,8 @@ export interface MyMonthlyStats {
   meetingsScheduled: number
   /** Dessas, as concluídas. */
   meetingsCompleted: number
+  /** Tarefas de Visita concluídas no mês (data da conclusão). */
+  visitsCompleted: number
   /** Centavos de crédito dos leads ganhos no mês (funil padrão). */
   wonTotalCents: number
   wonCount: number
