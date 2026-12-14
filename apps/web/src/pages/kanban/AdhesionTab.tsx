@@ -30,6 +30,7 @@ import {
   PAYMENT_METHOD_OPTIONS,
   type QuotaForm,
   type QuotaItem,
+  adhesionEmailText,
   adhesionFields,
   adhesionProgress,
   adhesionText,
@@ -80,7 +81,15 @@ const SECTIONS: { key: AdhesionSection; title: string }[] = [
   { key: 'preferencias', title: 'Preferências' },
 ]
 
-const MONEY_KEYS: ReadonlySet<string> = new Set(['assetValue', 'downPayment', 'income'])
+const MONEY_KEYS: ReadonlySet<string> = new Set([
+  'assetValue',
+  'downPayment',
+  'income',
+  'paidAmount',
+  'bid',
+  'ownResources',
+])
+const DATE_QUOTA_KEYS: ReadonlySet<string> = new Set(['contractDate', 'paymentDate'])
 const PHONE_KEYS: ReadonlySet<string> = new Set(['phone', 'phone2'])
 
 const QUOTA_PLACEHOLDER: Partial<Record<keyof QuotaForm, string>> = {
@@ -92,6 +101,8 @@ const QUOTA_PLACEHOLDER: Partial<Record<keyof QuotaForm, string>> = {
   prepaidInstallments: 'Quantidade',
   installmentDueDay: 'Ex: 10 (todo dia 10)',
   termMonths: 'Ex: 200',
+  contractNumber: 'Ex: 202602072',
+  embeddedPercent: 'Ex: 30',
   commissionPercent: 'Ex: 1,5',
 }
 
@@ -255,8 +266,9 @@ export function AdhesionTab({
     }
     let value = raw
     if (MONEY_KEYS.has(key)) value = formatMoneyInput(raw)
-    else if (key === 'commissionPercent') value = formatPercentInput(raw)
-    else if (key === 'prepaidInstallments') value = raw.replace(/\D/g, '').slice(0, 3)
+    else if (key === 'commissionPercent' || key === 'embeddedPercent') {
+      value = formatPercentInput(raw)
+    } else if (key === 'prepaidInstallments') value = raw.replace(/\D/g, '').slice(0, 3)
     else if (key === 'installmentDueDay') {
       const digits = raw.replace(/\D/g, '').slice(0, 2)
       value = digits && Number(digits) > 31 ? '31' : digits
@@ -380,7 +392,7 @@ export function AdhesionTab({
   /** Sem envio pelo CRM: abre o programa de e-mail do usuário. */
   async function openMailto(target: Administrator) {
     if (!form) return
-    const text = adhesionText(form, { organizationName, sellerName }, hiddenFields)
+    const text = adhesionEmailText(form, { organizationName, sellerName }, hiddenFields)
     let copied = false
     try {
       await navigator.clipboard.writeText(text)
@@ -392,9 +404,10 @@ export function AdhesionTab({
     }
     const email = buildAdhesionEmail({
       emails: target.emails,
-      clientName: card.name,
+      form,
       organizationName,
-      fichaText: text,
+      sellerName,
+      hidden: hiddenFields,
     })
     window.location.href = email.href
     toast({
@@ -412,9 +425,10 @@ export function AdhesionTab({
   function sendThroughCrm(target: Administrator) {
     if (!form) return
     const content = adhesionEmailContent({
-      clientName: card.name,
+      form,
       organizationName,
-      fichaText: adhesionText(form, { organizationName, sellerName }, hiddenFields),
+      sellerName,
+      hidden: hiddenFields,
     })
     sendEmail.mutate(
       { administratorId: target.id, ...content },
@@ -638,6 +652,34 @@ export function AdhesionTab({
     }
     if (item.key === 'assetType') return select(typeOptions)
     if (item.key === 'commissionPercent') return renderCommissionInput(id, value)
+    if (DATE_QUOTA_KEYS.has(key)) {
+      return (
+        <input
+          id={id}
+          type="date"
+          className={styles.input}
+          value={value}
+          onChange={(e) => updateQuota(key, e.target.value)}
+        />
+      )
+    }
+    if (key === 'embeddedPercent') {
+      return (
+        <div className={styles.percentWrap}>
+          <input
+            id={id}
+            className={styles.input}
+            inputMode="decimal"
+            placeholder={QUOTA_PLACEHOLDER.embeddedPercent}
+            value={value}
+            onChange={(e) => updateQuota(key, e.target.value)}
+          />
+          <span className={styles.percentSuffix} aria-hidden="true">
+            %
+          </span>
+        </div>
+      )
+    }
     return (
       <div className={MONEY_KEYS.has(item.key) ? styles.moneyWrap : undefined}>
         {MONEY_KEYS.has(item.key) && <span className={styles.moneyPrefix}>R$</span>}

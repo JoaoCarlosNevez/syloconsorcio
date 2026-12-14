@@ -300,7 +300,7 @@ describe('parcelas em faixas', () => {
       sellerName: 'Ana',
     })
     expect(text).toContain('Prazo (meses): 200')
-    expect(text).toContain('Parcelas: 1ª a 12ª: R$ 800 · 13ª a 200ª: R$ 534,92')
+    expect(text).toContain('Parcelas: 1ª a 12ª: R$ 800,00 · 13ª a 200ª: R$ 534,92')
   })
 
   it('a fixed installment is a single tier', () => {
