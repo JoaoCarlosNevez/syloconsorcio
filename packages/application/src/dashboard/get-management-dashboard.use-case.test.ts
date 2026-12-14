@@ -200,6 +200,104 @@ describe('GetManagementDashboardUseCase', () => {
     )
   })
 
+  it('compares the month so far with the same days of the previous month', async () => {
+    const { useCase, dashboardRepository } = setup([])
+    // Período atual = STATS; anterior (1–15/09) = metade das vendas.
+    vi.mocked(dashboardRepository.statsByAssignee).mockImplementation(async (_org, from) =>
+      from.toISOString() === '2026-09-01T03:00:00.000Z'
+        ? [
+            stats('ana', { created: 5, wonCount: 2, wonValueCents: 200_000_00, lostCount: 6 }),
+            stats('bia', { created: 0 }),
+          ]
+        : STATS,
+    )
+
+    const result = await useCase.execute(OWNER)
+
+    expect(dashboardRepository.statsByAssignee).toHaveBeenCalledWith(
+      'org-01',
+      new Date('2026-09-01T03:00:00Z'),
+      new Date('2026-09-16T03:00:00Z'),
+    )
+    expect(result).toMatchObject({ periodFrom: '2026-10-01', periodTo: '2026-10-31' })
+    expect(result.comparison).toMatchObject({
+      from: '2026-09-01',
+      to: '2026-09-15',
+      label: '1–15 set',
+      previous: {
+        newLeads: 5,
+        wonCount: 2,
+        wonValueCents: 200_000_00,
+        lostCount: 6,
+        conversionPercent: 25,
+        avgTicketCents: 100_000_00,
+      },
+    })
+    expect(result.comparison.deltas).toEqual({
+      newLeadsPercent: 100, // 10 vs 5
+      conversionPoints: 25, // 50% vs 25%
+      wonValueCentsPercent: 100, // 400 mil vs 200 mil
+      wonCountPercent: 100, // 4 vs 2
+      avgTicketPercent: 0, // 100 mil vs 100 mil
+    })
+  })
+
+  it('leaves the deltas empty when the previous period has nothing to compare', async () => {
+    const { useCase, dashboardRepository } = setup([])
+    vi.mocked(dashboardRepository.statsByAssignee).mockImplementation(async (_org, from) =>
+      from.toISOString() === '2026-09-01T03:00:00.000Z' ? [] : STATS,
+    )
+
+    const result = await useCase.execute(OWNER)
+
+    expect(result.comparison.deltas).toEqual({
+      newLeadsPercent: null,
+      conversionPoints: null,
+      wonValueCentsPercent: null,
+      wonCountPercent: null,
+      avgTicketPercent: null,
+    })
+    expect(JSON.stringify(result)).not.toMatch(/Infinity|NaN/)
+  })
+
+  it('takes a custom range: inclusive end, prorated goal, no projection', async () => {
+    const { useCase, dashboardRepository } = setup([])
+
+    const result = await useCase.execute({
+      ...OWNER,
+      period: { from: '2026-10-01', to: '2026-10-10' },
+    })
+
+    expect(result).toMatchObject({ period: 'custom', periodLabel: '1–10 out' })
+    expect(dashboardRepository.statsByAssignee).toHaveBeenCalledWith(
+      'org-01',
+      new Date('2026-10-01T03:00:00Z'),
+      new Date('2026-10-11T03:00:00Z'),
+    )
+    expect(dashboardRepository.statsByAssignee).toHaveBeenCalledWith(
+      'org-01',
+      new Date('2026-09-21T03:00:00Z'),
+      new Date('2026-10-01T03:00:00Z'),
+    )
+    expect(result.summary.goalCents).toBe(Math.round((1_000_000_00 * 10) / 31))
+    expect(result.summary.projectedCents).toBeNull()
+  })
+
+  it('takes today and compares with yesterday', async () => {
+    const { useCase, dashboardRepository } = setup([])
+
+    const result = await useCase.execute({ ...OWNER, period: 'today' })
+
+    expect(result).toMatchObject({ period: 'today', periodFrom: '2026-10-15' })
+    expect(result.comparison).toMatchObject({ from: '2026-10-14', to: '2026-10-14' })
+    expect(dashboardRepository.statsByAssignee).toHaveBeenCalledWith(
+      'org-01',
+      new Date('2026-10-15T03:00:00Z'),
+      new Date('2026-10-16T03:00:00Z'),
+    )
+    expect(result.summary.projectedCents).toBeNull()
+  })
+
   it('flags unassigned and stale sales leads, ignoring the ADM funnel', async () => {
     const { useCase } = setup([
       lead({ assignedUserId: null }),

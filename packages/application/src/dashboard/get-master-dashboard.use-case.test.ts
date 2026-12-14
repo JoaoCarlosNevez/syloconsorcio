@@ -1,10 +1,12 @@
 import { AuthorizationError, Role } from '@sylocrm/domain'
 import { describe, expect, it, vi } from 'vitest'
 import type { IOrganizationRepository } from '../ports/organization.repository'
-import type {
-  GetManagementDashboardUseCase,
-  ManagementDashboard,
-  SellerPerformance,
+import {
+  type GetManagementDashboardUseCase,
+  type ManagementDashboard,
+  type PeriodNumbers,
+  type SellerPerformance,
+  periodNumbers,
 } from './get-management-dashboard.use-case'
 import {
   GetMasterDashboardUseCase,
@@ -34,11 +36,37 @@ function dashboard(
   name: string,
   summary: Partial<ManagementDashboard['summary']>,
   sellers: SellerPerformance[] = [],
+  previous: Partial<PeriodNumbers> = {},
 ): ManagementDashboard {
+  const previousNumbers = periodNumbers({
+    newLeads: 0,
+    wonCount: 0,
+    wonValueCents: 0,
+    lostCount: 0,
+    ...previous,
+  })
   return {
     period: 'month',
     periodStart: new Date('2026-10-01T03:00:00Z'),
     periodEnd: new Date('2026-11-01T03:00:00Z'),
+    periodFrom: '2026-10-01',
+    periodTo: '2026-10-31',
+    periodLabel: 'Este mês',
+    comparison: {
+      start: new Date('2026-09-01T03:00:00Z'),
+      end: new Date('2026-09-16T03:00:00Z'),
+      from: '2026-09-01',
+      to: '2026-09-15',
+      label: '1–15 set',
+      previous: previousNumbers,
+      deltas: {
+        newLeadsPercent: null,
+        conversionPoints: null,
+        wonValueCentsPercent: null,
+        wonCountPercent: null,
+        avgTicketPercent: null,
+      },
+    },
     scope: { kind: 'organization', label: name },
     filters: { supervisors: [], sellers: [] },
     summary: {
@@ -146,6 +174,54 @@ describe('GetMasterDashboardUseCase', () => {
     expect(totals.goalPercent).toBe(150)
     expect(totals.projectedCents).toBe(900_000)
     expect(totals.postSaleLate).toBe(4)
+  })
+
+  it('compares the network with the previous period, adding up every representação', async () => {
+    const { useCase, management } = setup(['a', 'b'], {
+      a: dashboard(
+        'Alfa',
+        { newLeads: 10, wonCount: 2, lostCount: 2, wonValueCents: 200_000 },
+        [],
+        {
+          newLeads: 5,
+          wonCount: 1,
+          lostCount: 3,
+          wonValueCents: 100_000,
+        },
+      ),
+      b: dashboard('Beta', { newLeads: 5, wonCount: 2, wonValueCents: 400_000 }, [], {
+        newLeads: 0,
+        wonCount: 0,
+        wonValueCents: 0,
+      }),
+    })
+
+    const result = await useCase.execute({
+      masterOrganizationId: 'm',
+      userId: 'u',
+      period: { from: '2026-10-01', to: '2026-10-10' },
+      now: NOW,
+    })
+
+    expect(management.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ period: { from: '2026-10-01', to: '2026-10-10' } }),
+    )
+    expect(result.period).toBe('custom')
+    expect(result.comparison).toMatchObject({ from: '2026-09-21', to: '2026-09-30' })
+    expect(result.comparison.previous).toMatchObject({
+      newLeads: 5,
+      wonCount: 1,
+      wonValueCents: 100_000,
+      conversionPercent: 25,
+    })
+    // 15 vs 5 novos; 6 em 100 mil → 600 mil; 4 de 6 fechados (66,7%) vs 25%.
+    expect(result.comparison.deltas).toEqual({
+      newLeadsPercent: 200,
+      wonValueCentsPercent: 500,
+      wonCountPercent: 300,
+      conversionPoints: 41.7,
+      avgTicketPercent: 50,
+    })
   })
 
   it('works with no representação linked yet', async () => {

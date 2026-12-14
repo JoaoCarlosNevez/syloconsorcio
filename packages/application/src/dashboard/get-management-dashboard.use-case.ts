@@ -10,8 +10,9 @@
 // - Filtro por supervisor (só o Dono): o time dele e ele mesmo.
 //
 // Contas:
-// - Período (semana, mês, mês anterior — fuso de Brasília) vale pro resumo e
-//   pelo desempenho: leads novos, vendas, conversão, tíquete. Vendas = Ganho
+// - Período (hoje, semana, mês, mês anterior ou personalizado — fuso de
+//   Recife, ver shared/period.ts) vale pro resumo e pro desempenho: leads
+//   novos, vendas, conversão, tíquete. Vendas = Ganho
 //   no funil padrão, o mesmo recorte das metas e do ranking (o "Efetivado" do
 //   ADM não é venda).
 // - Conversão do período = ganhos ÷ (ganhos + perdidos), contados pela data
@@ -28,6 +29,10 @@
 //   início e do ranking); nos filtros, a soma das metas dos vendedores do
 //   recorte. As metas são mensais: na semana viram proporcionais aos dias
 //   (goalForPeriod). No mês anterior vale a meta atual (não há histórico).
+// - Comparativo: os números do resumo no período anterior (resolvePeriod) e a
+//   variação — % pros números, pontos percentuais pra conversão. Sem base
+//   (anterior zerado ou sem fechamentos) a variação é null, nunca Infinity.
+// - Projeção: só no mês corrente.
 
 import { AuthorizationError, Role } from '@sylocrm/domain'
 import { POST_SALE_LATE_STAGE } from '../funnels/system-funnels'
@@ -44,19 +49,19 @@ import type {
 import type { IMembershipRepository, TeamMember } from '../ports/membership.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
-import { currentMonthInBrasilia } from '../shared/current-month-in-brasilia'
-import { currentWeekInBrasilia } from '../shared/current-week-in-brasilia'
+import { type PeriodPreset, type PeriodSelection, resolvePeriod } from '../shared/period'
 import { goalForPeriod, resolveOrganizationGoal } from '../shared/sales-goal'
 import { type BackofficeSummary, buildBackofficeSummary } from './backoffice-summary'
 
-export type ManagementPeriod = 'week' | 'month' | 'last_month'
+export type ManagementPeriod = PeriodPreset
 
 export const STALE_DAYS = { attention: 7, risk: 14 } as const
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface GetManagementDashboardInput {
   organizationId: string
-  period?: ManagementPeriod
+  /** Preset ou intervalo personalizado; padrão = o mês corrente. */
+  period?: PeriodSelection
   /** Funil de vendas do gráfico; padrão = o funil padrão. */
   funnelId?: string
   /** Quem está vendo — define o recorte. */
@@ -115,10 +120,48 @@ export interface SupervisorPerformance extends PerformanceMetrics {
   teamSize: number
 }
 
+/** Números do resumo que mudam com o período — os que têm comparativo. */
+export interface PeriodNumbers {
+  newLeads: number
+  wonCount: number
+  wonValueCents: number
+  lostCount: number
+  conversionPercent: number | null
+  avgTicketCents: number | null
+}
+
+/** Variação contra o período anterior; null quando não dá pra comparar. */
+export interface PeriodDeltas {
+  /** % sobre os leads novos do anterior. */
+  newLeadsPercent: number | null
+  /** Diferença em pontos percentuais. */
+  conversionPoints: number | null
+  wonValueCentsPercent: number | null
+  wonCountPercent: number | null
+  avgTicketPercent: number | null
+}
+
+export interface PeriodComparison {
+  start: Date
+  end: Date
+  /** Primeiro e último dia (inclusivo), YYYY-MM-DD no fuso de Recife. */
+  from: string
+  to: string
+  /** "1–14 nov", "ontem", "novembro de 2026". */
+  label: string
+  previous: PeriodNumbers
+  deltas: PeriodDeltas
+}
+
 export interface ManagementDashboard {
   period: ManagementPeriod
   periodStart: Date
   periodEnd: Date
+  /** Primeiro e último dia (inclusivo), YYYY-MM-DD no fuso de Recife. */
+  periodFrom: string
+  periodTo: string
+  periodLabel: string
+  comparison: PeriodComparison
   scope: { kind: DashboardScopeKind; label: string }
   /** Opções dos filtros pra quem está vendo. */
   filters: {
@@ -166,11 +209,44 @@ export interface ManagementDashboard {
   supervisors: SupervisorPerformance[] | null
 }
 
-export function periodRange(period: ManagementPeriod, now: Date): { start: Date; end: Date } {
-  if (period === 'week') return currentWeekInBrasilia(now)
-  const current = currentMonthInBrasilia(now)
-  if (period === 'month') return current
-  return currentMonthInBrasilia(new Date(current.start.getTime() - 1))
+function round1(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+/** Variação % de `previous` pra `current`; null sem base (0 ou null). */
+export function percentChange(current: number | null, previous: number | null): number | null {
+  if (current === null || previous === null || previous === 0) return null
+  return round1(((current - previous) / previous) * 100)
+}
+
+export function periodDeltas(current: PeriodNumbers, previous: PeriodNumbers): PeriodDeltas {
+  return {
+    newLeadsPercent: percentChange(current.newLeads, previous.newLeads),
+    conversionPoints:
+      current.conversionPercent === null || previous.conversionPercent === null
+        ? null
+        : round1(current.conversionPercent - previous.conversionPercent),
+    wonValueCentsPercent: percentChange(current.wonValueCents, previous.wonValueCents),
+    wonCountPercent: percentChange(current.wonCount, previous.wonCount),
+    avgTicketPercent: percentChange(current.avgTicketCents, previous.avgTicketCents),
+  }
+}
+
+export function periodNumbers(metrics: {
+  newLeads: number
+  wonCount: number
+  wonValueCents: number
+  lostCount: number
+}): PeriodNumbers {
+  const { newLeads, wonCount, wonValueCents, lostCount } = metrics
+  return {
+    newLeads,
+    wonCount,
+    wonValueCents,
+    lostCount,
+    conversionPercent: percent(wonCount, wonCount + lostCount),
+    avgTicketCents: wonCount > 0 ? Math.round(wonValueCents / wonCount) : null,
+  }
 }
 
 function daysSince(date: Date, now: Date): number {
@@ -276,18 +352,24 @@ export class GetManagementDashboardUseCase
 
   async execute(input: GetManagementDashboardInput): Promise<ManagementDashboard> {
     const now = input.now ?? new Date()
-    const period = input.period ?? 'month'
-    const { start, end } = periodRange(period, now)
+    const resolved = resolvePeriod(input.period ?? 'month', now)
+    const { start, end } = resolved
     const orgId = input.organizationId
 
-    const [funnels, openLeads, stats, pendingQueue, organization, allMembers] = await Promise.all([
-      this.funnelRepository.listByOrganization(orgId),
-      this.dashboardRepository.listOpenLeads(orgId),
-      this.dashboardRepository.statsByAssignee(orgId, start, end),
-      this.dashboardRepository.countPendingQueueOffers(orgId),
-      this.organizationRepository.findById(orgId),
-      this.membershipRepository.findActiveByOrganizationId(orgId),
-    ])
+    const [funnels, openLeads, stats, previousStats, pendingQueue, organization, allMembers] =
+      await Promise.all([
+        this.funnelRepository.listByOrganization(orgId),
+        this.dashboardRepository.listOpenLeads(orgId),
+        this.dashboardRepository.statsByAssignee(orgId, start, end),
+        this.dashboardRepository.statsByAssignee(
+          orgId,
+          resolved.previousStart,
+          resolved.previousEnd,
+        ),
+        this.dashboardRepository.countPendingQueueOffers(orgId),
+        this.organizationRepository.findById(orgId),
+        this.membershipRepository.findActiveByOrganizationId(orgId),
+      ])
     const members = allMembers.filter((m) => m.status === 'ACTIVE')
     const byId = new Map(members.map((m) => [m.userId, m] as const))
     const sellers = members.filter((m) => m.role === Role.SELLER)
@@ -353,8 +435,12 @@ export class GetManagementDashboardUseCase
     // ── Resumo ──
     const periodGoal = (monthly: number | null) => goalForPeriod(monthly, start, end)
     const totals = performanceOf(selection, openSalesAll, stats, periodGoal(goalCents), now)
+    const currentNumbers = periodNumbers(totals)
+    const previousNumbers = periodNumbers(
+      performanceOf(selection, openSalesAll, previousStats, null, now),
+    )
     let projectedCents: number | null = null
-    if (period === 'month') {
+    if (resolved.preset === 'month') {
       const elapsed = now.getTime() - start.getTime()
       const total = end.getTime() - start.getTime()
       projectedCents = elapsed > 0 ? Math.round((totals.wonValueCents * total) / elapsed) : null
@@ -473,9 +559,21 @@ export class GetManagementDashboardUseCase
     }
 
     return {
-      period,
+      period: resolved.preset,
       periodStart: start,
       periodEnd: end,
+      periodFrom: resolved.from,
+      periodTo: resolved.to,
+      periodLabel: resolved.label,
+      comparison: {
+        start: resolved.previousStart,
+        end: resolved.previousEnd,
+        from: resolved.previousFrom,
+        to: resolved.previousTo,
+        label: resolved.previousLabel,
+        previous: previousNumbers,
+        deltas: periodDeltas(currentNumbers, previousNumbers),
+      },
       scope,
       filters: {
         supervisors: isOwner
@@ -489,9 +587,8 @@ export class GetManagementDashboardUseCase
         wonCount: totals.wonCount,
         wonValueCents: totals.wonValueCents,
         lostCount: totals.lostCount,
-        conversionPercent: totals.conversionPercent,
-        avgTicketCents:
-          totals.wonCount > 0 ? Math.round(totals.wonValueCents / totals.wonCount) : null,
+        conversionPercent: currentNumbers.conversionPercent,
+        avgTicketCents: currentNumbers.avgTicketCents,
         goalCents: periodGoal(goalCents),
         projectedCents,
       },

@@ -399,6 +399,9 @@ export type {
   ManagementDashboard,
   ManagementPeriod,
   PerformanceMetrics,
+  PeriodComparison,
+  PeriodDeltas,
+  PeriodNumbers,
   SellerPerformance,
   SupervisorPerformance,
 } from './dashboard/get-management-dashboard.use-case'
