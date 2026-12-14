@@ -106,6 +106,7 @@ function buildTestApp(membership: UserMembership) {
   const leadRepository = {
     sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(300_000_00),
     countWonInDefaultFunnel: vi.fn().mockResolvedValue(2),
+    markFirstContact: vi.fn(),
     wonTotalsByAssigneeInDefaultFunnel: vi.fn().mockResolvedValue(new Map()),
   } as unknown as ILeadRepository
   const streakRepository = {
@@ -443,6 +444,7 @@ describe('GET /dashboard/me/engagement', () => {
       leadRepository: {
         sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(150_000_00),
         countWonInDefaultFunnel: vi.fn().mockResolvedValue(1),
+        markFirstContact: vi.fn(),
         wonTotalsByAssigneeInDefaultFunnel: vi.fn().mockResolvedValue(new Map()),
       } as unknown as ILeadRepository,
       engagementRepository,
@@ -509,6 +511,7 @@ describe('GET /dashboard/me/xp', () => {
       membershipRepository: buildMembershipRepository(SELLER_MEMBERSHIP),
       leadRepository: {
         countWonInDefaultFunnel: vi.fn().mockResolvedValue(0),
+        markFirstContact: vi.fn(),
         wonTotalsByAssigneeInDefaultFunnel: vi.fn().mockResolvedValue(new Map()),
       } as unknown as ILeadRepository,
       engagementRepository: {

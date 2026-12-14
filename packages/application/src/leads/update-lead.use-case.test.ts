@@ -146,6 +146,7 @@ function buildLeadRepository(overrides: Partial<ILeadRepository> = {}): ILeadRep
     listAssignmentHistory: vi.fn(),
     listComments: vi.fn(),
     createComment: vi.fn(),
+    markFirstContact: vi.fn(),
     sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(0),
     findByPhone: vi.fn().mockResolvedValue(null),
     ...overrides,
@@ -574,6 +575,63 @@ describe('UpdateLeadUseCase', () => {
       }),
     ).rejects.toBeInstanceOf(AuthorizationError)
     expect(leadRepository.update).not.toHaveBeenCalled()
+  })
+
+  describe('first contact on leaving the first stage', () => {
+    const MOVED_AT = new Date('2026-03-01T12:00:00Z')
+
+    function setupMove(before: Partial<LeadRecord>) {
+      const leadRepository = buildLeadRepository({
+        findById: vi.fn().mockResolvedValue({ ...SAMPLE_LEAD, ...before }),
+        update: vi.fn().mockResolvedValue({
+          ...SAMPLE_LEAD,
+          ...before,
+          stageId: LAST_STAGE_ID,
+          stageChangedAt: MOVED_AT,
+        }),
+      })
+      const useCase = new UpdateLeadUseCase(
+        leadRepository,
+        buildOrganizationRepository(),
+        buildFunnelRepository(),
+      )
+      const run = () =>
+        useCase.execute({
+          id: 'lead-01',
+          userId: 'user-01',
+          membership: MEMBERSHIP,
+          changes: { stageId: LAST_STAGE_ID },
+        })
+      return { leadRepository, run }
+    }
+
+    it('records it when the lead leaves the first stage', async () => {
+      const { leadRepository, run } = setupMove({ stageId: FIRST_STAGE_ID })
+
+      const result = await run()
+
+      expect(leadRepository.markFirstContact).toHaveBeenCalledWith('lead-01', MOVED_AT)
+      expect(result?.firstContactAt).toEqual(MOVED_AT)
+    })
+
+    it('keeps an existing first contact', async () => {
+      const { leadRepository, run } = setupMove({
+        stageId: FIRST_STAGE_ID,
+        firstContactAt: new Date('2026-02-01T00:00:00Z'),
+      })
+
+      await run()
+
+      expect(leadRepository.markFirstContact).not.toHaveBeenCalled()
+    })
+
+    it('ignores moves that do not start at the first stage', async () => {
+      const { leadRepository, run } = setupMove({ stageId: 'stage-middle' })
+
+      await run()
+
+      expect(leadRepository.markFirstContact).not.toHaveBeenCalled()
+    })
   })
 
   it('records the stage change and edited fields in the activity log', async () => {

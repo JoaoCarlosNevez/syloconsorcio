@@ -216,6 +216,11 @@ export interface ILeadRepository {
 
   createComment(input: NewLeadCommentInput): Promise<LeadCommentRecord>
 
+  /** Grava o primeiro contato (firstContactAt = at) só se ainda for null —
+   * chamado pelos use cases nos 3 eventos de contato: tarefa do lead
+   * concluída, comentário no lead e saída da primeira etapa do funil. */
+  markFirstContact(leadId: string, at: Date): Promise<void>
+
   /** Soma de wonValueCents (valor do crédito no Ganho) dos leads marcados como Ganho em
    * [wonFrom, wonTo) no funil padrão da organização — o funil comercial, base
    * do "realizado" das metas de vendas. Leads de outros funis (ex: cópias do

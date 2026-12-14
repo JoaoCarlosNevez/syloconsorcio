@@ -150,7 +150,9 @@ describe('AnswerInstallmentPaymentUseCase', () => {
         stageId,
         wonAt: null,
         lostAt: null,
+        firstContactAt: null,
       }),
+      markFirstContact: vi.fn(),
     } as unknown as ILeadRepository
     const checklistRepository = {
       listChecked: vi
@@ -174,7 +176,7 @@ describe('AnswerInstallmentPaymentUseCase', () => {
       updateLead,
       activityLog,
     )
-    return { useCase, repo, toggle, updateLead, activityLog }
+    return { useCase, repo, toggle, updateLead, activityLog, leadRepository }
   }
 
   const answer = (paid: boolean) => ({
@@ -186,11 +188,15 @@ describe('AnswerInstallmentPaymentUseCase', () => {
   })
 
   it('"Pagou" completes the task and ticks the next installment', async () => {
-    const { useCase, repo, toggle, activityLog } = setup('s2', ['first_installment_paid'])
+    const { useCase, repo, toggle, activityLog, leadRepository } = setup('s2', [
+      'first_installment_paid',
+    ])
 
     expect(await useCase.execute(answer(true))).toEqual({ completedTasks: 1 })
 
     expect(repo.completeTasks).toHaveBeenCalledWith(['task-1'], expect.any(Date))
+    // Tarefa do lead concluída conta como contato.
+    expect(leadRepository.markFirstContact).toHaveBeenCalledWith('lead-01', answer(true).now)
     expect(toggle.execute).toHaveBeenCalledWith(
       expect.objectContaining({ itemKey: 'second_installment_paid', checked: true }),
     )

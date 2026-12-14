@@ -29,6 +29,10 @@
 // vendedor, uma por cota da ficha; reabrir apaga as não pagas (ver
 // commissions/commission.use-cases.ts).
 //
+// Tirar o lead da primeira etapa do funil grava o primeiro contato dele
+// (firstContactAt), se ainda não havia — os outros dois eventos de contato são
+// tarefa do lead concluída e comentário no lead.
+//
 // Cada efeito da atualização vira um evento no log de atividades: mudança de
 // etapa, de responsável, Ganho/Perdido/reabertura, edição de campos e a cópia
 // automática do "passar o bastão".
@@ -214,8 +218,9 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
       }
     }
 
-    const updated = await this.leadRepository.update(input.id, scope, changes)
-    if (!updated) return null
+    const updatedRow = await this.leadRepository.update(input.id, scope, changes)
+    if (!updatedRow) return null
+    const updated = await this.recordFirstContactOnStageExit(before, currentFunnel, updatedRow)
 
     if (isReassigning && before && before.assignedUserId !== updated.assignedUserId) {
       await this.leadRepository.recordAssignmentChange({
@@ -308,6 +313,23 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
     }
 
     return updated
+  }
+
+  /** Sair da primeira etapa do funil conta como contato: grava o primeiro
+   * contato do lead (se ainda não há) e devolve o lead já com ele. */
+  private async recordFirstContactOnStageExit(
+    before: LeadRecord | null,
+    funnel: FunnelRecord | null,
+    updated: LeadRecord,
+  ): Promise<LeadRecord> {
+    if (!before || before.firstContactAt || before.stageId === updated.stageId) return updated
+    const firstStage = funnel?.stages.reduce<FunnelRecord['stages'][number] | null>(
+      (first, stage) => (!first || stage.position < first.position ? stage : first),
+      null,
+    )
+    if (!firstStage || before.stageId !== firstStage.id) return updated
+    await this.leadRepository.markFirstContact(updated.id, updated.stageChangedAt)
+    return { ...updated, firstContactAt: updated.firstContactAt ?? updated.stageChangedAt }
   }
 
   private async recordActivity(

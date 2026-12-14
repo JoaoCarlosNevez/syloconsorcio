@@ -139,6 +139,7 @@ export const tasksRoute: FastifyPluginAsync<TasksRouteOptions> = async (fastify,
     options.organizationRepository,
     options.activityLogRepository,
     options.notificationRepository,
+    options.leadRepository,
   )
   const deleteTask = new DeleteTaskUseCase(
     options.taskRepository,

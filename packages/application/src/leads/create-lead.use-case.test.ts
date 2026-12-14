@@ -80,6 +80,7 @@ function buildLeadRepository(overrides: Partial<ILeadRepository> = {}): ILeadRep
     listAssignmentHistory: vi.fn(),
     listComments: vi.fn(),
     createComment: vi.fn(),
+    markFirstContact: vi.fn(),
     sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(0),
     findByPhone: vi.fn().mockResolvedValue(null),
     ...overrides,

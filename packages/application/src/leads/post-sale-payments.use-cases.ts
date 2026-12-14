@@ -153,6 +153,8 @@ export class AnswerInstallmentPaymentUseCase
         tasks.map((task) => task.id),
         now,
       )
+      // Tarefa do lead concluída conta como contato.
+      if (!lead.firstContactAt) await this.leadRepository.markFirstContact(lead.id, now)
     }
     const today = brasiliaToday(now)
     await this.activityLog.record({

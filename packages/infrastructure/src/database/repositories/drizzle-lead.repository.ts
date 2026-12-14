@@ -394,6 +394,14 @@ export class DrizzleLeadRepository implements ILeadRepository {
       .orderBy(desc(leadComments.createdAt))
   }
 
+  async markFirstContact(leadId: string, at: Date): Promise<void> {
+    // Só o primeiro contato vale: o filtro is null deixa a chamada idempotente.
+    await this.db
+      .update(leads)
+      .set({ firstContactAt: at })
+      .where(and(eq(leads.id, leadId), isNull(leads.firstContactAt)))
+  }
+
   async createComment(input: NewLeadCommentInput): Promise<LeadCommentRecord> {
     const rows = await this.db
       .insert(leadComments)

@@ -405,7 +405,13 @@ function buildServices(database: Database, supabaseUrl: string, supabaseServiceK
     updateLead,
     toggleChecklist,
     createTask,
-    updateTask: new UpdateTaskUseCase(taskRepo, organizations, activity, notificationRepo),
+    updateTask: new UpdateTaskUseCase(
+      taskRepo,
+      organizations,
+      activity,
+      notificationRepo,
+      leadRepo,
+    ),
     createComment: new CreateLeadCommentUseCase(leadRepo, organizations, activity),
     createProposal: new CreateLeadProposalUseCase(leadRepo, organizations, proposals, activity),
     saveAdhesion: new SaveLeadAdhesionUseCase(

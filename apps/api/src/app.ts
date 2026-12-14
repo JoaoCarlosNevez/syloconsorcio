@@ -207,6 +207,7 @@ function createNoOpLeadRepository(): ILeadRepository {
     createComment: async () => {
       throw new Error('Database not configured — cannot create comments.')
     },
+    markFirstContact: async () => {},
     findByPhone: async () => null,
     sumWonValueCentsInDefaultFunnel: async () => 0,
     countWonInDefaultFunnel: async () => 0,
