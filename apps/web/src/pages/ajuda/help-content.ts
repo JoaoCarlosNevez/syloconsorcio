@@ -703,7 +703,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               { text: 'Abra a ficha do lead e vá na aba **Adesão**.' },
               { text: 'Em **Venda**, confirme o **Vendedor**.' },
               {
-                text: 'Em **Dados do plano**, preencha a cota: **Administradora**, **Valor do bem**, **Tabela / plano**, **Tipo do bem**, **Forma de pagamento** e, se já souber, **Grupo**, **Número da cota** e **Dia do vencimento do boleto**.',
+                text: 'Em **Dados do plano**, preencha a cota: **Administradora / intermediação**, **Valor do bem**, **Tabela / plano**, **Tipo do bem**, **Prazo (meses)**, **Parcelas** e **Forma de pagamento** e, se já souber, **Grupo**, **Número da cota** e **Dia do vencimento do boleto**.',
+              },
+              {
+                text: 'Se já tiver o contrato, preencha também os dados dele (todos opcionais): **Nº do contrato/proposta**, **Data do contrato**, **Data do pagamento**, **Valor pago**, **Lance**, **Embutido (%)** e **Recursos próprios**.',
               },
               {
                 text: 'Em **Comissão (%)**, informe o percentual de comissão da cota (ex.: 1,5). É uma previsão — a gestão (o Dono, o Supervisor ou o Master da rede) confirma depois.',
@@ -729,6 +732,65 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             kind: 'paragraph',
             audience: { all: ['lead.update'], none: ['commission.manage'] },
             text: 'Depois que a comissão for confirmada, o campo **Comissão (%)** fica travado para você — só o Dono ou o Supervisor muda.',
+          },
+        ],
+      },
+      {
+        id: 'parcelas',
+        title: 'Prazo e parcelas da cota',
+        audience: EDIT_LEADS,
+        keywords: [
+          'parcela',
+          'parcelas',
+          'prazo',
+          'meses',
+          'faixa',
+          'parcela fixa',
+          'outro valor',
+          'contrato',
+          'lance',
+          'embutido',
+          'recursos próprios',
+        ],
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: 'Cada cota tem o **Prazo (meses)** e as **Parcelas**. As parcelas são escritas em faixas: **da** parcela, **até** a parcela e o valor.',
+          },
+          {
+            kind: 'steps',
+            title: 'Parcela fixa (o mesmo valor do começo ao fim):',
+            steps: [
+              { text: 'Preencha o **Prazo (meses)** — ex.: 200.' },
+              {
+                text: 'Em **Parcelas**, deixe uma faixa só: da **1** até a **200**, com o valor (ex.: R$ 534,92).',
+              },
+            ],
+          },
+          {
+            kind: 'steps',
+            title: 'Valor diferente em parte das parcelas:',
+            steps: [
+              {
+                text: 'Na primeira faixa, coloque até onde vai o primeiro valor — ex.: da **1** até a **12**, R$ 800,00.',
+              },
+              {
+                text: 'Clique em **+ Parcela com outro valor**. A nova faixa já começa na parcela seguinte (a **13**): complete até a **200** e o valor, R$ 534,92.',
+              },
+              { text: 'Para tirar uma faixa, clique no **×** ao lado dela.' },
+            ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'As faixas precisam estar em ordem, sem pular nem repetir parcela e com valor — se algo não bater, aparece **Confira as faixas** embaixo.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'No celular, toque em **Parcelas** na cota: abre a folha **Parcelas**, com as mesmas faixas e o botão **Parcela com outro valor**. Toque em **Salvar** no fim.',
+          },
+          {
+            kind: 'warning',
+            text: '**Prazo (meses)** e **Parcelas** são obrigatórios para marcar o Ganho — a menos que o funil não tenha esses campos.',
           },
         ],
       },
@@ -764,6 +826,9 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           'gmail',
           'outlook',
           'cópia',
+          'assunto',
+          'número do contrato',
+          'modelo',
         ],
         blocks: [
           {
@@ -781,6 +846,25 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             ],
           },
           {
+            kind: 'list',
+            title: 'Como o e-mail chega na administradora:',
+            items: [
+              {
+                text: 'Assunto: **NOME DO CLIENTE - Nº DO CONTRATO** (o nome em maiúsculas e o **Nº do contrato/proposta** da cota; com várias cotas, os números vêm separados por **/**).',
+              },
+              {
+                text: 'Corpo no modelo da administradora: **Representação**, **Vendedor (a)**, **Tabela**, **Plano**, **Duração**, **Crédito**, **Parcelas aproximadas**, **Data do contrato**, **Data do pagamento**, **Valor pago**, **Lance**, **Embutido**, **Recursos próprios**, **Horário para ligações**, **Preferência de alocação** e **Obs.**',
+              },
+              {
+                text: 'Os dados pessoais do cliente **não** vão no corpo do e-mail — seguem nos documentos anexados.',
+              },
+            ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'Se a sua organização não envia pelo CRM, **Enviar pra administradora** abre o seu programa de e-mail já com o assunto e o corpo nesse modelo (o texto também fica copiado). Aí é só **anexar os documentos** e enviar.',
+          },
+          {
             kind: 'paragraph',
             text: 'Se o Dono cadastrou **E-mails da equipe em cópia** (em **Configurações → Administradoras**), eles também recebem cópia de toda ficha enviada.',
           },
@@ -790,7 +874,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'tip',
-            text: 'Se a administradora usa um portal, clique em **Copiar ficha** e cole lá.',
+            text: 'Se a administradora usa um portal, clique em **Copiar ficha** e cole lá. O **Copiar ficha** continua com a ficha completa, dados pessoais incluídos.',
           },
           {
             kind: 'warning',
@@ -1876,7 +1960,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               { text: '**Ligar** e **WhatsApp** com um toque.' },
               { text: '**Mudar etapa**, **Registrar** ligação ou visita feita e **Nova tarefa**.' },
               {
-                text: 'Ficha de adesão com fotos dos documentos e a **Comissão (%)** de cada cota.',
+                text: 'Ficha de adesão com fotos dos documentos e, em cada cota, o **Prazo (meses)**, as **Parcelas** (na folha **Parcelas**) e a **Comissão (%)**.',
               },
               { text: 'Enviar o link da proposta por **Copiar link** ou **WhatsApp**.' },
               { text: '**Marcar como ganho** ou **Marcar como perdido**.', audience: EDIT_LEADS },
@@ -1950,10 +2034,22 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             steps: [
               { text: 'Abra o seu **Perfil** e clique em **Editar Perfil**.' },
               {
-                text: 'Em **Foto de perfil**, clique em **Alterar foto** (JPG, PNG ou WEBP) e ajuste o recorte.',
+                text: 'Em **Foto de perfil**, clique em **Alterar foto** e escolha a imagem (JPG, PNG ou WEBP).',
               },
-              { text: 'Ajuste nome, Instagram e cidade e clique em **Salvar alterações**.' },
+              {
+                text: 'Na janela **Ajustar foto**, arraste a imagem para posicionar e use o **Zoom** para enquadrar o rosto. O recorte é sempre quadrado.',
+              },
+              {
+                text: 'Clique em **Usar foto**. A foto já fica salva na hora (aparece **Foto de perfil atualizada!**). **Cancelar** desiste sem trocar nada.',
+              },
+              {
+                text: 'Para ajustar nome, Instagram e cidade, edite os campos e clique em **Salvar alterações**.',
+              },
             ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'Para tirar a foto, use **Remover**, ao lado de **Alterar foto**. No celular: **Perfil** → **Foto de perfil** → **Escolher foto** (o mesmo recorte e **Usar foto**) ou **Remover foto**.',
           },
           {
             kind: 'paragraph',
@@ -2349,6 +2445,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'paragraph',
             text: 'Ele só aparece quando o lead está na **última etapa** do funil. No ADM, todos os itens do checklist precisam estar marcados.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'Se o Ganho for recusado por campo faltando, confira o **Checklist da adesão**: cada cota precisa, entre outros, do **Prazo (meses)** e das **Parcelas** preenchidos.',
           },
         ],
       },
