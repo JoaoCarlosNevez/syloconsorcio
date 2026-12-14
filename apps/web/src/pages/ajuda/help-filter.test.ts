@@ -355,6 +355,20 @@ describe('HELP_MANUAL por papel', () => {
     expect(topicIds(filterManual(HELP_MANUAL, MASTER))).not.toContain('chat/arquivar')
   })
 
+  it('Parcelas em faixas: quem edita lead acha pela busca; o Master não vê', () => {
+    for (const v of [SELLER, BACKOFFICE, MANAGER, OWNER]) {
+      const found = topicIds(searchManual(filterManual(HELP_MANUAL, v), 'parcela com outro valor'))
+      expect(found).toContain('adesao/parcelas')
+    }
+    expect(topicIds(filterManual(HELP_MANUAL, MASTER))).not.toContain('adesao/parcelas')
+  })
+
+  it('e-mail da ficha: assunto no modelo e dados pessoais fora do corpo', () => {
+    const found = searchManual(filterManual(HELP_MANUAL, SELLER), 'assunto contrato')
+    expect(topicIds(found)).toContain('adesao/enviar-ficha')
+    expect(JSON.stringify(found)).toContain('NOME DO CLIENTE - Nº DO CONTRATO')
+  })
+
   it('Administrativo: não tem comissões em lugar nenhum do manual', () => {
     const forBackoffice = filterManual(HELP_MANUAL, BACKOFFICE)
     expect(sectionIds(forBackoffice)).not.toContain('comissoes')
