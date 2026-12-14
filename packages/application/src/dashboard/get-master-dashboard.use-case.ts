@@ -16,22 +16,28 @@
 // - Conversão = média das conversões ponderada pelos leads novos de cada uma
 //   (= ganhos dos novos ÷ novos, a mesma conta do painel do Dono).
 // - Tíquete = valor ÷ vendas.
+// - Comparativo: as mesmas somas no período anterior (o de cada painel, que
+//   é o mesmo pra todas — resolvePeriod) e a variação, como no painel do Dono.
 
 import { AuthorizationError, Role } from '@sylocrm/domain'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
+import { type PeriodSelection, resolvePeriod } from '../shared/period'
 import {
   type GetManagementDashboardUseCase,
   type ManagementDashboard,
   type ManagementPeriod,
+  type PeriodComparison,
+  type PeriodNumbers,
   type SellerPerformance,
-  periodRange,
+  periodDeltas,
+  periodNumbers,
 } from './get-management-dashboard.use-case'
 
 export interface GetMasterDashboardInput {
   masterOrganizationId: string
   userId: string
-  period?: ManagementPeriod
+  period?: PeriodSelection
   now?: Date
 }
 
@@ -39,6 +45,8 @@ export interface RepresentationPerformance {
   id: string
   name: string
   summary: ManagementDashboard['summary']
+  /** Período anterior desta Representação e a variação. */
+  comparison: PeriodComparison
   /** % da meta atingida; null sem meta. */
   goalPercent: number | null
   health: ManagementDashboard['health']
@@ -58,6 +66,11 @@ export interface MasterDashboard {
   period: ManagementPeriod
   periodStart: Date
   periodEnd: Date
+  periodFrom: string
+  periodTo: string
+  periodLabel: string
+  /** Período anterior da rede inteira e a variação. */
+  comparison: PeriodComparison
   totals: ManagementDashboard['summary'] & {
     goalPercent: number | null
     staleAttention: number
@@ -87,6 +100,7 @@ function toRepresentationPerformance(
     id,
     name: dashboard.scope.label,
     summary: dashboard.summary,
+    comparison: dashboard.comparison,
     goalPercent: goalPercentOf(dashboard.summary.wonValueCents, dashboard.summary.goalCents),
     health: dashboard.health,
     backoffice: {
@@ -127,6 +141,17 @@ function networkTotals(rows: RepresentationPerformance[]): MasterDashboard['tota
   }
 }
 
+function sumPrevious(rows: RepresentationPerformance[]): PeriodNumbers {
+  const sum = (pick: (previous: PeriodNumbers) => number) =>
+    rows.reduce((total, row) => total + pick(row.comparison.previous), 0)
+  return periodNumbers({
+    newLeads: sum((p) => p.newLeads),
+    wonCount: sum((p) => p.wonCount),
+    wonValueCents: sum((p) => p.wonValueCents),
+    lostCount: sum((p) => p.lostCount),
+  })
+}
+
 export class GetMasterDashboardUseCase
   implements UseCase<GetMasterDashboardInput, MasterDashboard>
 {
@@ -138,6 +163,7 @@ export class GetMasterDashboardUseCase
   async execute(input: GetMasterDashboardInput): Promise<MasterDashboard> {
     const now = input.now ?? new Date()
     const period = input.period ?? 'month'
+    const resolved = resolvePeriod(period, now)
     const representationIds = await this.organizationRepository.findChildOrganizationIds(
       input.masterOrganizationId,
     )
@@ -166,12 +192,25 @@ export class GetMasterDashboardUseCase
       )
       .sort((a, b) => b.wonValueCents - a.wonValueCents || b.wonCount - a.wonCount)
 
-    const { start, end } = periodRange(period, now)
+    const totals = networkTotals(representations)
+    const previous = sumPrevious(representations)
     return {
-      period,
-      periodStart: start,
-      periodEnd: end,
-      totals: networkTotals(representations),
+      period: resolved.preset,
+      periodStart: resolved.start,
+      periodEnd: resolved.end,
+      periodFrom: resolved.from,
+      periodTo: resolved.to,
+      periodLabel: resolved.label,
+      comparison: {
+        start: resolved.previousStart,
+        end: resolved.previousEnd,
+        from: resolved.previousFrom,
+        to: resolved.previousTo,
+        label: resolved.previousLabel,
+        previous,
+        deltas: periodDeltas(periodNumbers(totals), previous),
+      },
+      totals,
       representations,
       sellers,
     }
@@ -182,7 +221,7 @@ export interface GetMasterRepresentationDashboardInput {
   masterOrganizationId: string
   representationId: string
   userId: string
-  period?: ManagementPeriod
+  period?: PeriodSelection
   funnelId?: string
   sellerUserId?: string
   supervisorUserId?: string

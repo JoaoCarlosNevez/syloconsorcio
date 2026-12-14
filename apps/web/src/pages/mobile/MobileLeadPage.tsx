@@ -14,9 +14,17 @@ import { SendAboutClientModal } from '../../components/chat/SendAboutClientModal
 import { useOpenClientConversation } from '../../hooks/useChat'
 import { type CallResult, useMobileLead } from '../../hooks/useMobileLead'
 import { useActiveOrganization } from '../../hooks/useOrganization'
+import { useOrganizationSettingsQuery } from '../../hooks/useOrganizationSettings'
 import { adhesionMissingFromError, wonBlockers } from '../../lib/adhesion-checklist'
 import type { LeadProposal } from '../../lib/leads-api'
-import { LOST_REASONS, formatMoney, telLink, whatsappLink } from '../../lib/mobile'
+import {
+  EMPTY_LOST_REASON_DRAFT,
+  type LostReasonDraft,
+  OTHER_LOST_REASON,
+  lostReasonOptions,
+  lostReasonPayload,
+} from '../../lib/lost-reasons'
+import { formatMoney, telLink, whatsappLink } from '../../lib/mobile'
 import { LEAD_LOAD_MESSAGES, leadLoadProblem } from '../../lib/mobile-lead-error'
 import { formatPercent } from '../../lib/mobile-profile'
 import { describeProposalViews } from '../../lib/proposal-share'
@@ -57,7 +65,7 @@ function isNoAdhesion(missing: string[]): boolean {
 type SheetState =
   | { kind: 'call' }
   | { kind: 'stage' }
-  | { kind: 'lost'; reason: string | null }
+  | { kind: 'lost'; draft: LostReasonDraft }
   | { kind: 'share'; proposal: LeadProposal; url: string }
   | { kind: 'won' }
   /** Ganho barrado: a ficha de adesão ainda tem campos obrigatórios vazios. */
@@ -142,6 +150,7 @@ export function MobileLeadPage() {
   const navigate = useNavigate()
   const { organizationId } = useActiveOrganization()
   const openClientChat = useOpenClientConversation(organizationId)
+  const orgSettings = useOrganizationSettingsQuery(organizationId)
   const [sendingAboutClient, setSendingAboutClient] = useState(false)
   const { celebrate } = useCelebration()
 
@@ -648,7 +657,7 @@ export function MobileLeadPage() {
           <button
             type="button"
             className={`${styles.btn} ${styles.btnDangerLine} ${styles.btnIcon}`}
-            onClick={() => setSheet({ kind: 'lost', reason: null })}
+            onClick={() => setSheet({ kind: 'lost', draft: EMPTY_LOST_REASON_DRAFT })}
           >
             <XIcon />
             Perdido
@@ -811,26 +820,39 @@ export function MobileLeadPage() {
         <Sheet onClose={() => setSheet(null)}>
           <h3>Por que {firstName} foi perdido?</h3>
           <div className={styles.options}>
-            {LOST_REASONS.map((reason) => (
+            {lostReasonOptions(orgSettings.data?.organization.lostReasons).map((reason) => (
               <button
                 key={reason}
                 type="button"
-                className={`${styles.option} ${sheet.reason === reason ? styles.optionOn : ''}`}
-                onClick={() => setSheet({ kind: 'lost', reason })}
+                className={`${styles.option} ${sheet.draft.reason === reason ? styles.optionOn : ''}`}
+                onClick={() => setSheet({ kind: 'lost', draft: { ...sheet.draft, reason } })}
               >
                 {reason}
               </button>
             ))}
           </div>
+          {sheet.draft.reason === OTHER_LOST_REASON && (
+            <textarea
+              className={`${styles.input} ${styles.textarea}`}
+              rows={3}
+              maxLength={500}
+              value={sheet.draft.other}
+              onChange={(event) =>
+                setSheet({ kind: 'lost', draft: { ...sheet.draft, other: event.target.value } })
+              }
+              placeholder="Descreva o motivo…"
+              aria-label="Descreva o motivo da perda"
+            />
+          )}
           <p className={styles.note}>Só o gestor consegue reabrir um lead perdido.</p>
           <button
             type="button"
             className={`${styles.btn} ${styles.btnDanger}`}
-            disabled={!sheet.reason || m.isSaving}
-            onClick={() =>
-              sheet.reason &&
-              run(() => m.markLost(sheet.reason as string), 'Lead marcado como perdido')
-            }
+            disabled={!lostReasonPayload(sheet.draft) || m.isSaving}
+            onClick={() => {
+              const reason = lostReasonPayload(sheet.draft)
+              if (reason) run(() => m.markLost(reason), 'Lead marcado como perdido')
+            }}
           >
             Marcar como perdido
           </button>

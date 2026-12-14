@@ -26,7 +26,7 @@
 // que cria pode rodar várias vezes sem duplicar. null nas tarefas manuais.
 
 import { sql } from 'drizzle-orm'
-import { check, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { check, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { leads } from './leads'
 import { organizations } from './organizations'
 import { users } from './users'
@@ -60,6 +60,7 @@ export const tasks = pgTable(
   },
   (table) => [
     uniqueIndex('tasks_auto_key_idx').on(table.autoKey),
+    index('tasks_org_completed_at_idx').on(table.organizationId, table.completedAt),
     check(
       'tasks_assignee_check',
       sql`${table.assignedUserId} IS NOT NULL OR ${table.assignedSector} IS NOT NULL`,

@@ -52,6 +52,7 @@ import { BASE_PLAN_HIDDEN_CONFIG_VIEWS, isBasePlan } from '../../lib/base-plan'
 import type { BrowserNotificationPermission } from '../../lib/browser-notifications'
 import { validateIconFile } from '../../lib/icon-validation'
 import { formatBRL } from '../../lib/lead-adapters'
+import { OTHER_LOST_REASON } from '../../lib/lost-reasons'
 import { playNotificationSound } from '../../lib/notification-sound'
 import type { NotificationType } from '../../lib/notifications-api'
 import { formatGoalInput, goalInputToCents } from '../../lib/sales-goals'
@@ -1925,6 +1926,7 @@ function OrganizacaoView() {
   const [newSegment, setNewSegment] = useState('')
   const [newSource, setNewSource] = useState('')
   const [newTag, setNewTag] = useState('')
+  const [newLostReason, setNewLostReason] = useState('')
   const [toast, setToast] = useState('')
 
   const organization = data?.organization
@@ -2062,6 +2064,38 @@ function OrganizacaoView() {
       })
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'Erro ao remover tag.')
+    }
+  }
+
+  async function handleAddLostReason(e: FormEvent) {
+    e.preventDefault()
+    const value = newLostReason.trim()
+    if (!value || !organization) return
+    const current = organization.lostReasons ?? []
+    if (value.toLowerCase() === OTHER_LOST_REASON.toLowerCase()) {
+      setToast('"Outro" já aparece sempre no fim da lista, com campo de texto livre.')
+      return
+    }
+    if (current.some((r) => r.toLowerCase() === value.toLowerCase())) {
+      setToast('Esse motivo já está na lista.')
+      return
+    }
+    try {
+      await updateSettings.mutateAsync({ lostReasons: [...current, value] })
+      setNewLostReason('')
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'Erro ao adicionar motivo.')
+    }
+  }
+
+  async function handleRemoveLostReason(reason: string) {
+    if (!organization) return
+    try {
+      await updateSettings.mutateAsync({
+        lostReasons: (organization.lostReasons ?? []).filter((r) => r !== reason),
+      })
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'Erro ao remover motivo.')
     }
   }
 
@@ -2471,6 +2505,56 @@ function OrganizacaoView() {
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      <div className={styles.settingsCard}>
+        <div className={styles.settingsCardHeader}>
+          <div className={styles.settingsCardTitle}>Motivos de perda</div>
+          <div className={styles.settingsCardDesc}>
+            {isAdmin
+              ? 'Opções do campo Motivo ao marcar um lead como Perdido. "Outro" (com texto livre) aparece sempre no fim.'
+              : 'Apenas o dono da representação pode editar estes dados.'}
+          </div>
+        </div>
+        <div className={styles.settingsCardBody}>
+          {isAdmin && (
+            <form onSubmit={handleAddLostReason} className={styles.segmentInputRow}>
+              <input
+                className={styles.formInput}
+                value={newLostReason}
+                onChange={(e) => setNewLostReason(e.target.value)}
+                placeholder="Ex: Preço, Escolheu concorrente…"
+                maxLength={80}
+              />
+              <button
+                type="submit"
+                className={styles.secondaryBtn}
+                disabled={!newLostReason.trim() || updateSettings.isPending}
+              >
+                <PlusIcon /> Adicionar
+              </button>
+            </form>
+          )}
+          <div className={styles.segmentTagList}>
+            {(organization.lostReasons ?? []).map((reason) => (
+              <span key={reason} className={styles.segmentTag}>
+                {reason}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className={styles.segmentTagRemove}
+                    onClick={() => handleRemoveLostReason(reason)}
+                    disabled={updateSettings.isPending}
+                    aria-label={`Remover ${reason}`}
+                  >
+                    <XIcon />
+                  </button>
+                )}
+              </span>
+            ))}
+            <span className={styles.segmentTag}>{OTHER_LOST_REASON} (texto livre)</span>
+          </div>
         </div>
       </div>
 

@@ -1,3 +1,10 @@
+// DeleteLeadUseCase — apaga um lead dentro do escopo do usuário.
+//
+// Lead ganho (wonAt preenchido) não pode ser apagado: é uma venda — some do
+// painel, das metas, do ranking e das comissões. Reabrir o Ganho antes (quem
+// tem permissão) é o caminho se a venda não aconteceu.
+
+import { ConflictError } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
 import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activity-log.repository'
 import type { ILeadRepository } from '../ports/lead.repository'
@@ -10,6 +17,18 @@ export interface DeleteLeadInput {
   id: string
   userId: string
   membership: MembershipContext
+}
+
+/** Código da resposta HTTP (409) pro front reconhecer o caso. */
+export const WON_LEAD_NOT_DELETABLE_CODE = 'LEAD_WON_NOT_DELETABLE'
+
+export class WonLeadNotDeletableError extends ConflictError {
+  constructor() {
+    super(
+      'Lead ganho não pode ser excluído: é uma venda. Reabra o lead antes, se a venda não aconteceu.',
+    )
+    this.name = 'WonLeadNotDeletableError'
+  }
 }
 
 export class DeleteLeadUseCase implements UseCase<DeleteLeadInput, boolean> {
@@ -28,8 +47,9 @@ export class DeleteLeadUseCase implements UseCase<DeleteLeadInput, boolean> {
       input.userId,
       this.organizationRepository,
     )
-    // Lido antes de apagar só pra o log guardar o nome e o valor.
+    // Lido antes de apagar pra barrar lead ganho e pro log guardar nome e valor.
     const lead = await this.leadRepository.findById(input.id, scope)
+    if (lead?.wonAt) throw new WonLeadNotDeletableError()
     const deleted = await this.leadRepository.delete(input.id, scope)
 
     if (deleted && lead && this.storage) {

@@ -21,12 +21,13 @@ import type { ILeadRepository } from '../ports/lead.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { IPostSalePaymentRepository } from '../ports/post-sale-payment.repository'
 import type { UseCase } from '../ports/use-case'
+import { BUSINESS_UTC_OFFSET_HOURS } from '../shared/business-time-zone'
 import type { ToggleLeadChecklistItemUseCase } from './lead-checklist.use-cases'
 import { resolveLeadScope } from './lead-scope'
 import type { UpdateLeadUseCase } from './update-lead.use-case'
 
 export const PAYMENT_TASK_PREFIX = 'post_sale_payment:'
-const BRASILIA_OFFSET_HOURS = 3
+const BRASILIA_OFFSET_HOURS = BUSINESS_UTC_OFFSET_HOURS
 const MONTHS = [
   'janeiro',
   'fevereiro',
@@ -153,6 +154,8 @@ export class AnswerInstallmentPaymentUseCase
         tasks.map((task) => task.id),
         now,
       )
+      // Tarefa do lead concluída conta como contato.
+      if (!lead.firstContactAt) await this.leadRepository.markFirstContact(lead.id, now)
     }
     const today = brasiliaToday(now)
     await this.activityLog.record({

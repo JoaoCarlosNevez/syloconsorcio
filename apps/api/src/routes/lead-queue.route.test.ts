@@ -53,6 +53,9 @@ const LEAD = {
   assignedUserId: null,
   lostAt: null,
   lostReason: null,
+  wonByUserId: null,
+  wonValueCents: null,
+  firstContactAt: null,
   wonAt: null,
 } as LeadRecord
 

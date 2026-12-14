@@ -100,7 +100,67 @@ export function getMyMonthlyStats(organizationId: string): Promise<MyMonthlyStat
 
 // ── Painel de gestão (início do Dono e do Supervisor) ────────────────────────
 
-export type ManagementPeriod = 'week' | 'month' | 'last_month'
+export type ManagementPeriod = 'today' | 'week' | 'month' | 'last_month' | 'custom'
+
+/** Período escolhido nos painéis. No `custom`, `from`/`to` são datas
+ * YYYY-MM-DD inclusivas (fuso de Recife, como a API). */
+export interface DashboardPeriod {
+  period: ManagementPeriod
+  from: string | null
+  to: string | null
+}
+
+export function periodSearchParams(selection: DashboardPeriod): URLSearchParams {
+  const params = new URLSearchParams({ period: selection.period })
+  if (selection.period === 'custom' && selection.from && selection.to) {
+    params.set('from', selection.from)
+    params.set('to', selection.to)
+  }
+  return params
+}
+
+/** Números do resumo que mudam com o período — os que têm comparativo. */
+export interface PeriodNumbers {
+  newLeads: number
+  wonCount: number
+  wonValueCents: number
+  lostCount: number
+  conversionPercent: number | null
+  avgTicketCents: number | null
+}
+
+/** Variação contra o período anterior; null quando não dá pra comparar. */
+export interface PeriodDeltas {
+  newLeadsPercent: number | null
+  /** Pontos percentuais. */
+  conversionPoints: number | null
+  wonValueCentsPercent: number | null
+  wonCountPercent: number | null
+  avgTicketPercent: number | null
+}
+
+export interface PeriodComparison {
+  start: string
+  end: string
+  from: string
+  to: string
+  /** "1–14 nov", "ontem", "novembro de 2026". */
+  label: string
+  previous: PeriodNumbers
+  deltas: PeriodDeltas
+}
+
+/** Campos de período comuns aos painéis de gestão e do Master. */
+export interface PeriodInfo {
+  period: ManagementPeriod
+  periodStart: string
+  periodEnd: string
+  /** Primeiro e último dia (inclusivo), YYYY-MM-DD. */
+  periodFrom: string
+  periodTo: string
+  periodLabel: string
+  comparison: PeriodComparison
+}
 
 export interface FunnelStageMetrics {
   id: string
@@ -154,10 +214,62 @@ export interface ManagementFilters {
   supervisorUserId: string | null
 }
 
-export interface ManagementDashboard {
-  period: ManagementPeriod
-  periodStart: string
-  periodEnd: string
+/** Quanto falta pra meta e o ritmo necessário (GetManagementDashboardUseCase). */
+export interface GoalGap {
+  goalCents: number
+  soldCents: number
+  /** Meta − vendido, nunca negativo. */
+  remainingCents: number
+  reached: boolean
+  /** O período termina hoje ou depois. */
+  inProgress: boolean
+  /** Dias úteis (seg–sex) que faltam, contando hoje; null em período encerrado. */
+  businessDaysLeft: number | null
+  /** null em período encerrado, meta batida ou sem dia útil restante. */
+  perBusinessDayCents: number | null
+}
+
+export interface DashboardDiagnostics {
+  firstResponse: {
+    avgMinutes: number | null
+    leadsCreated: number
+    contacted: number
+    withoutContact: number
+    previousAvgMinutes: number | null
+    /** Subir é pior. */
+    deltaPercent: number | null
+  }
+  salesCycle: {
+    avgDays: number | null
+    wonCount: number
+    previousAvgDays: number | null
+    /** Subir é pior. */
+    deltaPercent: number | null
+  }
+  activities: {
+    calls: number
+    meetings: number
+    visits: number
+    followUps: number
+    proposals: number
+    total: number
+    previousTotal: number
+    deltaPercent: number | null
+  }
+  /** Mais frequente primeiro. */
+  lostReasons: { reason: string; count: number; valueCents: number }[]
+}
+
+export interface DayActions {
+  overdueTasks: number
+  dueTodayTasks: number
+  leadsWithoutContact: number
+  oldestWithoutContactDays: number | null
+  openPipelineCents: number
+  openPipelineCount: number
+}
+
+export interface ManagementDashboard extends PeriodInfo {
   scope: { kind: 'organization' | 'team' | 'supervisor' | 'seller'; label: string }
   filters: {
     supervisors: { userId: string; name: string }[]
@@ -185,6 +297,11 @@ export interface ManagementDashboard {
     goalCents: number | null
     projectedCents: number | null
   }
+  /** Falta pra meta do período; null sem meta. */
+  goalGap: GoalGap | null
+  diagnostics: DashboardDiagnostics
+  /** Retrato de agora — não depende do período. */
+  dayActions: DayActions
   health: {
     unassigned: number
     staleAttention: number
@@ -228,11 +345,11 @@ export function getBackofficeDashboard(
 
 export function getManagementDashboard(
   organizationId: string,
-  period: ManagementPeriod,
+  period: DashboardPeriod,
   funnelId: string | null,
   filters: ManagementFilters,
 ): Promise<ManagementDashboard> {
-  const params = new URLSearchParams({ period })
+  const params = periodSearchParams(period)
   if (funnelId) params.set('funnelId', funnelId)
   if (filters.sellerUserId) params.set('sellerUserId', filters.sellerUserId)
   if (filters.supervisorUserId) params.set('supervisorUserId', filters.supervisorUserId)
@@ -243,10 +360,10 @@ export function getManagementDashboard(
  * servidor força o recorte e tira colegas, fila, ADM e Pós-venda. */
 export function getMyPerformance(
   organizationId: string,
-  period: ManagementPeriod,
+  period: DashboardPeriod,
   funnelId: string | null,
 ): Promise<ManagementDashboard> {
-  const params = new URLSearchParams({ period })
+  const params = periodSearchParams(period)
   if (funnelId) params.set('funnelId', funnelId)
   return apiClient.get<ManagementDashboard>(`/dashboard/me/performance?${params}`, {
     organizationId,
@@ -259,6 +376,7 @@ export interface RepresentationPerformance {
   id: string
   name: string
   summary: ManagementDashboard['summary']
+  comparison: PeriodComparison
   goalPercent: number | null
   health: ManagementDashboard['health']
   backoffice: { openCount: number; staleCount: number }
@@ -271,10 +389,7 @@ export interface NetworkSeller extends SellerPerformance {
   representationName: string
 }
 
-export interface MasterDashboard {
-  period: ManagementPeriod
-  periodStart: string
-  periodEnd: string
+export interface MasterDashboard extends PeriodInfo {
   totals: ManagementDashboard['summary'] & {
     goalPercent: number | null
     staleAttention: number
@@ -289,9 +404,11 @@ export interface MasterDashboard {
 
 export function getMasterDashboard(
   organizationId: string,
-  period: ManagementPeriod,
+  period: DashboardPeriod,
 ): Promise<MasterDashboard> {
-  return apiClient.get<MasterDashboard>(`/dashboard/master?period=${period}`, { organizationId })
+  return apiClient.get<MasterDashboard>(`/dashboard/master?${periodSearchParams(period)}`, {
+    organizationId,
+  })
 }
 
 // ── Engajamento operacional (Perfil) ─────────────────────────────────────────

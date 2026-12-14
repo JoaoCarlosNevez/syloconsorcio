@@ -6,20 +6,19 @@
 
 import { Skeleton } from '@sylocrm/ui'
 import { useState } from 'react'
+import { NowBadge, comparisonOf } from '../../components/dashboard/DeltaIndicator'
+import { PeriodPicker } from '../../components/dashboard/PeriodPicker'
 import { AppLayout } from '../../components/layout/AppLayout'
 import { useMasterDashboardQuery } from '../../hooks/useDashboard'
+import { useDashboardPeriod } from '../../hooks/useDashboardPeriod'
 import { useActiveOrganization } from '../../hooks/useOrganization'
-import type {
-  ManagementPeriod,
-  MasterDashboard,
-  RepresentationPerformance,
-} from '../../lib/dashboard-api'
+import type { MasterDashboard, RepresentationPerformance } from '../../lib/dashboard-api'
 import {
   AlertIcon,
   ClockIcon,
   GoalCell,
-  PERIODS,
   PERIOD_NOUN,
+  PeriodNote,
   StatCard,
   TargetIcon,
   TrendIcon,
@@ -28,6 +27,7 @@ import {
   formatMoneyShort,
   formatPercent,
   plural,
+  showsGoalBar,
 } from './ManagementHome'
 import styles from './ManagementHome.module.css'
 import masterStyles from './MasterHome.module.css'
@@ -36,19 +36,17 @@ import masterStyles from './MasterHome.module.css'
 const SELLERS_PREVIEW = 10
 
 function NetworkSalesCard({ data }: { data: MasterDashboard }) {
-  const { wonValueCents, wonCount, avgTicketCents, goalCents, goalPercent, projectedCents } =
-    data.totals
+  const { wonValueCents, goalCents, goalPercent, projectedCents } = data.totals
   return (
     <StatCard
       label="Vendas da rede"
       value={formatMoneyShort(wonValueCents)}
-      caption={`${plural(wonCount, 'venda', 'vendas')} ${PERIOD_NOUN[data.period]}${
-        avgTicketCents ? ` · ticket ${formatMoneyShort(avgTicketCents)}` : ''
-      }`}
+      caption={`Valor ganho ${PERIOD_NOUN[data.period]}`}
       icon={<TrophyIcon />}
       tone="gold"
+      comparison={comparisonOf(data, 'wonValueCentsPercent')}
     >
-      {goalCents && data.period !== 'week' ? (
+      {goalCents && showsGoalBar(data.period) ? (
         <div className={styles.goal}>
           <div className={styles.goalTrack}>
             <div
@@ -227,8 +225,8 @@ function NetworkSellersTable({ data }: { data: MasterDashboard }) {
 function MasterSkeleton() {
   return (
     <>
-      <div className={styles.cardGrid}>
-        {[0, 1, 2, 3].map((i) => (
+      <div className={styles.cardGridAuto}>
+        {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton
             key={i}
             variant="rect"
@@ -246,7 +244,7 @@ function MasterSkeleton() {
 
 export function MasterHome() {
   const { organizationId, membership, setActiveOrganizationId } = useActiveOrganization()
-  const [period, setPeriod] = useState<ManagementPeriod>('month')
+  const { value: period, setPeriod } = useDashboardPeriod()
   const { data, isLoading, isError, error, refetch } = useMasterDashboardQuery(
     organizationId,
     period,
@@ -261,22 +259,7 @@ export function MasterHome() {
             <p className={styles.subtitle}>{membership?.organizationName}</p>
           </div>
           <div className={styles.headerControls}>
-            <fieldset className={styles.periodToggle} aria-label="Período">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  className={
-                    p.key === period
-                      ? `${styles.periodBtn} ${styles.periodBtnActive}`
-                      : styles.periodBtn
-                  }
-                  onClick={() => setPeriod(p.key)}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </fieldset>
+            <PeriodPicker value={period} onChange={setPeriod} />
           </div>
         </header>
 
@@ -301,33 +284,59 @@ export function MasterHome() {
           </section>
         ) : (
           <>
-            <div className={styles.cardGrid}>
+            <PeriodNote data={data} />
+            <div className={styles.cardGridAuto}>
               <NetworkSalesCard data={data} />
               <StatCard
                 label="Novos leads"
                 value={data.totals.newLeads.toLocaleString('pt-BR')}
-                caption={`Entraram ${PERIOD_NOUN[period]} em ${plural(
+                caption={`Entraram ${PERIOD_NOUN[data.period]} em ${plural(
                   data.representations.length,
                   'representação',
                   'representações',
                 )}`}
                 icon={<UsersIcon />}
+                comparison={comparisonOf(data, 'newLeadsPercent')}
               />
               <StatCard
                 label="Taxa de conversão"
                 value={formatPercent(data.totals.conversionPercent)}
-                caption={`Dos novos leads ${PERIOD_NOUN[period]}, já ganhos`}
+                caption={`Ganhos ÷ (ganhos + perdidos) ${PERIOD_NOUN[data.period]}`}
                 icon={<TrendIcon />}
+                comparison={comparisonOf(data, 'conversionPoints')}
               />
+              <StatCard
+                label="Quantidade de vendas"
+                value={data.totals.wonCount.toLocaleString('pt-BR')}
+                caption={`${plural(data.totals.lostCount, 'perdido', 'perdidos')} ${
+                  PERIOD_NOUN[data.period]
+                }`}
+                icon={<TrophyIcon />}
+                comparison={comparisonOf(data, 'wonCountPercent')}
+              />
+              <StatCard
+                label="Ticket médio"
+                value={
+                  data.totals.avgTicketCents === null
+                    ? '—'
+                    : formatMoneyShort(data.totals.avgTicketCents)
+                }
+                caption={`Valor ÷ vendas ${PERIOD_NOUN[data.period]}`}
+                icon={<TrendIcon />}
+                comparison={comparisonOf(data, 'avgTicketPercent')}
+              />
+            </div>
+
+            <h2 className={styles.sectionTitle}>
+              Saúde da rede <NowBadge label="Situação atual" />
+            </h2>
+            <div className={styles.cardGridAuto}>
               <StatCard
                 label="Leads em aberto"
                 value={data.totals.openLeads.toLocaleString('pt-BR')}
                 caption="No pipeline de vendas da rede"
                 icon={<TargetIcon />}
               />
-            </div>
-
-            <div className={styles.cardGrid}>
               <StatCard
                 label="Parados +7 dias"
                 value={String(data.totals.staleAttention)}

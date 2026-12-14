@@ -5,6 +5,7 @@
 import { Skeleton } from '@sylocrm/ui'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { type CardComparison, DeltaIndicator } from '../../components/dashboard/DeltaIndicator'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useMyLeadOffersQuery } from '../../hooks/useLeadQueue'
 import { useNotificationsQuery } from '../../hooks/useNotifications'
@@ -121,12 +122,15 @@ export function Stat({
   caption,
   tone = 'default',
   to,
+  comparison,
 }: {
   label: string
   value: string
   caption?: string
   tone?: 'default' | 'danger' | 'ok'
   to?: string
+  /** Variação contra o período anterior (números do período). */
+  comparison?: CardComparison
 }) {
   const className = `${styles.card} ${styles.stat} ${tone === 'danger' ? styles.statDanger : ''} ${tone === 'ok' ? styles.statOk : ''}`
   const body = (
@@ -134,6 +138,7 @@ export function Stat({
       <span className={styles.statLabel}>{label}</span>
       <strong className={styles.statValue}>{value}</strong>
       {caption && <span className={styles.statCaption}>{caption}</span>}
+      {comparison && <DeltaIndicator comparison={comparison} />}
     </>
   )
   return to ? (

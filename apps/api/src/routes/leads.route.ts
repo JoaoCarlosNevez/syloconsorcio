@@ -91,6 +91,8 @@ import {
   ToggleLeadChecklistItemUseCase,
   UpdateLeadUseCase,
   UploadAdhesionDocumentUseCase,
+  WON_LEAD_NOT_DELETABLE_CODE,
+  WonLeadNotDeletableError,
 } from '@sylocrm/application'
 import { AuthorizationError, Permission, ValidationError } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
@@ -250,8 +252,11 @@ const updateLeadSchema = z.object({
   stageId: z.string().uuid().optional(),
   assignedUserId: z.string().uuid().nullable().optional(),
   lost: z.boolean().optional(),
-  // Motivo da perda — obrigatório junto com lost: true (UpdateLeadUseCase).
+  // Motivo da perda — obrigatório junto com lost: true (UpdateLeadUseCase):
+  // um item de organizations.lostReasons, ou "Outro" com
+  // lostReasonOther (texto livre) — validado no UpdateLeadUseCase (lost-reasons.ts).
   lostReason: z.string().trim().min(1).max(500).optional(),
+  lostReasonOther: z.string().trim().min(1).max(500).optional(),
   won: z.boolean().optional(),
   tags: z.array(z.string().min(1)).optional(),
   notes: z.string().nullable().optional(),
@@ -1158,11 +1163,22 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     async (request, reply) => {
       const context = request.authContext as NonNullable<typeof request.authContext>
 
-      const deleted = await deleteLead.execute({
-        id: request.params.id,
-        userId: context.userId,
-        membership: context.currentMembership,
-      })
+      let deleted: boolean
+      try {
+        deleted = await deleteLead.execute({
+          id: request.params.id,
+          userId: context.userId,
+          membership: context.currentMembership,
+        })
+      } catch (error) {
+        // Lead ganho é uma venda: não pode ser apagado (reabrir antes).
+        if (error instanceof WonLeadNotDeletableError) {
+          return reply
+            .status(409)
+            .send({ error: error.message, code: WON_LEAD_NOT_DELETABLE_CODE, status: 409 })
+        }
+        throw error
+      }
 
       if (!deleted) {
         return reply

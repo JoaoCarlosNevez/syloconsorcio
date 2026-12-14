@@ -16,6 +16,8 @@ export interface UpdateOrganizationSettingsPayload {
   leadSegments?: string[]
   leadSources?: string[]
   leadTags?: string[]
+  /** "Outro" é reservado: a API tira da lista. */
+  lostReasons?: string[]
   salesGoalCents?: number | null
   adhesionCcEmails?: string[]
 }

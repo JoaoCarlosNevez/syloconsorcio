@@ -316,6 +316,40 @@ describe('PATCH /organization', () => {
     )
   })
 
+  it('allows an ADMIN to update lostReasons, dropping blanks, repeats and "Outro"', async () => {
+    const organizationRepository = buildOrganizationRepository({
+      update: vi.fn().mockResolvedValue({ ...SAMPLE_ORG, lostReasons: ['Preço', 'Desistiu'] }),
+    })
+    const app = buildTestApp({ organizationRepository })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/organization',
+      headers: AUTH_HEADERS,
+      payload: { lostReasons: [' Preço ', 'preço', 'Outro', 'Desistiu'] },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(organizationRepository.update).toHaveBeenCalledWith(ORG_ID, {
+      lostReasons: ['Preço', 'Desistiu'],
+    })
+  })
+
+  it('returns 403 when a SELLER tries to change lostReasons', async () => {
+    const organizationRepository = buildOrganizationRepository()
+    const app = buildTestApp({ membership: SELLER_MEMBERSHIP, organizationRepository })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/organization',
+      headers: AUTH_HEADERS,
+      payload: { lostReasons: ['Preço'] },
+    })
+
+    expect(response.statusCode).toBe(403)
+    expect(organizationRepository.update).not.toHaveBeenCalled()
+  })
+
   it('allows an ADMIN to set and clear the organization sales goal', async () => {
     const organizationRepository = buildOrganizationRepository({
       update: vi.fn().mockResolvedValue({ ...SAMPLE_ORG, salesGoalCents: 5_000_000_00 }),

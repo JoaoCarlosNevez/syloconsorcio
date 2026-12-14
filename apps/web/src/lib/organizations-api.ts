@@ -30,6 +30,10 @@ export interface Organization {
   /** Tags configuradas (ex: "Quente", "Frio") — usadas no editor de tags do
    * lead e no filtro "Todas as tags" do Kanban. */
   leadTags: string[]
+  /** Motivos de perda do modal de Perdido (lista fixa do Dono). "Outro" com
+   * texto livre é sempre oferecido à parte e nunca vem aqui. Opcional
+   * enquanto a API antiga (sem o campo) ainda responde. */
+  lostReasons?: string[]
   /** Meta de vendas mensal da organização, em centavos de crédito. null = sem meta. */
   salesGoalCents: number | null
   /** E-mails da equipe em cópia em toda ficha enviada pra administradora.

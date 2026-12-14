@@ -55,6 +55,9 @@ const SAMPLE_LEAD: LeadRecord = {
   stageChangedAt: new Date('2026-01-01T00:00:00Z'),
   lostAt: null,
   lostReason: null,
+  wonByUserId: null,
+  wonValueCents: null,
+  firstContactAt: null,
   wonAt: null,
   tags: [],
   notes: null,
@@ -103,12 +106,15 @@ const TARGET_FUNNEL = {
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 }
 
+const LOST_REASONS = ['Preço', 'Escolheu concorrente', 'Sem retorno']
+
 function buildOrganizationRepository(): IOrganizationRepository {
   return {
     findChildOrganizationIds: vi.fn().mockResolvedValue([]),
     create: vi.fn(),
     list: vi.fn().mockResolvedValue([]),
-    findById: vi.fn().mockResolvedValue(null),
+    // Só lostReasons importa aqui (validação do motivo de perda).
+    findById: vi.fn().mockResolvedValue({ lostReasons: LOST_REASONS }),
     update: vi.fn(),
   }
 }
@@ -140,6 +146,7 @@ function buildLeadRepository(overrides: Partial<ILeadRepository> = {}): ILeadRep
     listAssignmentHistory: vi.fn(),
     listComments: vi.fn(),
     createComment: vi.fn(),
+    markFirstContact: vi.fn(),
     sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(0),
     findByPhone: vi.fn().mockResolvedValue(null),
     ...overrides,
@@ -570,6 +577,63 @@ describe('UpdateLeadUseCase', () => {
     expect(leadRepository.update).not.toHaveBeenCalled()
   })
 
+  describe('first contact on leaving the first stage', () => {
+    const MOVED_AT = new Date('2026-03-01T12:00:00Z')
+
+    function setupMove(before: Partial<LeadRecord>) {
+      const leadRepository = buildLeadRepository({
+        findById: vi.fn().mockResolvedValue({ ...SAMPLE_LEAD, ...before }),
+        update: vi.fn().mockResolvedValue({
+          ...SAMPLE_LEAD,
+          ...before,
+          stageId: LAST_STAGE_ID,
+          stageChangedAt: MOVED_AT,
+        }),
+      })
+      const useCase = new UpdateLeadUseCase(
+        leadRepository,
+        buildOrganizationRepository(),
+        buildFunnelRepository(),
+      )
+      const run = () =>
+        useCase.execute({
+          id: 'lead-01',
+          userId: 'user-01',
+          membership: MEMBERSHIP,
+          changes: { stageId: LAST_STAGE_ID },
+        })
+      return { leadRepository, run }
+    }
+
+    it('records it when the lead leaves the first stage', async () => {
+      const { leadRepository, run } = setupMove({ stageId: FIRST_STAGE_ID })
+
+      const result = await run()
+
+      expect(leadRepository.markFirstContact).toHaveBeenCalledWith('lead-01', MOVED_AT)
+      expect(result?.firstContactAt).toEqual(MOVED_AT)
+    })
+
+    it('keeps an existing first contact', async () => {
+      const { leadRepository, run } = setupMove({
+        stageId: FIRST_STAGE_ID,
+        firstContactAt: new Date('2026-02-01T00:00:00Z'),
+      })
+
+      await run()
+
+      expect(leadRepository.markFirstContact).not.toHaveBeenCalled()
+    })
+
+    it('ignores moves that do not start at the first stage', async () => {
+      const { leadRepository, run } = setupMove({ stageId: 'stage-middle' })
+
+      await run()
+
+      expect(leadRepository.markFirstContact).not.toHaveBeenCalled()
+    })
+  })
+
   it('records the stage change and edited fields in the activity log', async () => {
     const leadRepository = buildLeadRepository({
       findById: vi.fn().mockResolvedValue({ ...SAMPLE_LEAD, stageId: FIRST_STAGE_ID }),
@@ -632,12 +696,12 @@ describe('UpdateLeadUseCase', () => {
     expect(leadRepository.update).not.toHaveBeenCalled()
   })
 
-  it('stores the trimmed reason and logs it with the loss', async () => {
+  it('stores a reason from the organization list and logs it with the loss', async () => {
     const leadRepository = buildLeadRepository({
       update: vi.fn().mockResolvedValue({
         ...SAMPLE_LEAD,
         lostAt: new Date(),
-        lostReason: 'Achou a parcela alta',
+        lostReason: 'Escolheu concorrente',
       }),
     })
     const activityLog: IActivityLogRepository = { record: vi.fn(), list: vi.fn() }
@@ -652,19 +716,81 @@ describe('UpdateLeadUseCase', () => {
       id: 'lead-01',
       userId: 'user-01',
       membership: MEMBERSHIP,
-      changes: { lost: true, lostReason: '  Achou a parcela alta ' },
+      changes: { lost: true, lostReason: '  Escolheu concorrente ' },
     })
 
     expect(leadRepository.update).toHaveBeenCalledWith(
       'lead-01',
       expect.anything(),
-      expect.objectContaining({ lost: true, lostReason: 'Achou a parcela alta' }),
+      expect.objectContaining({ lost: true, lostReason: 'Escolheu concorrente' }),
     )
     expect(activityLog.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'lead.lost',
-        metadata: expect.objectContaining({ reason: 'Achou a parcela alta' }),
+        metadata: expect.objectContaining({ reason: 'Escolheu concorrente' }),
       }),
+    )
+  })
+
+  it('stores "Outro" with the free text as "Outro: <texto>"', async () => {
+    const leadRepository = buildLeadRepository()
+    const useCase = new UpdateLeadUseCase(
+      leadRepository,
+      buildOrganizationRepository(),
+      buildFunnelRepository(),
+    )
+
+    await useCase.execute({
+      id: 'lead-01',
+      userId: 'user-01',
+      membership: MEMBERSHIP,
+      changes: { lost: true, lostReason: 'Outro', lostReasonOther: '  Achou a parcela alta ' },
+    })
+
+    const changes = vi.mocked(leadRepository.update).mock.calls[0]?.[2]
+    expect(changes).toMatchObject({ lost: true, lostReason: 'Outro: Achou a parcela alta' })
+    // O texto livre não vai pro repositório como campo próprio.
+    expect(changes).not.toHaveProperty('lostReasonOther')
+  })
+
+  it('rejects "Outro" without text', async () => {
+    const leadRepository = buildLeadRepository()
+    const useCase = new UpdateLeadUseCase(
+      leadRepository,
+      buildOrganizationRepository(),
+      buildFunnelRepository(),
+    )
+
+    for (const changes of [
+      { lost: true, lostReason: 'Outro' },
+      { lost: true, lostReason: 'Outro', lostReasonOther: '   ' },
+    ]) {
+      await expect(
+        useCase.execute({ id: 'lead-01', userId: 'user-01', membership: MEMBERSHIP, changes }),
+      ).rejects.toThrow(ValidationError)
+    }
+    expect(leadRepository.update).not.toHaveBeenCalled()
+  })
+
+  it('stores free text from an old app as "Outro: <text>" instead of failing', async () => {
+    const leadRepository = buildLeadRepository()
+    const useCase = new UpdateLeadUseCase(
+      leadRepository,
+      buildOrganizationRepository(),
+      buildFunnelRepository(),
+    )
+
+    await useCase.execute({
+      id: 'lead-01',
+      userId: 'user-01',
+      membership: MEMBERSHIP,
+      changes: { lost: true, lostReason: 'Achou a parcela alta' },
+    })
+
+    expect(leadRepository.update).toHaveBeenCalledWith(
+      'lead-01',
+      expect.anything(),
+      expect.objectContaining({ lost: true, lostReason: 'Outro: Achou a parcela alta' }),
     )
   })
 

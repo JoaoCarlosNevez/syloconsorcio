@@ -1,12 +1,11 @@
 // Semana corrente (segunda a domingo) no fuso de Brasília, como intervalo
 // [start, end) em UTC — base do ranking "da semana".
 
-// Brasília é UTC-3 fixo desde o fim do horário de verão (2019).
-const BRASILIA_UTC_OFFSET_HOURS = 3
+import { BUSINESS_TIME_ZONE, BUSINESS_UTC_OFFSET_HOURS } from './business-time-zone'
 
 export function currentWeekInBrasilia(now: Date): { start: Date; end: Date } {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: BUSINESS_TIME_ZONE,
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
@@ -18,7 +17,7 @@ export function currentWeekInBrasilia(now: Date): { start: Date; end: Date } {
   const weekday = new Date(Date.UTC(year, month, day)).getUTCDay()
   const mondayDay = day - ((weekday + 6) % 7)
   return {
-    start: new Date(Date.UTC(year, month, mondayDay, BRASILIA_UTC_OFFSET_HOURS)),
-    end: new Date(Date.UTC(year, month, mondayDay + 7, BRASILIA_UTC_OFFSET_HOURS)),
+    start: new Date(Date.UTC(year, month, mondayDay, BUSINESS_UTC_OFFSET_HOURS)),
+    end: new Date(Date.UTC(year, month, mondayDay + 7, BUSINESS_UTC_OFFSET_HOURS)),
   }
 }

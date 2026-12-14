@@ -98,6 +98,9 @@ const SAMPLE_LEAD: LeadRecord = {
   stageChangedAt: new Date('2026-01-01T00:00:00Z'),
   lostAt: null,
   lostReason: null,
+  wonByUserId: null,
+  wonValueCents: null,
+  firstContactAt: null,
   wonAt: null,
   tags: [],
   notes: null,
@@ -223,6 +226,7 @@ function buildLeadRepository(overrides: Partial<ILeadRepository> = {}): ILeadRep
     createComment: vi.fn().mockResolvedValue(SAMPLE_COMMENT),
     sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(0),
     countWonInDefaultFunnel: vi.fn().mockResolvedValue(0),
+    markFirstContact: vi.fn(),
     wonTotalsByAssigneeInDefaultFunnel: vi.fn().mockResolvedValue(new Map()),
     findByPhone: vi.fn().mockResolvedValue(null),
     ...overrides,
@@ -1071,16 +1075,31 @@ describe('PATCH /leads/:id', () => {
       method: 'PATCH',
       url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
-      payload: { lost: true, lostReason: 'Fechou com o banco' },
+      payload: { lost: true, lostReason: 'Outro', lostReasonOther: 'Fechou com o banco' },
     })
 
     expect(response.statusCode).toBe(200)
     expect(update).toHaveBeenCalledWith(
       'a0000000-0000-4000-8000-000000000001',
       expect.anything(),
-      expect.objectContaining({ lost: true }),
+      expect.objectContaining({ lost: true, lostReason: 'Outro: Fechou com o banco' }),
     )
     expect(response.json<{ lostAt: string | null }>().lostAt).not.toBeNull()
+  })
+
+  it('returns 400 when the loss reason is "Outro" without text', async () => {
+    const update = vi.fn()
+    const app = buildTestApp({ leadRepository: buildLeadRepository({ update }) })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
+      headers: AUTH_HEADERS,
+      payload: { lost: true, lostReason: 'Outro' },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('returns 400 when marking a lead as lost without a reason', async () => {
@@ -1145,7 +1164,7 @@ describe('PATCH /leads/:id', () => {
       method: 'PATCH',
       url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
-      payload: { lost: true, lostReason: 'Fechou com o banco' },
+      payload: { lost: true, lostReason: 'Outro', lostReasonOther: 'Fechou com o banco' },
     })
 
     expect(response.statusCode).toBe(200)
@@ -1500,6 +1519,28 @@ describe('DELETE /leads/:id', () => {
 
     expect(response.statusCode).toBe(204)
     expect(leadRepository.delete).toHaveBeenCalled()
+  })
+
+  it('returns 409 LEAD_WON_NOT_DELETABLE when the lead is won', async () => {
+    const leadRepository = buildLeadRepository({
+      findById: vi.fn().mockResolvedValue({
+        ...SAMPLE_LEAD,
+        wonAt: new Date('2026-02-01T00:00:00Z'),
+        wonByUserId: SAMPLE_LEAD.assignedUserId,
+        wonValueCents: SAMPLE_LEAD.valueCents,
+      }),
+    })
+    const app = buildTestApp({ membership: ADMIN_MEMBERSHIP, leadRepository })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(409)
+    expect(response.json()).toMatchObject({ code: 'LEAD_WON_NOT_DELETABLE', status: 409 })
+    expect(leadRepository.delete).not.toHaveBeenCalled()
   })
 })
 

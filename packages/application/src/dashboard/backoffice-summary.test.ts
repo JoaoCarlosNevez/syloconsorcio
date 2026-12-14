@@ -35,6 +35,9 @@ function lead(id: string, funnelId: string, stageId: string, daysAgo: number): O
     assignedUserId: 'ana',
     valueCents: 100,
     stageChangedAt: new Date(NOW.getTime() - daysAgo * DAY),
+    createdAt: new Date(NOW.getTime() - daysAgo * DAY),
+    firstContactAt: null,
+    clientId: null,
   }
 }
 

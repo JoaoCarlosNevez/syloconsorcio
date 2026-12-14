@@ -11,13 +11,19 @@ export class DrizzleAchievementsRepository implements IAchievementsRepository {
 
   async listWonSales(scope: AchievementsScope): Promise<{ wonAt: Date; valueCents: number }[]> {
     const rows = await this.db
-      .select({ wonAt: leads.wonAt, valueCents: leads.valueCents })
+      .select({
+        wonAt: leads.wonAt,
+        // Valor e dono da venda no momento do Ganho (coalesce cobre ganhos antigos).
+        valueCents: sql<number>`coalesce(${leads.wonValueCents}, ${leads.valueCents})`.mapWith(
+          Number,
+        ),
+      })
       .from(leads)
       .innerJoin(funnels, eq(funnels.id, leads.funnelId))
       .where(
         and(
           eq(leads.organizationId, scope.organizationId),
-          eq(leads.assignedUserId, scope.userId),
+          sql`coalesce(${leads.wonByUserId}, ${leads.assignedUserId}) = ${scope.userId}`,
           eq(funnels.isDefault, true),
           isNotNull(leads.wonAt),
         ),

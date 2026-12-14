@@ -159,3 +159,50 @@ describe('UpdateTaskUseCase — notifications', () => {
     expect(notifications.notify).not.toHaveBeenCalled()
   })
 })
+
+describe('UpdateTaskUseCase — first contact', () => {
+  const COMPLETED_AT = new Date('2026-02-02T10:00:00Z')
+
+  function setup(before: TaskRecord, after: TaskRecord) {
+    const leadContacts = { markFirstContact: vi.fn() }
+    const useCase = new UpdateTaskUseCase(
+      buildTaskRepository(before, after),
+      buildOrganizationRepository(),
+      undefined,
+      buildNotificationRepository(),
+      leadContacts,
+    )
+    const run = () =>
+      useCase.execute({
+        id: TASK.id,
+        userId: MANAGER_ID,
+        membership: MEMBERSHIP,
+        changes: { status: 'concluida' },
+      })
+    return { leadContacts, run }
+  }
+
+  it('records the first contact when a lead task is completed', async () => {
+    const before = { ...TASK, leadId: 'lead-01' }
+    const { leadContacts, run } = setup(before, {
+      ...before,
+      status: 'concluida',
+      completedAt: COMPLETED_AT,
+    })
+
+    await run()
+
+    expect(leadContacts.markFirstContact).toHaveBeenCalledWith('lead-01', COMPLETED_AT)
+  })
+
+  it('ignores tasks without a lead and tasks that were already completed', async () => {
+    const noLead = setup(TASK, { ...TASK, status: 'concluida', completedAt: COMPLETED_AT })
+    await noLead.run()
+    expect(noLead.leadContacts.markFirstContact).not.toHaveBeenCalled()
+
+    const done = { ...TASK, leadId: 'lead-01', status: 'concluida' as const }
+    const again = setup(done, done)
+    await again.run()
+    expect(again.leadContacts.markFirstContact).not.toHaveBeenCalled()
+  })
+})
