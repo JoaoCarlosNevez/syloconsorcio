@@ -244,11 +244,18 @@ export class DrizzleLeadRepository implements ILeadRepository {
         ...rest,
         updatedAt: new Date(),
         ...(input.stageId ? { stageChangedAt: new Date() } : {}),
-        // Perder grava o motivo; reabrir limpa.
+        // Perder grava a data e o motivo; reabrir limpa. Reenviar won/lost: true
+        // num lead já fechado mantém a data original (senão a venda pularia de
+        // período no painel e nas metas) e o motivo, se não vier outro.
         ...(lost !== undefined
-          ? { lostAt: lost ? new Date() : null, lostReason: lost ? (lostReason ?? null) : null }
+          ? lost
+            ? {
+                lostAt: sql`coalesce(${leads.lostAt}, now())`,
+                lostReason: lostReason ?? sql`${leads.lostReason}`,
+              }
+            : { lostAt: null, lostReason: null }
           : {}),
-        ...(won !== undefined ? { wonAt: won ? new Date() : null } : {}),
+        ...(won !== undefined ? { wonAt: won ? sql`coalesce(${leads.wonAt}, now())` : null } : {}),
       })
       .where(and(eq(leads.id, id), ...buildScopeConditions(scope)))
       .returning(LEAD_COLUMNS)
