@@ -317,6 +317,114 @@ describe('GET /dashboard/management', () => {
   })
 })
 
+describe('GET /dashboard/management — período', () => {
+  const MANAGER_MEMBERSHIP: UserMembership = { ...SELLER_MEMBERSHIP, role: Role.MANAGER }
+
+  function buildPeriodApp() {
+    const statsByAssignee = vi
+      .fn()
+      .mockResolvedValue([
+        { assignedUserId: null, created: 2, lostCount: 0, wonCount: 1, wonValueCents: 100_00 },
+      ])
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(),
+      membershipRepository: buildMembershipRepository(MANAGER_MEMBERSHIP),
+      managementDashboardRepository: {
+        listOpenLeads: vi.fn().mockResolvedValue([]),
+        statsByAssignee,
+        countPendingQueueOffers: vi.fn().mockResolvedValue(0),
+        wonInFunnelByAssignee: vi.fn().mockResolvedValue([]),
+      },
+    })
+    return { app, statsByAssignee }
+  }
+
+  it('queries the custom range (inclusive end, Recife time) and the same days before', async () => {
+    const { app, statsByAssignee } = buildPeriodApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/dashboard/management?period=custom&from=2026-12-01&to=2026-12-10',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(statsByAssignee).toHaveBeenCalledWith(
+      ORG_ID,
+      new Date('2026-12-01T03:00:00Z'),
+      new Date('2026-12-11T03:00:00Z'),
+    )
+    expect(statsByAssignee).toHaveBeenCalledWith(
+      ORG_ID,
+      new Date('2026-11-21T03:00:00Z'),
+      new Date('2026-12-01T03:00:00Z'),
+    )
+    expect(response.json()).toMatchObject({
+      period: 'custom',
+      periodStart: '2026-12-01T03:00:00.000Z',
+      periodEnd: '2026-12-11T03:00:00.000Z',
+      periodFrom: '2026-12-01',
+      periodTo: '2026-12-10',
+      periodLabel: '1–10 dez',
+      comparison: {
+        start: '2026-11-21T03:00:00.000Z',
+        end: '2026-12-01T03:00:00.000Z',
+        label: '21–30 nov',
+        previous: { newLeads: 2, wonCount: 1 },
+        deltas: { newLeadsPercent: 0, wonValueCentsPercent: 0 },
+      },
+    })
+  })
+
+  it('treats from/to without a period as custom', async () => {
+    const { app } = buildPeriodApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/dashboard/management?from=2026-12-01&to=2026-12-01',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ period: 'custom', periodTo: '2026-12-01' })
+  })
+
+  it('accepts today', async () => {
+    const { app } = buildPeriodApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/dashboard/management?period=today',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ period: 'today', periodLabel: 'Hoje' })
+  })
+
+  it.each([
+    ['custom without dates', 'period=custom'],
+    ['custom with only from', 'period=custom&from=2026-12-01'],
+    ['a malformed date', 'period=custom&from=2026-12-1&to=2026-12-10'],
+    ['a date that does not exist', 'period=custom&from=2026-02-30&to=2026-03-10'],
+    ['from after to', 'period=custom&from=2026-12-10&to=2026-12-01'],
+    ['more than 366 days', 'period=custom&from=2025-01-01&to=2026-12-31'],
+  ])('returns 400 for %s', async (_name, params) => {
+    const { app, statsByAssignee } = buildPeriodApp()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/dashboard/management?${params}`,
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toMatchObject({ code: 'VALIDATION_ERROR' })
+    expect(statsByAssignee).not.toHaveBeenCalled()
+  })
+})
+
 describe('GET /dashboard/me/performance', () => {
   const member = (userId: string, name: string) => ({
     userId,
@@ -391,6 +499,28 @@ describe('GET /dashboard/me/performance', () => {
     expect(body.supervisors).toBeNull()
     expect(body.backoffice).toBeNull()
     expect(JSON.stringify(body)).not.toContain('Colega')
+  })
+
+  it('takes the custom period and rejects an invalid one', async () => {
+    const app = buildSellerApp()
+
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/dashboard/me/performance?period=custom&from=2026-11-01&to=2026-11-30',
+      headers: AUTH_HEADERS,
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({
+      period: 'custom',
+      comparison: { from: '2026-10-02', to: '2026-10-31' },
+    })
+
+    const bad = await app.inject({
+      method: 'GET',
+      url: '/dashboard/me/performance?period=custom&from=2026-11-30&to=2026-11-01',
+      headers: AUTH_HEADERS,
+    })
+    expect(bad.statusCode).toBe(400)
   })
 
   it('ignores a sellerUserId sent by the client', async () => {
@@ -627,6 +757,28 @@ describe('GET /dashboard/master', () => {
       totals: { newLeads: 3, wonCount: 1, wonValueCents: 500_00 },
       representations: [{ id: 'rep-a', name: 'Filial A' }],
     })
+  })
+
+  it('takes the custom period on the network and on a representação', async () => {
+    const network = await buildMasterApp(MASTER_MEMBERSHIP).inject({
+      method: 'GET',
+      url: '/dashboard/master?period=custom&from=2026-12-01&to=2026-12-07',
+      headers: AUTH_HEADERS,
+    })
+    expect(network.statusCode).toBe(200)
+    expect(network.json()).toMatchObject({
+      period: 'custom',
+      periodFrom: '2026-12-01',
+      comparison: { from: '2026-11-24', to: '2026-11-30', previous: { newLeads: 3 } },
+      representations: [{ id: 'rep-a', comparison: { from: '2026-11-24' } }],
+    })
+
+    const invalid = await buildMasterApp(MASTER_MEMBERSHIP).inject({
+      method: 'GET',
+      url: '/dashboard/master/representations/c0000000-0000-4000-8000-0000000000ff?period=custom',
+      headers: AUTH_HEADERS,
+    })
+    expect(invalid.statusCode).toBe(400)
   })
 
   it("refuses the dashboard of a representação outside the Master's network", async () => {
