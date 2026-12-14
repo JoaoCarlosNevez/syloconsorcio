@@ -703,7 +703,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               { text: 'Abra a ficha do lead e vá na aba **Adesão**.' },
               { text: 'Em **Venda**, confirme o **Vendedor**.' },
               {
-                text: 'Em **Dados do plano**, preencha a cota: **Administradora / intermediação**, **Valor do bem**, **Tabela / plano**, **Tipo do bem**, **Prazo (meses)**, **Parcelas** e **Forma de pagamento** e, se já souber, **Grupo**, **Número da cota** e **Dia do vencimento do boleto**.',
+                text: 'Em **Dados do plano**, preencha a cota: **Administradora / intermediação**, **Valor do bem**, **Tabela / plano**, **Tipo do bem**, **Prazo (meses)**, **Parcelas** e **Forma de pagamento** e, se já souber, **Grupo**, **Número da cota** e **Dia do vencimento do boleto**. **Código do bem**, **Entrada** e **Parcelas antecipadas** são opcionais.',
               },
               {
                 text: 'Se já tiver o contrato, preencha também os dados dele (todos opcionais): **Nº do contrato/proposta**, **Data do contrato**, **Data do pagamento**, **Valor pago**, **Lance**, **Embutido (%)** e **Recursos próprios**.',
