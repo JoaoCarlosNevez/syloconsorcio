@@ -128,6 +128,11 @@ const optionalText = (max: number) =>
 
 const optionalCents = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable()
 
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.')
+  .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), 'Data inválida.')
+
 // Faixas de parcela: em ordem, sem buraco nem sobreposição (1–12, 13–200).
 const installmentTiersSchema = z
   .array(
@@ -163,6 +168,20 @@ const adhesionQuotaSchema = z.object({
   installmentDueDay: z.number().int().min(1).max(31).nullable(),
   termMonths: z.number().int().min(1).max(999).nullable().default(null),
   installments: installmentTiersSchema,
+  // Dados do contrato — opcionais pra uma aba antiga do front, que ainda não manda.
+  contractNumber: optionalText(60).default(null),
+  contractDate: isoDate.nullable().default(null),
+  paymentDate: isoDate.nullable().default(null),
+  paidAmountCents: optionalCents.default(null),
+  bidCents: optionalCents.default(null),
+  embeddedPercent: z
+    .number()
+    .min(0)
+    .max(100, 'O embutido vai até 100%.')
+    .refine((value) => Math.round(value * 100) === value * 100, 'Use até 2 casas decimais.')
+    .nullable()
+    .default(null),
+  ownResourcesCents: optionalCents.default(null),
   // 1.5 = 1,5%. Opcional pra uma aba antiga do front, que ainda não manda.
   commissionPercent: z
     .number()

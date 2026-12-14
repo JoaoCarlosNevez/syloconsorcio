@@ -37,6 +37,17 @@ export interface AdhesionQuotaFields {
   termMonths: number | null
   /** Parcelas em faixas, em ordem (vazio = não informado). */
   installments: InstallmentTier[]
+  /** Nº do contrato/proposta na administradora. */
+  contractNumber: string | null
+  /** "AAAA-MM-DD". */
+  contractDate: string | null
+  /** "AAAA-MM-DD". */
+  paymentDate: string | null
+  paidAmountCents: number | null
+  bidCents: number | null
+  /** Lance embutido, em % do crédito (30 = 30%). */
+  embeddedPercent: number | null
+  ownResourcesCents: number | null
   /** Comissão do vendedor nesta cota (1.5 = 1,5%). Depois do Ganho vira a
    * comissão da cota — ver commissions/commission.use-cases.ts. */
   commissionPercent: number | null

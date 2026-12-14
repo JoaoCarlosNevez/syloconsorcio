@@ -29,6 +29,7 @@ import {
   isCommissionLocked,
   isFilled,
   isQuotaFilled,
+  isoToBrDate,
   needsSpouse,
   parsePercent,
   shownAdhesionItems,
@@ -83,7 +84,15 @@ function quotaRows(hidden: readonly string[]) {
   ]
 }
 
-const MONEY_KEYS: ReadonlySet<string> = new Set(['assetValue', 'downPayment', 'income'])
+const MONEY_KEYS: ReadonlySet<string> = new Set([
+  'assetValue',
+  'downPayment',
+  'income',
+  'paidAmount',
+  'bid',
+  'ownResources',
+])
+const DATE_KEYS: ReadonlySet<string> = new Set(['contractDate', 'paymentDate'])
 const PHONE_KEYS: ReadonlySet<string> = new Set(['phone', 'phone2'])
 const NUMBER_KEYS: ReadonlySet<string> = new Set([
   'zipCode',
@@ -106,6 +115,8 @@ const PLACEHOLDER: Partial<Record<string, string>> = {
   prepaidInstallments: 'Quantidade',
   installmentDueDay: 'Ex: 10 (todo dia 10)',
   termMonths: 'Ex: 200',
+  contractNumber: 'Ex: 202602072',
+  embeddedPercent: 'Ex: 30 (%)',
   commissionPercent: 'Ex: 1,5',
 }
 
@@ -122,7 +133,7 @@ function formatValue(key: string, raw: string): string {
   if (MONEY_KEYS.has(key)) return formatMoneyInput(raw)
   if (PHONE_KEYS.has(key)) return formatPhoneBR(raw)
   if (key === 'zipCode') return formatZipCode(raw)
-  if (key === 'commissionPercent') return formatPercentInput(raw)
+  if (key === 'commissionPercent' || key === 'embeddedPercent') return formatPercentInput(raw)
   if (key === 'prepaidInstallments' || key === 'termMonths')
     return raw.replace(/\D/g, '').slice(0, 3)
   if (key === 'installmentDueDay') {
@@ -133,7 +144,9 @@ function formatValue(key: string, raw: string): string {
 }
 
 function inputModeFor(key: string): 'decimal' | 'tel' | 'numeric' | 'email' | 'text' {
-  if (MONEY_KEYS.has(key) || key === 'commissionPercent') return 'decimal'
+  if (MONEY_KEYS.has(key) || key === 'commissionPercent' || key === 'embeddedPercent') {
+    return 'decimal'
+  }
   if (PHONE_KEYS.has(key)) return 'tel'
   if (NUMBER_KEYS.has(key)) return 'numeric'
   if (key === 'email') return 'email'
@@ -629,7 +642,9 @@ export function MobileAdhesionPage() {
                       {isCommission
                         ? commissionSummary(quota.commissionPercent, index, locked)
                         : done
-                          ? quota[key]
+                          ? DATE_KEYS.has(key)
+                            ? isoToBrDate(quota[key])
+                            : quota[key]
                           : item.required
                             ? 'Falta preencher'
                             : 'Opcional'}
@@ -852,6 +867,7 @@ export function MobileAdhesionPage() {
               ) : (
                 <input
                   className={styles.input}
+                  type={DATE_KEYS.has(target.key) ? 'date' : 'text'}
                   value={draft}
                   inputMode={inputModeFor(target.key)}
                   placeholder={PLACEHOLDER[target.key]}

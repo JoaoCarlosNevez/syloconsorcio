@@ -10,6 +10,7 @@
 
 import {
   bigint,
+  date,
   index,
   integer,
   jsonb,
@@ -137,6 +138,15 @@ export const leadAdhesionQuotas = pgTable(
       .$type<{ from: number; to: number; valueCents: number }[]>()
       .notNull()
       .default([]),
+    /** Dados do contrato com a administradora (saem no e-mail da ficha). */
+    contractNumber: text('contract_number'),
+    contractDate: date('contract_date'),
+    paymentDate: date('payment_date'),
+    paidAmountCents: bigint('paid_amount_cents', { mode: 'number' }),
+    bidCents: bigint('bid_cents', { mode: 'number' }),
+    /** Lance embutido, em % do crédito (30 = 30%). */
+    embeddedPercent: numeric('embedded_percent', { precision: 5, scale: 2 }),
+    ownResourcesCents: bigint('own_resources_cents', { mode: 'number' }),
     /** Comissão do vendedor nesta cota (1.5 = 1,5%) — espelhada em
      * commissions depois do Ganho (ver schema/commissions.ts). */
     commissionPercent: numeric('commission_percent', { precision: 5, scale: 2 }),
