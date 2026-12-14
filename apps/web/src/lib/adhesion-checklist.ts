@@ -46,6 +46,15 @@ export interface QuotaForm {
   termMonths: string
   /** Parcelas em faixas. Parcela fixa = uma faixa só (1 até o prazo). */
   installments: InstallmentTierForm[]
+  /** Dados do contrato (saem no e-mail da ficha). Datas em "AAAA-MM-DD"
+   * (campo de data do navegador); dinheiro com máscara; embutido em %. */
+  contractNumber: string
+  contractDate: string
+  paymentDate: string
+  paidAmount: string
+  bid: string
+  embeddedPercent: string
+  ownResources: string
   /** Comissão do vendedor nesta cota, como digitada ("1,5"). Vazio = não informada. */
   commissionPercent: string
   /** Só leitura (vem da API): quando o Dono ou o Supervisor confirmou a comissão.
@@ -146,6 +155,13 @@ export const QUOTA_ITEMS: QuotaItem[] = [
   { key: 'prepaidInstallments', label: 'Parcelas antecipadas', required: false },
   { key: 'paymentMethod', label: 'Forma de pagamento', required: true },
   { key: 'installmentDueDay', label: 'Dia do vencimento do boleto', required: false },
+  { key: 'contractNumber', label: 'Nº do contrato/proposta', required: false },
+  { key: 'contractDate', label: 'Data do contrato', required: false },
+  { key: 'paymentDate', label: 'Data do pagamento', required: false },
+  { key: 'paidAmount', label: 'Valor pago', required: false },
+  { key: 'bid', label: 'Lance', required: false },
+  { key: 'embeddedPercent', label: 'Embutido (%)', required: false },
+  { key: 'ownResources', label: 'Recursos próprios', required: false },
   // Interno da equipe — fica fora do texto da ficha (adhesionText).
   { key: 'commissionPercent', label: 'Comissão (%)', required: true },
 ]
@@ -343,9 +359,9 @@ export function installmentTiers(tiers: readonly InstallmentTierForm[]): Install
 export function installmentsText(tiers: readonly InstallmentTier[]): string {
   if (tiers.length === 0) return ''
   const only = tiers[0]
-  if (tiers.length === 1 && only) return `R$ ${formatBRL(only.valueCents)}`
+  if (tiers.length === 1 && only) return `R$ ${centsToMoneyInput(only.valueCents)}`
   return tiers
-    .map((tier) => `${tier.from}ª a ${tier.to}ª: R$ ${formatBRL(tier.valueCents)}`)
+    .map((tier) => `${tier.from}ª a ${tier.to}ª: R$ ${centsToMoneyInput(tier.valueCents)}`)
     .join(' · ')
 }
 
@@ -437,6 +453,13 @@ export function emptyQuota(): QuotaForm {
     installmentDueDay: '',
     termMonths: '',
     installments: [{ from: '1', to: '', value: '' }],
+    contractNumber: '',
+    contractDate: '',
+    paymentDate: '',
+    paidAmount: '',
+    bid: '',
+    embeddedPercent: '',
+    ownResources: '',
     commissionPercent: '',
     commissionConfirmedAt: '',
   }
@@ -519,6 +542,13 @@ function quotaToForm(quota: AdhesionQuota): QuotaForm {
             value: centsToMoneyInput(tier.valueCents),
           }))
         : [{ from: '1', to: numberOrEmpty(quota.termMonths), value: '' }],
+    contractNumber: quota.contractNumber ?? '',
+    contractDate: quota.contractDate ?? '',
+    paymentDate: quota.paymentDate ?? '',
+    paidAmount: moneyOrEmpty(quota.paidAmountCents),
+    bid: moneyOrEmpty(quota.bidCents),
+    embeddedPercent: percentToInput(quota.embeddedPercent),
+    ownResources: moneyOrEmpty(quota.ownResourcesCents),
     commissionPercent: percentToInput(quota.commissionPercent),
     commissionConfirmedAt: quota.commissionConfirmedAt ?? '',
   }
@@ -568,6 +598,29 @@ function dueDayOrNull(value: string): number | null {
   return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null
 }
 
+function moneyOrNull(value: string): number | null {
+  return value.trim() ? parseValueToCents(value) : null
+}
+
+/** "2026-12-07" → igual; qualquer outra coisa → null. */
+function isoDateOrNull(value: string): string | null {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? value.trim() : null
+}
+
+/** Embutido: 0–100%, até 2 casas ("30" / "30,5"). */
+function embeddedOrNull(value: string): number | null {
+  const clean = value.replace('%', '').replace(',', '.').trim()
+  if (!/^\d+(\.\d*)?$/.test(clean)) return null
+  const percent = Math.round(Number(clean) * 100) / 100
+  return percent >= 0 && percent <= 100 ? percent : null
+}
+
+/** "2026-12-07" → "07/12/2026". */
+export function isoToBrDate(value: string): string {
+  const match = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : ''
+}
+
 function quotaFields(quota: QuotaForm): AdhesionQuotaFields {
   const prepaid = Number.parseInt(quota.prepaidInstallments, 10)
   return {
@@ -585,6 +638,13 @@ function quotaFields(quota: QuotaForm): AdhesionQuotaFields {
     termMonths: termMonthsOrNull(quota.termMonths),
     // Faixa incompleta não salva: a API recusaria a lista inteira.
     installments: installmentTiers(quota.installments) ?? [],
+    contractNumber: textOrNull(quota.contractNumber),
+    contractDate: isoDateOrNull(quota.contractDate),
+    paymentDate: isoDateOrNull(quota.paymentDate),
+    paidAmountCents: moneyOrNull(quota.paidAmount),
+    bidCents: moneyOrNull(quota.bid),
+    embeddedPercent: embeddedOrNull(quota.embeddedPercent),
+    ownResourcesCents: moneyOrNull(quota.ownResources),
     commissionPercent: parsePercent(quota.commissionPercent),
   }
 }
@@ -641,7 +701,13 @@ export function formatZipCode(raw: string): string {
 /** Campos da cota que não saem na ficha mandada pra administradora. */
 const INTERNAL_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set(['commissionPercent'])
 
-const MONEY_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set(['assetValue', 'downPayment'])
+const MONEY_QUOTA_KEYS: ReadonlySet<keyof QuotaForm> = new Set([
+  'assetValue',
+  'downPayment',
+  'paidAmount',
+  'bid',
+  'ownResources',
+])
 
 /** Valor de um campo da cota como sai na ficha em texto. */
 function quotaValueText(
@@ -653,6 +719,11 @@ function quotaValueText(
   if (key === 'termMonths') {
     const months = termMonthsOrNull(quota.termMonths)
     return months === null ? '' : String(months)
+  }
+  if (key === 'contractDate' || key === 'paymentDate') return isoToBrDate(quota[key])
+  if (key === 'embeddedPercent') {
+    const percent = embeddedOrNull(quota.embeddedPercent)
+    return percent === null ? '' : `${percentToInput(percent)}%`
   }
   return MONEY_QUOTA_KEYS.has(key) ? money(quota[key]) : quota[key].trim()
 }
@@ -702,4 +773,73 @@ export function adhesionText(
     lines.push('')
   }
   return lines.join('\n').trim()
+}
+
+/** E-mail da ficha pra administradora, no modelo que ela recebe:
+ * dados da venda e do contrato de cada cota, sem os dados pessoais (vão nos
+ * documentos anexos). Campos escondidos no funil saem do e-mail. */
+export function adhesionEmailText(
+  form: AdhesionForm,
+  context: { organizationName: string; sellerName: string | null },
+  hidden: HiddenAdhesionFields = [],
+): string {
+  const shown = (field: string) => !hidden.includes(field)
+  const money = (value: string) => (value.trim() ? `R$ ${value.trim()}` : '')
+  const lines: string[] = [
+    `Representação: ${context.organizationName}`,
+    '',
+    `Vendedor (a): ${context.sellerName ?? ''}`,
+    '',
+  ]
+  form.quotas.forEach((quota, index) => {
+    if (form.quotas.length > 1) lines.push(`COTA ${index + 1} DE ${form.quotas.length}`, '')
+    const term = termMonthsOrNull(quota.termMonths)
+    const embedded = embeddedOrNull(quota.embeddedPercent)
+    const block: [string, string, string | null][] = [
+      ['quota.planTable', 'Tabela', quota.planTable.trim()],
+      ['', '', null],
+      ['quota.planTable', 'Plano', quota.planTable.trim()],
+      ['quota.termMonths', 'Duração', term === null ? '' : `${term}M`],
+      ['quota.assetValue', 'Crédito', money(quota.assetValue)],
+      ['', '', null],
+      [
+        'quota.installments',
+        'Parcelas aproximadas',
+        installmentsText(installmentTiers(quota.installments) ?? []),
+      ],
+      ['', '', null],
+      ['quota.contractDate', 'Data do contrato', isoToBrDate(quota.contractDate)],
+      ['quota.paymentDate', 'Data do pagamento', isoToBrDate(quota.paymentDate)],
+      ['', '', null],
+      ['quota.paidAmount', 'Valor pago', money(quota.paidAmount)],
+      ['quota.bid', 'LANCE', quota.bid.trim() || '0,00'],
+      [
+        'quota.embeddedPercent',
+        'Embutido',
+        embedded === null ? '' : `${percentToInput(embedded)}%`,
+      ],
+      ['quota.ownResources', 'Recursos próprios', money(quota.ownResources)],
+      ['', '', null],
+    ]
+    for (const [field, label, value] of block) {
+      if (value === null) {
+        if (lines[lines.length - 1] !== '') lines.push('')
+      } else if (shown(field)) {
+        lines.push(`${label}: ${value}`)
+      }
+    }
+  })
+  if (shown('contactHours')) lines.push(`Horário para ligações: ${form.contactHours.trim()}`, '')
+  if (shown('preferredAdministrator')) {
+    lines.push(`Preferência de alocação: ${form.preferredAdministrator.trim()}`, '')
+  }
+  if (shown('notes')) lines.push(`Obs.: ${form.notes.trim()}`)
+  return lines.join('\n').trim()
+}
+
+/** Assunto: "NOME DO CLIENTE - Nº DO CONTRATO" (vários contratos com " / "). */
+export function adhesionEmailSubject(form: AdhesionForm): string {
+  const name = form.name.trim().toUpperCase()
+  const numbers = form.quotas.map((quota) => quota.contractNumber.trim()).filter(Boolean)
+  return numbers.length > 0 ? `${name} - ${numbers.join(' / ')}` : name
 }

@@ -6,6 +6,13 @@
 // caracteres). Ficha grande vai com um corpo curto pedindo pra colar — a ficha
 // inteira fica copiada na área de transferência.
 
+import {
+  type AdhesionForm,
+  type HiddenAdhesionFields,
+  adhesionEmailSubject,
+  adhesionEmailText,
+} from './adhesion-checklist'
+
 /** Acima disso o corpo do mailto: vira só o aviso pra colar a ficha. */
 export const MAILTO_MAX_LENGTH = 1800
 
@@ -17,28 +24,33 @@ export interface AdhesionEmail {
 
 /** Assunto e corpo do e-mail da ficha (envio pelo CRM ou mailto:). */
 export function adhesionEmailContent(input: {
-  clientName: string
+  form: AdhesionForm
   organizationName: string
-  fichaText: string
+  sellerName: string | null
+  hidden?: HiddenAdhesionFields
 }): { subject: string; body: string } {
   return {
-    subject: `Ficha de adesão — ${input.clientName} (${input.organizationName})`,
-    body: `Olá,\n\nSegue a ficha de adesão de ${input.clientName}. Os documentos vão em anexo.\n\n${input.fichaText}`,
+    subject: adhesionEmailSubject(input.form),
+    body: adhesionEmailText(
+      input.form,
+      { organizationName: input.organizationName, sellerName: input.sellerName },
+      input.hidden,
+    ),
   }
 }
 
 export function buildAdhesionEmail(input: {
   emails: readonly string[]
-  clientName: string
+  form: AdhesionForm
   organizationName: string
-  fichaText: string
+  sellerName: string | null
+  hidden?: HiddenAdhesionFields
 }): AdhesionEmail {
   const to = input.emails.map(encodeURIComponent).join(',')
   const { subject, body: fullBody } = adhesionEmailContent(input)
-  const shortBody = `Olá,\n\nSegue a ficha de adesão de ${input.clientName}. Os documentos vão em anexo.\n\n[cole a ficha aqui]`
   const build = (body: string) =>
     `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
   const full = build(fullBody)
   if (full.length <= MAILTO_MAX_LENGTH) return { href: full, bodyTruncated: false }
-  return { href: build(shortBody), bodyTruncated: true }
+  return { href: build('[cole a ficha aqui]'), bodyTruncated: true }
 }

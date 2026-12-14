@@ -73,6 +73,13 @@ const QUOTA_COLUMNS = {
   installmentDueDay: leadAdhesionQuotas.installmentDueDay,
   termMonths: leadAdhesionQuotas.termMonths,
   installments: leadAdhesionQuotas.installments,
+  contractNumber: leadAdhesionQuotas.contractNumber,
+  contractDate: leadAdhesionQuotas.contractDate,
+  paymentDate: leadAdhesionQuotas.paymentDate,
+  paidAmountCents: leadAdhesionQuotas.paidAmountCents,
+  bidCents: leadAdhesionQuotas.bidCents,
+  embeddedPercent: leadAdhesionQuotas.embeddedPercent,
+  ownResourcesCents: leadAdhesionQuotas.ownResourcesCents,
   commissionPercent: leadAdhesionQuotas.commissionPercent,
 } as const
 
@@ -97,7 +104,11 @@ export class DrizzleLeadAdhesionRepository implements ILeadAdhesionRepository {
       .from(leadAdhesionQuotas)
       .where(eq(leadAdhesionQuotas.leadId, leadId))
       .orderBy(asc(leadAdhesionQuotas.position))
-    return rows.map((row) => ({ ...row, commissionPercent: percentFromDb(row.commissionPercent) }))
+    return rows.map((row) => ({
+      ...row,
+      commissionPercent: percentFromDb(row.commissionPercent),
+      embeddedPercent: percentFromDb(row.embeddedPercent),
+    }))
   }
 
   async findByLead(leadId: string): Promise<LeadAdhesionRecord | null> {
@@ -131,6 +142,7 @@ export class DrizzleLeadAdhesionRepository implements ILeadAdhesionRepository {
           quotas.map((quota, index) => ({
             ...quota,
             commissionPercent: percentToDb(quota.commissionPercent),
+            embeddedPercent: percentToDb(quota.embeddedPercent),
             leadId,
             position: index + 1,
           })),
