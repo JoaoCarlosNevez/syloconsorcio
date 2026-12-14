@@ -100,7 +100,7 @@ function buildMembershipRepository(membership: UserMembership): IMembershipRepos
 
 function buildTestApp(membership: UserMembership) {
   const taskRepository = {
-    count: vi.fn().mockResolvedValueOnce(6).mockResolvedValueOnce(4),
+    count: vi.fn().mockResolvedValueOnce(6).mockResolvedValueOnce(4).mockResolvedValueOnce(3),
     countByAssigneeAndType: vi.fn().mockResolvedValue(new Map()),
   } as unknown as ITaskRepository
   const leadRepository = {
@@ -145,6 +145,7 @@ describe('GET /dashboard/me/monthly', () => {
     expect(response.json()).toMatchObject({
       meetingsScheduled: 6,
       meetingsCompleted: 4,
+      visitsCompleted: 3,
       wonTotalCents: 300_000_00,
       wonCount: 2,
       averageTicketCents: 150_000_00,
@@ -278,7 +279,7 @@ describe('GET /dashboard/management', () => {
           {
             assignedUserId: 'seller-01',
             created: 4,
-            wonOfCreated: 1,
+            lostCount: 1,
             wonCount: 2,
             wonValueCents: 300_000_00,
           },
@@ -494,7 +495,7 @@ describe('GET /dashboard/master', () => {
           {
             assignedUserId: null,
             created: 3,
-            wonOfCreated: 0,
+            lostCount: 0,
             wonCount: 1,
             wonValueCents: 500_00,
           },

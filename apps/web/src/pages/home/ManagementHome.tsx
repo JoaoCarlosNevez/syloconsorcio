@@ -740,7 +740,7 @@ export function ManagementHome() {
               <StatCard
                 label="Taxa de conversão"
                 value={formatPercent(data.summary.conversionPercent)}
-                caption={`Dos novos leads ${PERIOD_NOUN[period]}, já ganhos`}
+                caption={`Ganhos ÷ (ganhos + perdidos) ${PERIOD_NOUN[period]}`}
                 icon={<TrendIcon />}
               />
               <SalesCard data={data} />

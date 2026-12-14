@@ -826,18 +826,8 @@ function SellerHome() {
                       </svg>
                     </span>
                   </div>
-                  <span className={styles.kpiValue}>{monthlyStats.meetingsCompleted}</span>
-                  <span className={styles.kpiDesc}>
-                    Reuniões concluídas de {monthlyStats.meetingsScheduled} agendadas
-                  </span>
-                  {monthlyStats.meetingsScheduled > 0 && (
-                    <span className={`${styles.kpiAccent} ${styles.kpiAccentGreen}`}>
-                      {Math.round(
-                        (monthlyStats.meetingsCompleted / monthlyStats.meetingsScheduled) * 100,
-                      )}
-                      % realizadas
-                    </span>
-                  )}
+                  <span className={styles.kpiValue}>{monthlyStats.visitsCompleted}</span>
+                  <span className={styles.kpiDesc}>Visitas concluídas neste mês</span>
                 </div>
 
                 <div className={styles.kpiCard}>

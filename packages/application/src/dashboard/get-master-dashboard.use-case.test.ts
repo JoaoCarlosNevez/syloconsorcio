@@ -45,6 +45,7 @@ function dashboard(
       openLeads: 0,
       newLeads: 0,
       wonCount: 0,
+      lostCount: 0,
       wonValueCents: 0,
       conversionPercent: null,
       avgTicketCents: null,
@@ -116,19 +117,21 @@ describe('GetMasterDashboardUseCase', () => {
     ])
   })
 
-  it('adds up the network: conversion weighted by new leads, ticket = value ÷ sales', async () => {
+  it('adds up the network: conversion = won ÷ (won + lost), ticket = value ÷ sales', async () => {
     const { useCase } = setup(['a', 'b'], {
       a: dashboard('Alfa', {
         newLeads: 10,
-        conversionPercent: 10,
+        conversionPercent: 25,
         wonCount: 1,
+        lostCount: 3,
         wonValueCents: 100_000,
         goalCents: 400_000,
       }),
       b: dashboard('Beta', {
         newLeads: 30,
-        conversionPercent: 30,
+        conversionPercent: 75,
         wonCount: 3,
+        lostCount: 1,
         wonValueCents: 500_000,
         projectedCents: 900_000,
       }),
@@ -137,7 +140,7 @@ describe('GetMasterDashboardUseCase', () => {
     const { totals } = await useCase.execute({ masterOrganizationId: 'm', userId: 'u', now: NOW })
 
     expect(totals.newLeads).toBe(40)
-    expect(totals.conversionPercent).toBe(25)
+    expect(totals.conversionPercent).toBe(50)
     expect(totals.avgTicketCents).toBe(150_000)
     expect(totals.goalCents).toBe(400_000)
     expect(totals.goalPercent).toBe(150)

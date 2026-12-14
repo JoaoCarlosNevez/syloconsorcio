@@ -12,6 +12,7 @@ import type {
 } from '../ports/management-dashboard.repository'
 import type { IMembershipRepository, TeamMember } from '../ports/membership.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
+import { goalForPeriod } from '../shared/sales-goal'
 import {
   type GetManagementDashboardInput,
   GetManagementDashboardUseCase,
@@ -91,17 +92,17 @@ function stats(
   return {
     assignedUserId,
     created: 0,
-    wonOfCreated: 0,
     wonCount: 0,
     wonValueCents: 0,
+    lostCount: 0,
     ...overrides,
   }
 }
 
 const STATS = [
-  stats('ana', { created: 6, wonOfCreated: 2, wonCount: 3, wonValueCents: 300_000_00 }),
-  stats('bia', { created: 2, wonOfCreated: 0, wonCount: 1, wonValueCents: 100_000_00 }),
-  stats('duda', { created: 2, wonOfCreated: 0 }),
+  stats('ana', { created: 6, wonCount: 3, wonValueCents: 300_000_00, lostCount: 3 }),
+  stats('bia', { created: 2, wonCount: 1, wonValueCents: 100_000_00, lostCount: 0 }),
+  stats('duda', { created: 2, lostCount: 1 }),
 ]
 
 function setup(
@@ -145,7 +146,7 @@ const SUPERVISOR: GetManagementDashboardInput = {
 }
 
 describe('GetManagementDashboardUseCase', () => {
-  it('summarizes the period: new leads, sales, cohort conversion, ticket and projection', async () => {
+  it('summarizes the period: new leads, sales, conversion by close date, ticket and projection', async () => {
     const { useCase } = setup([lead({}), lead({})])
 
     const result = await useCase.execute(OWNER)
@@ -156,7 +157,9 @@ describe('GetManagementDashboardUseCase', () => {
       newLeads: 10,
       wonCount: 4,
       wonValueCents: 400_000_00,
-      conversionPercent: 20,
+      lostCount: 4,
+      // 4 ganhos ÷ (4 ganhos + 4 perdidos) no período.
+      conversionPercent: 50,
       avgTicketCents: 100_000_00,
       goalCents: 1_000_000_00,
       // 400 mil em ~14,5 de 31 dias → ~855 mil no fim do mês.
@@ -164,6 +167,22 @@ describe('GetManagementDashboardUseCase', () => {
     })
     expect(result.summary.projectedCents).toBeGreaterThan(800_000_00)
     expect(result.summary.projectedCents).toBeLessThan(900_000_00)
+  })
+
+  it('makes the monthly goal proportional in the week', async () => {
+    const { useCase } = setup([])
+
+    const result = await useCase.execute({ ...OWNER, period: 'week' })
+
+    const monthly = 1_000_000_00
+    expect(result.summary.goalCents).toBe(
+      goalForPeriod(monthly, new Date(result.periodStart), new Date(result.periodEnd)),
+    )
+    expect(result.summary.goalCents).toBeLessThan(monthly)
+    // Ninguém passa de 100% da meta mensal só porque o período é curto.
+    for (const seller of result.sellers) {
+      if (seller.goalCents !== null) expect(seller.goalCents).toBeLessThan(monthly)
+    }
   })
 
   it('uses the previous month for last_month, without projection', async () => {
@@ -293,7 +312,7 @@ describe('GetManagementDashboardUseCase', () => {
         newLeads: 6,
         wonCount: 3,
         wonValueCents: 300_000_00,
-        conversionPercent: 33.3,
+        conversionPercent: 50,
         goalCents: 500_000_00,
         goalPercent: 60,
       })

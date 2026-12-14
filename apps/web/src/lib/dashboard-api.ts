@@ -10,6 +10,8 @@ export interface MyMonthlyStats {
   meetingsScheduled: number
   /** Dessas, as concluídas. */
   meetingsCompleted: number
+  /** Tarefas de Visita concluídas no mês (data da conclusão). */
+  visitsCompleted: number
   /** Centavos de crédito dos leads ganhos no mês (funil padrão). */
   wonTotalCents: number
   wonCount: number
@@ -124,6 +126,8 @@ export interface PerformanceMetrics {
   newLeads: number
   wonCount: number
   wonValueCents: number
+  lostCount: number
+  /** Ganhos ÷ (ganhos + perdidos) fechados no período. */
   conversionPercent: number | null
   goalCents: number | null
   goalPercent: number | null
@@ -174,6 +178,8 @@ export interface ManagementDashboard {
     newLeads: number
     wonCount: number
     wonValueCents: number
+    lostCount: number
+    /** Ganhos ÷ (ganhos + perdidos) fechados no período. */
     conversionPercent: number | null
     avgTicketCents: number | null
     goalCents: number | null
