@@ -18,18 +18,23 @@ export function resolveOrganizationGoal(
   return goals.length > 0 ? goals.reduce((sum, goal) => sum + goal, 0) : null
 }
 
-/** As metas são mensais. Num período menor que o mês (a semana), a meta vira
- * proporcional aos dias: meta × dias do período ÷ dias do mês em que ele
- * começa. Mês inteiro = a própria meta. */
+/** As metas são mensais. Num período qualquer, a meta é proporcional aos dias
+ * de cada mês que ele cobre: meta × dias do período no mês ÷ dias do mês,
+ * somado mês a mês. Mês inteiro = a própria meta; semana = 7/dias do mês;
+ * dois meses inteiros = o dobro. */
 export function goalForPeriod(
   monthlyGoalCents: number | null,
   start: Date,
   end: Date,
 ): number | null {
   if (monthlyGoalCents === null) return null
-  const month = currentMonthInBrasilia(start)
-  const periodMs = end.getTime() - start.getTime()
-  const monthMs = month.end.getTime() - month.start.getTime()
-  if (periodMs >= monthMs) return monthlyGoalCents
-  return Math.round((monthlyGoalCents * periodMs) / monthMs)
+  let months = 0
+  let cursor = start
+  while (cursor.getTime() < end.getTime()) {
+    const month = currentMonthInBrasilia(cursor)
+    const sliceEnd = Math.min(end.getTime(), month.end.getTime())
+    months += (sliceEnd - cursor.getTime()) / (month.end.getTime() - month.start.getTime())
+    cursor = new Date(sliceEnd)
+  }
+  return Math.round(monthlyGoalCents * months)
 }
