@@ -435,6 +435,13 @@
       "when": 1797200000000,
       "tag": "0061_lead_sale_attribution_and_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0062_enable_rls_all_public_tables",
+      "breakpoints": true
     }
   ]
 }
