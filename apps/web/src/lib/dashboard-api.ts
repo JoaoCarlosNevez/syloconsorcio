@@ -239,6 +239,20 @@ export function getManagementDashboard(
   return apiClient.get<ManagementDashboard>(`/dashboard/management?${params}`, { organizationId })
 }
 
+/** O mesmo painel só com os leads de quem está logado (home do Vendedor). O
+ * servidor força o recorte e tira colegas, fila, ADM e Pós-venda. */
+export function getMyPerformance(
+  organizationId: string,
+  period: ManagementPeriod,
+  funnelId: string | null,
+): Promise<ManagementDashboard> {
+  const params = new URLSearchParams({ period })
+  if (funnelId) params.set('funnelId', funnelId)
+  return apiClient.get<ManagementDashboard>(`/dashboard/me/performance?${params}`, {
+    organizationId,
+  })
+}
+
 // ── Painel do Master (comparativo das Representações) ────────────────────────
 
 export interface RepresentationPerformance {
