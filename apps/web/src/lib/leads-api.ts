@@ -89,8 +89,11 @@ export interface UpdateLeadPayload {
   assignedUserId?: string | null
   /** true marca como Perdido; false reabre um lead perdido. */
   lost?: boolean
-  /** Motivo da perda — obrigatório junto com lost: true. */
+  /** Motivo da perda — obrigatório junto com lost: true: um item da lista da
+   * organização (organization.lostReasons) ou "Outro" (ver lib/lost-reasons.ts). */
   lostReason?: string
+  /** Texto livre quando lostReason é "Outro". */
+  lostReasonOther?: string
   /** true marca como Ganho; false reabre um lead ganho. */
   won?: boolean
   tags?: string[]

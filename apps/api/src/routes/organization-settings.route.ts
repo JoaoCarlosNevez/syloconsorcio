@@ -2,7 +2,8 @@
 //
 // GET   /organization       — dados da organização ativa (qualquer membership ativa)
 // PATCH /organization       — edita nome/CNPJ/telefone/site/leadSegments/leadSources/leadTags/
-//                             salesGoalCents (meta mensal da organização)/
+//                             lostReasons (motivos de perda; "Outro" é reservado e sai da
+//                             lista)/salesGoalCents (meta mensal da organização)/
 //                             adhesionCcEmails (cópia das fichas pra administradora);
 //                             exige organization.update (só ADMIN — ver auth/permissions.ts)
 // POST  /organization/icon  — envia o ícone; exige organization.update E isWhiteLabel=true
@@ -20,7 +21,7 @@ import type {
   IStorageProvider,
   IUserRepository,
 } from '@sylocrm/application'
-import { STORAGE_BUCKETS } from '@sylocrm/application'
+import { STORAGE_BUCKETS, normalizeLostReasonList } from '@sylocrm/application'
 import type { IAuthProvider } from '@sylocrm/application'
 import { Permission } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
@@ -48,6 +49,13 @@ const updateOrganizationSettingsSchema = z.object({
   leadSegments: z.array(z.string().min(1)).optional(),
   leadSources: z.array(z.string().min(1)).optional(),
   leadTags: z.array(z.string().min(1)).optional(),
+  // Lista fixa do modal de Perdido. "Outro" (texto livre) é sempre oferecido
+  // à parte — vazios, repetidos e "Outro" saem da lista (normalizeLostReasonList).
+  lostReasons: z
+    .array(z.string().trim().min(1).max(80))
+    .max(30, 'No máximo 30 motivos.')
+    .transform(normalizeLostReasonList)
+    .optional(),
   salesGoalCents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
   adhesionCcEmails: z
     .array(z.string().trim().toLowerCase().email('E-mail inválido.').max(254))

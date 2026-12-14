@@ -207,12 +207,14 @@ const COMMENTS = [
   'Visita feita no escritório, levou os folhetos.',
   'Pediu pra incluir o seguro prestamista na simulação.',
 ]
-const LOST_REASONS = [
-  'Parcela alta',
-  'Fechou com concorrente',
-  'Sem retorno do cliente',
-  'Preferiu financiamento',
-  'Sem renda comprovada',
+// Motivos da lista padrão da organização (organizations.lost_reasons) + um
+// "Outro" com texto livre — o UpdateLeadUseCase recusa motivo fora da lista.
+const LOST_REASONS: { lostReason: string; lostReasonOther?: string }[] = [
+  { lostReason: 'Preço' },
+  { lostReason: 'Escolheu concorrente' },
+  { lostReason: 'Sem retorno' },
+  { lostReason: 'Outro', lostReasonOther: 'Preferiu financiamento' },
+  { lostReason: 'Sem crédito aprovado' },
 ]
 const CHAT_LINES = [
   'Oi pessoal, a ficha do cliente está completa e os documentos estão anexados.',
@@ -967,7 +969,7 @@ async function runStory(ctx: SalesContext, story: Story): Promise<void> {
         id: lead.id,
         userId: manager.id,
         membership: membershipOf(world, manager),
-        changes: { lost: true, lostReason: pick(LOST_REASONS, i) },
+        changes: { lost: true, ...pick(LOST_REASONS, i) },
       }),
     )
   }

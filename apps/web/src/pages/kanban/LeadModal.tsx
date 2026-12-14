@@ -47,6 +47,13 @@ import {
   type LeadProposal,
   proposalShareUrl,
 } from '../../lib/leads-api'
+import {
+  EMPTY_LOST_REASON_DRAFT,
+  type LostReasonDraft,
+  OTHER_LOST_REASON,
+  lostReasonOptions,
+  lostReasonPayload,
+} from '../../lib/lost-reasons'
 import { hasPhone, whatsappLink } from '../../lib/phone-links'
 import {
   EMPTY_INSTALLMENT_ROW,
@@ -1037,7 +1044,8 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
   const [taskDetail, setTaskDetail] = useState<Task | null>(null)
   const [showDoneTasks, setShowDoneTasks] = useState(false)
   /** Motivo da perda sendo digitado; null = janela fechada. */
-  const [lostReasonDraft, setLostReasonDraft] = useState<string | null>(null)
+  /** Modal de Perdido aberto: motivo escolhido da lista (e o texto do "Outro"). */
+  const [lostReasonDraft, setLostReasonDraft] = useState<LostReasonDraft | null>(null)
   /** "Registrar agora" aberto: tipo e o comentário do que foi tratado. */
   const [registerDraft, setRegisterDraft] = useState<{
     type: 'Visita' | 'Ligação'
@@ -1141,10 +1149,10 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
   }
 
   function handleMarkLost() {
-    const reason = lostReasonDraft?.trim()
+    const reason = lostReasonDraft ? lostReasonPayload(lostReasonDraft) : null
     if (!reason) return
     updateLead.mutate(
-      { id: card.id, payload: { lost: true, lostReason: reason } },
+      { id: card.id, payload: { lost: true, ...reason } },
       {
         onSuccess: () => {
           setLostReasonDraft(null)
@@ -1863,7 +1871,7 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
                   <button
                     type="button"
                     className={styles.btnDanger}
-                    onClick={() => setLostReasonDraft('')}
+                    onClick={() => setLostReasonDraft(EMPTY_LOST_REASON_DRAFT)}
                     disabled={updateLead.isPending}
                   >
                     <ThumbsDownIcon />
@@ -3255,7 +3263,9 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
               type="button"
               className={styles.lostConfirmBtn}
               onClick={handleMarkLost}
-              disabled={updateLead.isPending || !lostReasonDraft?.trim()}
+              disabled={
+                updateLead.isPending || !lostReasonDraft || !lostReasonPayload(lostReasonDraft)
+              }
             >
               {updateLead.isPending ? 'Salvando…' : 'Marcar como perdido'}
             </button>
@@ -3266,15 +3276,42 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
           <label className={styles.registerLabel} htmlFor="lost-reason">
             Por que o lead foi perdido?
           </label>
-          <textarea
+          <select
             id="lost-reason"
-            className={styles.registerTextarea}
-            rows={3}
-            maxLength={500}
-            placeholder="Ex: achou a parcela alta, fechou com o banco, não tinha lance…"
-            value={lostReasonDraft ?? ''}
-            onChange={(e) => setLostReasonDraft(e.target.value)}
-          />
+            className={styles.registerSelect}
+            value={lostReasonDraft?.reason ?? ''}
+            onChange={(e) =>
+              setLostReasonDraft((draft) => ({
+                ...(draft ?? EMPTY_LOST_REASON_DRAFT),
+                reason: e.target.value,
+              }))
+            }
+          >
+            <option value="" disabled>
+              Selecione o motivo…
+            </option>
+            {lostReasonOptions(settingsData?.organization.lostReasons).map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          {lostReasonDraft?.reason === OTHER_LOST_REASON && (
+            <textarea
+              aria-label="Descreva o motivo da perda"
+              className={styles.registerTextarea}
+              rows={3}
+              maxLength={500}
+              placeholder="Descreva o motivo…"
+              value={lostReasonDraft.other}
+              onChange={(e) =>
+                setLostReasonDraft((draft) => ({
+                  ...(draft ?? EMPTY_LOST_REASON_DRAFT),
+                  other: e.target.value,
+                }))
+              }
+            />
+          )}
           <p className={styles.registerHint}>
             Obrigatório. Fica no histórico do lead e ajuda o gestor a ver onde o time perde venda.
           </p>

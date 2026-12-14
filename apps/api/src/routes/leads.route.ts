@@ -252,8 +252,11 @@ const updateLeadSchema = z.object({
   stageId: z.string().uuid().optional(),
   assignedUserId: z.string().uuid().nullable().optional(),
   lost: z.boolean().optional(),
-  // Motivo da perda — obrigatório junto com lost: true (UpdateLeadUseCase).
+  // Motivo da perda — obrigatório junto com lost: true (UpdateLeadUseCase):
+  // um item de organizations.lostReasons, ou "Outro" com
+  // lostReasonOther (texto livre) — validado no UpdateLeadUseCase (lost-reasons.ts).
   lostReason: z.string().trim().min(1).max(500).optional(),
+  lostReasonOther: z.string().trim().min(1).max(500).optional(),
   won: z.boolean().optional(),
   tags: z.array(z.string().min(1)).optional(),
   notes: z.string().nullable().optional(),

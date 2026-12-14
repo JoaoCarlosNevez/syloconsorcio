@@ -60,12 +60,14 @@ import { AdhesionIncompleteError, missingAdhesionForWin } from './adhesion-requi
 import { copyLeadAdhesion } from './copy-lead-adhesion'
 import { duplicateLeadRecord } from './duplicate-lead-record'
 import { resolveLeadScope } from './lead-scope'
+import { resolveLostReason } from './lost-reasons'
 
 export interface UpdateLeadUseCaseInput {
   id: string
   userId: string
   membership: MembershipContext
-  changes: UpdateLeadInput
+  /** lostReasonOther: texto livre quando lostReason é "Outro" (ver lost-reasons.ts). */
+  changes: UpdateLeadInput & { lostReasonOther?: string }
 }
 
 /** Campos "de ficha" — mudanças neles viram um evento lead.updated. Etapa,
@@ -147,16 +149,24 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
     }
 
     // Perder exige motivo — é o que diz ao gestor onde o time está perdendo
-    // venda (parcela alta, concorrente, sem lance…).
-    const lostReason = input.changes.lostReason?.trim()
-    if (input.changes.lost === true && before && !before.lostAt && !lostReason) {
-      throw new ValidationError([{ field: 'lostReason', message: 'Informe o motivo da perda.' }])
+    // venda. O motivo vem da lista fixa da organização (Configurações) ou é
+    // "Outro" com texto livre (ver lost-reasons.ts).
+    const { lostReasonOther, ...requested } = input.changes
+    let lostReason: string | undefined
+    if (requested.lost === true && before) {
+      const chosen = requested.lostReason?.trim()
+      if (chosen) {
+        const organization = await this.organizationRepository.findById(before.organizationId)
+        lostReason = resolveLostReason(organization?.lostReasons ?? [], chosen, lostReasonOther)
+      } else if (!before.lostAt) {
+        throw new ValidationError([{ field: 'lostReason', message: 'Informe o motivo da perda.' }])
+      }
     }
     // Lead já perdido marcado de novo sem motivo mantém o motivo que tinha.
-    const changes =
-      input.changes.lost === true
-        ? { ...input.changes, lostReason: lostReason || before?.lostReason || undefined }
-        : input.changes
+    const changes: UpdateLeadInput =
+      requested.lost === true
+        ? { ...requested, lostReason: lostReason || before?.lostReason || undefined }
+        : requested
 
     let wonFunnel: FunnelRecord | null = null
     if (isMarkingWon && before) {

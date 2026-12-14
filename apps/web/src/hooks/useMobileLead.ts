@@ -133,8 +133,8 @@ export function useMobileLead(leadId: string) {
   )
 
   const markLost = useCallback(
-    (reason: string) =>
-      updateLead.mutateAsync({ id: leadId, payload: { lost: true, lostReason: reason } }),
+    (reason: { lostReason: string; lostReasonOther?: string }) =>
+      updateLead.mutateAsync({ id: leadId, payload: { lost: true, ...reason } }),
     [leadId, updateLead],
   )
 

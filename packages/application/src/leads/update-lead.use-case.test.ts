@@ -106,12 +106,15 @@ const TARGET_FUNNEL = {
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 }
 
+const LOST_REASONS = ['Preço', 'Escolheu concorrente', 'Sem retorno']
+
 function buildOrganizationRepository(): IOrganizationRepository {
   return {
     findChildOrganizationIds: vi.fn().mockResolvedValue([]),
     create: vi.fn(),
     list: vi.fn().mockResolvedValue([]),
-    findById: vi.fn().mockResolvedValue(null),
+    // Só lostReasons importa aqui (validação do motivo de perda).
+    findById: vi.fn().mockResolvedValue({ lostReasons: LOST_REASONS }),
     update: vi.fn(),
   }
 }
@@ -635,12 +638,12 @@ describe('UpdateLeadUseCase', () => {
     expect(leadRepository.update).not.toHaveBeenCalled()
   })
 
-  it('stores the trimmed reason and logs it with the loss', async () => {
+  it('stores a reason from the organization list and logs it with the loss', async () => {
     const leadRepository = buildLeadRepository({
       update: vi.fn().mockResolvedValue({
         ...SAMPLE_LEAD,
         lostAt: new Date(),
-        lostReason: 'Achou a parcela alta',
+        lostReason: 'Escolheu concorrente',
       }),
     })
     const activityLog: IActivityLogRepository = { record: vi.fn(), list: vi.fn() }
@@ -655,20 +658,61 @@ describe('UpdateLeadUseCase', () => {
       id: 'lead-01',
       userId: 'user-01',
       membership: MEMBERSHIP,
-      changes: { lost: true, lostReason: '  Achou a parcela alta ' },
+      changes: { lost: true, lostReason: '  Escolheu concorrente ' },
     })
 
     expect(leadRepository.update).toHaveBeenCalledWith(
       'lead-01',
       expect.anything(),
-      expect.objectContaining({ lost: true, lostReason: 'Achou a parcela alta' }),
+      expect.objectContaining({ lost: true, lostReason: 'Escolheu concorrente' }),
     )
     expect(activityLog.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'lead.lost',
-        metadata: expect.objectContaining({ reason: 'Achou a parcela alta' }),
+        metadata: expect.objectContaining({ reason: 'Escolheu concorrente' }),
       }),
     )
+  })
+
+  it('stores "Outro" with the free text as "Outro: <texto>"', async () => {
+    const leadRepository = buildLeadRepository()
+    const useCase = new UpdateLeadUseCase(
+      leadRepository,
+      buildOrganizationRepository(),
+      buildFunnelRepository(),
+    )
+
+    await useCase.execute({
+      id: 'lead-01',
+      userId: 'user-01',
+      membership: MEMBERSHIP,
+      changes: { lost: true, lostReason: 'Outro', lostReasonOther: '  Achou a parcela alta ' },
+    })
+
+    const changes = vi.mocked(leadRepository.update).mock.calls[0]?.[2]
+    expect(changes).toMatchObject({ lost: true, lostReason: 'Outro: Achou a parcela alta' })
+    // O texto livre não vai pro repositório como campo próprio.
+    expect(changes).not.toHaveProperty('lostReasonOther')
+  })
+
+  it('rejects a reason outside the organization list, or "Outro" without text', async () => {
+    const leadRepository = buildLeadRepository()
+    const useCase = new UpdateLeadUseCase(
+      leadRepository,
+      buildOrganizationRepository(),
+      buildFunnelRepository(),
+    )
+
+    for (const changes of [
+      { lost: true, lostReason: 'Achou a parcela alta' },
+      { lost: true, lostReason: 'Outro' },
+      { lost: true, lostReason: 'Outro', lostReasonOther: '   ' },
+    ]) {
+      await expect(
+        useCase.execute({ id: 'lead-01', userId: 'user-01', membership: MEMBERSHIP, changes }),
+      ).rejects.toThrow(ValidationError)
+    }
+    expect(leadRepository.update).not.toHaveBeenCalled()
   })
 
   it('keeps the previous reason when an already lost lead is marked lost again', async () => {

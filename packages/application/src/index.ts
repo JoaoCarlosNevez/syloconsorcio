@@ -91,6 +91,11 @@ export type { CreateLeadInput } from './leads/create-lead.use-case'
 export { UpdateLeadUseCase } from './leads/update-lead.use-case'
 export type { UpdateLeadUseCaseInput } from './leads/update-lead.use-case'
 export {
+  OTHER_LOST_REASON,
+  normalizeLostReasonList,
+  resolveLostReason,
+} from './leads/lost-reasons'
+export {
   DeleteLeadUseCase,
   WON_LEAD_NOT_DELETABLE_CODE,
   WonLeadNotDeletableError,

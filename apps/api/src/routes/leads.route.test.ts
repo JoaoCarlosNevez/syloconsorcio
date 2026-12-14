@@ -1074,16 +1074,31 @@ describe('PATCH /leads/:id', () => {
       method: 'PATCH',
       url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
-      payload: { lost: true, lostReason: 'Fechou com o banco' },
+      payload: { lost: true, lostReason: 'Outro', lostReasonOther: 'Fechou com o banco' },
     })
 
     expect(response.statusCode).toBe(200)
     expect(update).toHaveBeenCalledWith(
       'a0000000-0000-4000-8000-000000000001',
       expect.anything(),
-      expect.objectContaining({ lost: true }),
+      expect.objectContaining({ lost: true, lostReason: 'Outro: Fechou com o banco' }),
     )
     expect(response.json<{ lostAt: string | null }>().lostAt).not.toBeNull()
+  })
+
+  it('returns 400 when the loss reason is not in the organization list', async () => {
+    const update = vi.fn()
+    const app = buildTestApp({ leadRepository: buildLeadRepository({ update }) })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/leads/a0000000-0000-4000-8000-000000000001',
+      headers: AUTH_HEADERS,
+      payload: { lost: true, lostReason: 'Fechou com o banco' },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('returns 400 when marking a lead as lost without a reason', async () => {
@@ -1148,7 +1163,7 @@ describe('PATCH /leads/:id', () => {
       method: 'PATCH',
       url: '/leads/a0000000-0000-4000-8000-000000000001',
       headers: AUTH_HEADERS,
-      payload: { lost: true, lostReason: 'Fechou com o banco' },
+      payload: { lost: true, lostReason: 'Outro', lostReasonOther: 'Fechou com o banco' },
     })
 
     expect(response.statusCode).toBe(200)

@@ -37,6 +37,9 @@ export interface OrganizationRecord {
   /** Tags livres (ex: "Quente", "Frio") — um lead pode ter várias ao mesmo
    * tempo. Usado pra popular o filtro de tags e o editor de tags no Kanban. */
   leadTags: string[]
+  /** Motivos de perda oferecidos no modal de Perdido (lista fixa do Dono).
+   * "Outro" com texto livre é sempre oferecido à parte e nunca está aqui. */
+  lostReasons: string[]
   /** Meta de vendas mensal da organização, em centavos de crédito. null = sem meta. */
   salesGoalCents: number | null
   /** E-mails da equipe em cópia em toda ficha de adesão enviada pra
@@ -65,6 +68,7 @@ export interface UpdateOrganizationInput {
   leadSegments?: string[]
   leadSources?: string[]
   leadTags?: string[]
+  lostReasons?: string[]
   salesGoalCents?: number | null
   adhesionCcEmails?: string[]
   /** Arquivar (data) ou restaurar (null) — só o Super Admin. */

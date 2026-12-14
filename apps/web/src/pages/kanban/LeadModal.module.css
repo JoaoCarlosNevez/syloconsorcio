@@ -1343,6 +1343,23 @@
   border-color: var(--color-accent);
 }
 
+.registerSelect {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-family: var(--font-family-base);
+  color: #0b1c30;
+}
+
+.registerSelect:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
 .registerCancelBtn,
 .registerSaveBtn {
   padding: 8px 14px;
