@@ -214,6 +214,61 @@ export interface ManagementFilters {
   supervisorUserId: string | null
 }
 
+/** Quanto falta pra meta e o ritmo necessário (GetManagementDashboardUseCase). */
+export interface GoalGap {
+  goalCents: number
+  soldCents: number
+  /** Meta − vendido, nunca negativo. */
+  remainingCents: number
+  reached: boolean
+  /** O período termina hoje ou depois. */
+  inProgress: boolean
+  /** Dias úteis (seg–sex) que faltam, contando hoje; null em período encerrado. */
+  businessDaysLeft: number | null
+  /** null em período encerrado, meta batida ou sem dia útil restante. */
+  perBusinessDayCents: number | null
+}
+
+export interface DashboardDiagnostics {
+  firstResponse: {
+    avgMinutes: number | null
+    leadsCreated: number
+    contacted: number
+    withoutContact: number
+    previousAvgMinutes: number | null
+    /** Subir é pior. */
+    deltaPercent: number | null
+  }
+  salesCycle: {
+    avgDays: number | null
+    wonCount: number
+    previousAvgDays: number | null
+    /** Subir é pior. */
+    deltaPercent: number | null
+  }
+  activities: {
+    calls: number
+    meetings: number
+    visits: number
+    followUps: number
+    proposals: number
+    total: number
+    previousTotal: number
+    deltaPercent: number | null
+  }
+  /** Mais frequente primeiro. */
+  lostReasons: { reason: string; count: number; valueCents: number }[]
+}
+
+export interface DayActions {
+  overdueTasks: number
+  dueTodayTasks: number
+  leadsWithoutContact: number
+  oldestWithoutContactDays: number | null
+  openPipelineCents: number
+  openPipelineCount: number
+}
+
 export interface ManagementDashboard extends PeriodInfo {
   scope: { kind: 'organization' | 'team' | 'supervisor' | 'seller'; label: string }
   filters: {
@@ -242,6 +297,11 @@ export interface ManagementDashboard extends PeriodInfo {
     goalCents: number | null
     projectedCents: number | null
   }
+  /** Falta pra meta do período; null sem meta. */
+  goalGap: GoalGap | null
+  diagnostics: DashboardDiagnostics
+  /** Retrato de agora — não depende do período. */
+  dayActions: DayActions
   health: {
     unassigned: number
     staleAttention: number

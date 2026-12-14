@@ -1,5 +1,6 @@
 // DeltaIndicator — variação de um card contra o período anterior: seta verde
-// (subiu), vermelha (caiu) ou neutra (igual / sem base pra comparar — "—").
+// (melhorou), vermelha (piorou) ou neutra (igual / sem base pra comparar —
+// "—"). Nos tempos (primeira resposta, ciclo) subir é piorar.
 
 import type { PeriodDeltas, PeriodInfo } from '../../lib/dashboard-api'
 import styles from './DeltaIndicator.module.css'
@@ -11,6 +12,8 @@ export interface CardComparison {
   unit: 'percent' | 'points'
   /** O período anterior, ex. "1–14 nov", "ontem". */
   against: string
+  /** Cor: subir é bom (padrão) ou ruim (tempos, ex. ciclo de venda). */
+  higherIsBetter?: boolean
 }
 
 /** Variação de um número do painel contra o período anterior. */
@@ -45,8 +48,9 @@ const Arrow = ({ up }: { up: boolean }) => (
 )
 
 export function DeltaIndicator({ comparison }: { comparison: CardComparison }) {
-  const { delta, unit, against } = comparison
-  const tone = delta === null || delta === 0 ? styles.neutral : delta > 0 ? styles.up : styles.down
+  const { delta, unit, against, higherIsBetter = true } = comparison
+  const good = delta !== null && (higherIsBetter ? delta > 0 : delta < 0)
+  const tone = delta === null || delta === 0 ? styles.neutral : good ? styles.up : styles.down
   const text = delta === null ? '—' : formatDelta(delta, unit)
   const title =
     delta === null

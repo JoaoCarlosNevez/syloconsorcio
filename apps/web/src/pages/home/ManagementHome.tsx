@@ -5,12 +5,13 @@
 // com o início dele (SellerHome).
 //
 // Período: um filtro só (PeriodPicker, guardado na URL) vale pra todos os
-// cards do período, cada um com a variação contra o período anterior. Saúde,
-// funis, ADM e pós-venda são retrato de agora — marcados com "Agora".
+// cards do período (incluindo falta pra meta e o diagnóstico), cada um com a
+// variação contra o período anterior. Ação do dia, funis, ADM e pós-venda são
+// retrato de agora — marcados com "Agora".
 
 import { Skeleton } from '@sylocrm/ui'
 import { type ReactNode, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   type CardComparison,
   DeltaIndicator,
@@ -96,6 +97,16 @@ export function plural(count: number, one: string, many: string): string {
   return `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`
 }
 
+/** Minutos em "35 min", "4,5 h" ou "2,3 dias". */
+export function formatDuration(minutes: number | null): string {
+  if (minutes === null) return '—'
+  if (minutes < 60) return `${Math.round(minutes)} min`
+  const hours = minutes / 60
+  if (hours < 24) return `${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`
+  const days = (hours / 24).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  return `${days} ${days === '1' ? 'dia' : 'dias'}`
+}
+
 // ── Ícones ───────────────────────────────────────────────────────────────────
 
 function Icon({ children }: { children: ReactNode }) {
@@ -173,6 +184,50 @@ const TagIcon = () => (
 const QueueIcon = () => (
   <Icon>
     <path d="M3 6h18M3 12h18M3 18h12" />
+  </Icon>
+)
+const FlagIcon = () => (
+  <Icon>
+    <path d="M4 22V4" />
+    <path d="M4 4h12l-2 4 2 4H4" />
+  </Icon>
+)
+const ReplyIcon = () => (
+  <Icon>
+    <polyline points="9 17 4 12 9 7" />
+    <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+  </Icon>
+)
+const CycleIcon = () => (
+  <Icon>
+    <path d="M21 12a9 9 0 1 1-3-6.7" />
+    <polyline points="21 3 21 9 15 9" />
+  </Icon>
+)
+const ActivityIcon = () => (
+  <Icon>
+    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+  </Icon>
+)
+const CalendarIcon = () => (
+  <Icon>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </Icon>
+)
+const PhoneOffIcon = () => (
+  <Icon>
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91" />
+    <line x1="23" y1="1" x2="1" y2="23" />
+  </Icon>
+)
+const WalletIcon = () => (
+  <Icon>
+    <rect x="2" y="6" width="20" height="14" rx="2" />
+    <path d="M2 10h20" />
+    <circle cx="17" cy="15" r="1" />
   </Icon>
 )
 
@@ -259,6 +314,238 @@ function SalesCard({ data }: { data: ManagementDashboard }) {
   )
 }
 
+/** Falta pra meta e, no período em andamento, quanto vender por dia útil. */
+function GoalGapCard({ data }: { data: ManagementDashboard }) {
+  const gap = data.goalGap
+  if (!gap) return null
+  let caption: string
+  if (gap.reached) {
+    caption = `${formatMoneyShort(gap.soldCents)} de ${formatMoneyShort(gap.goalCents)} ${PERIOD_NOUN[data.period]}`
+  } else if (!gap.inProgress) {
+    caption = `Faltou no fechamento · meta de ${formatMoneyShort(gap.goalCents)}`
+  } else if (gap.perBusinessDayCents !== null && gap.businessDaysLeft !== null) {
+    caption = `${plural(gap.businessDaysLeft, 'dia útil restante', 'dias úteis restantes')}, contando hoje`
+  } else {
+    caption = 'Nenhum dia útil restante no período'
+  }
+  return (
+    <StatCard
+      label="Falta pra meta"
+      value={gap.reached ? 'Meta batida' : formatMoneyShort(gap.remainingCents)}
+      caption={caption}
+      icon={<FlagIcon />}
+      tone={gap.reached ? 'gold' : 'default'}
+    >
+      {!gap.reached && gap.perBusinessDayCents !== null && (
+        <span className={styles.cardHighlight}>
+          {formatMoneyShort(gap.perBusinessDayCents)} por dia útil
+        </span>
+      )}
+    </StatCard>
+  )
+}
+
+/** Diagnóstico do período: primeira resposta, ciclo, atividades e perdas. */
+function DiagnosticsSection({ data, mine = false }: { data: ManagementDashboard; mine?: boolean }) {
+  const { firstResponse, salesCycle, activities, lostReasons } = data.diagnostics
+  const noun = PERIOD_NOUN[data.period]
+  const against = data.comparison.label
+  const maxLost = lostReasons.reduce((max, row) => Math.max(max, row.count), 0)
+  return (
+    <>
+      <h2 className={styles.sectionTitle}>Diagnóstico</h2>
+      <div className={styles.cardGridAuto}>
+        <StatCard
+          label="Primeira resposta"
+          value={formatDuration(firstResponse.avgMinutes)}
+          caption={
+            firstResponse.leadsCreated === 0
+              ? `Nenhum lead entrou ${noun}`
+              : `Média até o 1º contato · ${firstResponse.contacted} de ${plural(firstResponse.leadsCreated, 'lead', 'leads')} ${noun}`
+          }
+          icon={<ReplyIcon />}
+          comparison={{
+            delta: firstResponse.deltaPercent,
+            unit: 'percent',
+            against,
+            higherIsBetter: false,
+          }}
+        >
+          {firstResponse.withoutContact > 0 && (
+            <span className={styles.cardAlert}>
+              {plural(
+                firstResponse.withoutContact,
+                'lead ainda sem contato',
+                'leads ainda sem contato',
+              )}
+            </span>
+          )}
+        </StatCard>
+        <StatCard
+          label="Ciclo de venda"
+          value={
+            salesCycle.avgDays === null
+              ? '—'
+              : `${salesCycle.avgDays.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${salesCycle.avgDays === 1 ? 'dia' : 'dias'}`
+          }
+          caption={`Da entrada do lead ao ganho · ${plural(salesCycle.wonCount, 'venda', 'vendas')} ${noun}`}
+          icon={<CycleIcon />}
+          comparison={{
+            delta: salesCycle.deltaPercent,
+            unit: 'percent',
+            against,
+            higherIsBetter: false,
+          }}
+        />
+        <StatCard
+          label="Atividades"
+          value={activities.total.toLocaleString('pt-BR')}
+          caption={`Concluídas ${noun}${mine ? '' : ' pelo time'}`}
+          icon={<ActivityIcon />}
+          comparison={{ delta: activities.deltaPercent, unit: 'percent', against }}
+        >
+          <dl className={styles.breakdown}>
+            <dt>Ligações</dt>
+            <dd>{activities.calls}</dd>
+            <dt>Reuniões</dt>
+            <dd>{activities.meetings}</dd>
+            <dt>Visitas</dt>
+            <dd>{activities.visits}</dd>
+            <dt>Follow-ups</dt>
+            <dd>{activities.followUps}</dd>
+            <dt>Propostas enviadas</dt>
+            <dd>{activities.proposals}</dd>
+          </dl>
+          <span className={styles.cardNote}>Mensagens de WhatsApp não são registradas</span>
+        </StatCard>
+      </div>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <h2 className={styles.panelTitle}>Motivos de perda</h2>
+          <span className={styles.muted}>
+            {plural(
+              lostReasons.reduce((sum, row) => sum + row.count, 0),
+              'perda',
+              'perdas',
+            )}{' '}
+            {noun}
+          </span>
+        </div>
+        {lostReasons.length === 0 ? (
+          <p className={styles.empty}>Nenhum lead perdido {noun}.</p>
+        ) : (
+          <ul className={styles.reasonList}>
+            {lostReasons.map((row) => (
+              <li key={row.reason} className={styles.reasonRow}>
+                <span className={styles.reasonName}>{row.reason}</span>
+                <span className={styles.reasonTrack}>
+                  <span
+                    className={styles.reasonFill}
+                    style={{ width: `${maxLost > 0 ? (row.count / maxLost) * 100 : 0}%` }}
+                  />
+                </span>
+                <span className={styles.reasonCount}>{row.count}</span>
+                <span className={styles.reasonValue}>
+                  {row.valueCents ? formatMoneyShort(row.valueCents) : '—'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}
+
+/** Ação do dia: o que pede atenção agora (não depende do período). */
+function DayActionsSection({ data, mine = false }: { data: ManagementDashboard; mine?: boolean }) {
+  const actions = data.dayActions
+  return (
+    <>
+      <h2 className={styles.sectionTitle}>
+        Ação do dia <NowBadge label="Situação atual" />
+      </h2>
+      {/* Vendedor: seis cards (duas linhas de três); gestor: oito. */}
+      <div className={mine ? `${styles.cardGridAuto} ${styles.cardGridSix}` : styles.cardGridAuto}>
+        <StatCard
+          label="Tarefas atrasadas"
+          value={actions.overdueTasks.toLocaleString('pt-BR')}
+          caption="Em aberto, com prazo antes de hoje"
+          icon={<AlertIcon />}
+          tone={actions.overdueTasks > 0 ? 'danger' : 'default'}
+        >
+          <Link to="/app/tarefas" className={styles.cardLink}>
+            Ver tarefas
+          </Link>
+        </StatCard>
+        <StatCard
+          label="Tarefas de hoje"
+          value={actions.dueTodayTasks.toLocaleString('pt-BR')}
+          caption="Com prazo para hoje"
+          icon={<CalendarIcon />}
+        >
+          <Link to="/app/tarefas" className={styles.cardLink}>
+            Ver tarefas
+          </Link>
+        </StatCard>
+        <StatCard
+          label="Leads sem contato"
+          value={actions.leadsWithoutContact.toLocaleString('pt-BR')}
+          caption={
+            actions.oldestWithoutContactDays === null
+              ? 'Todos os leads em aberto já foram contatados'
+              : `O mais antigo entrou ${
+                  actions.oldestWithoutContactDays === 0
+                    ? 'hoje'
+                    : `há ${plural(actions.oldestWithoutContactDays, 'dia', 'dias')}`
+                }`
+          }
+          icon={<PhoneOffIcon />}
+          tone={actions.leadsWithoutContact > 0 ? 'gold' : 'default'}
+        />
+        <StatCard
+          label="Pipeline aberto"
+          value={formatMoneyShort(actions.openPipelineCents)}
+          caption={`${plural(actions.openPipelineCount, 'lead em aberto', 'leads em aberto')} nos funis de vendas`}
+          icon={<WalletIcon />}
+        />
+        <StatCard
+          label="Parados +7 dias"
+          value={String(data.health.staleAttention)}
+          caption="Sem mudar de etapa · atenção"
+          icon={<ClockIcon />}
+          tone={data.health.staleAttention > 0 ? 'danger' : 'default'}
+        />
+        <StatCard
+          label="Parados +14 dias"
+          value={String(data.health.staleRisk)}
+          caption="Risco de perda"
+          icon={<AlertIcon />}
+          tone={data.health.staleRisk > 0 ? 'danger' : 'default'}
+        />
+        {!mine && (
+          <>
+            <StatCard
+              label="Sem vendedor"
+              value={String(data.health.unassigned)}
+              caption="Leads em aberto sem responsável"
+              icon={<UserOffIcon />}
+              tone={data.health.unassigned > 0 ? 'gold' : 'default'}
+            />
+            <StatCard
+              label="Fila pendente"
+              value={String(data.health.pendingQueue)}
+              caption="Aguardando um vendedor aceitar"
+              icon={<QueueIcon />}
+            />
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
 /** Cards do período, com a variação contra o anterior. Mesma ordem no painel
  * do gestor e no do Vendedor. */
 function PeriodCards({
@@ -269,8 +556,12 @@ function PeriodCards({
   newLeadsCaption: string
 }) {
   const noun = PERIOD_NOUN[data.period]
+  // Com a falta pra meta são seis cards: duas linhas de três em vez de 5 + 1.
+  const gridClass = data.goalGap
+    ? `${styles.cardGridAuto} ${styles.cardGridSix}`
+    : styles.cardGridAuto
   return (
-    <div className={styles.cardGridAuto}>
+    <div className={gridClass}>
       <StatCard
         label="Novos leads"
         value={data.summary.newLeads.toLocaleString('pt-BR')}
@@ -286,6 +577,7 @@ function PeriodCards({
         comparison={comparisonOf(data, 'conversionPoints')}
       />
       <SalesCard data={data} />
+      <GoalGapCard data={data} />
       <StatCard
         label="Quantidade de vendas"
         value={data.summary.wonCount.toLocaleString('pt-BR')}
@@ -517,7 +809,19 @@ function DashboardSkeleton() {
         ))}
       </div>
       <div className={styles.cardGridAuto}>
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2].map((i) => (
+          <Skeleton
+            key={i}
+            variant="rect"
+            width="100%"
+            height="190px"
+            style={{ borderRadius: 16 }}
+          />
+        ))}
+      </div>
+      <Skeleton variant="rect" width="100%" height="160px" style={{ borderRadius: 16 }} />
+      <div className={styles.cardGridAuto}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
           <Skeleton
             key={i}
             variant="rect"
@@ -814,45 +1118,8 @@ export function ManagementHome() {
           <>
             <PeriodNote data={data} />
             <PeriodCards data={data} newLeadsCaption="Entraram" />
-
-            <h2 className={styles.sectionTitle}>
-              Saúde do Pipeline <NowBadge label="Situação atual" />
-            </h2>
-            <div className={styles.cardGridAuto}>
-              <StatCard
-                label="Leads em aberto"
-                value={data.summary.openLeads.toLocaleString('pt-BR')}
-                caption="No pipeline de vendas"
-                icon={<TargetIcon />}
-              />
-              <StatCard
-                label="Sem vendedor"
-                value={String(data.health.unassigned)}
-                caption="Leads em aberto sem responsável"
-                icon={<UserOffIcon />}
-                tone={data.health.unassigned > 0 ? 'gold' : 'default'}
-              />
-              <StatCard
-                label="Parados +7 dias"
-                value={String(data.health.staleAttention)}
-                caption="Atenção necessária"
-                icon={<ClockIcon />}
-                tone={data.health.staleAttention > 0 ? 'danger' : 'default'}
-              />
-              <StatCard
-                label="Parados +14 dias"
-                value={String(data.health.staleRisk)}
-                caption="Risco de perda"
-                icon={<AlertIcon />}
-                tone={data.health.staleRisk > 0 ? 'danger' : 'default'}
-              />
-              <StatCard
-                label="Fila pendente"
-                value={String(data.health.pendingQueue)}
-                caption="Aguardando um vendedor aceitar"
-                icon={<QueueIcon />}
-              />
-            </div>
+            <DiagnosticsSection data={data} />
+            <DayActionsSection data={data} />
 
             <SalesFunnelCard data={data} onSelectFunnel={setFunnelId} />
             <BackofficeCard data={data} />
@@ -906,32 +1173,8 @@ export function SellerPerformancePanel({ organizationId }: { organizationId: str
         <>
           <PeriodNote data={data} />
           <PeriodCards data={data} newLeadsCaption="Chegaram pra você" />
-
-          <h2 className={styles.sectionTitle}>
-            Saúde do meu pipeline <NowBadge label="Situação atual" />
-          </h2>
-          <div className={styles.cardGrid}>
-            <StatCard
-              label="Leads em aberto"
-              value={data.summary.openLeads.toLocaleString('pt-BR')}
-              caption="No seu pipeline de vendas"
-              icon={<TargetIcon />}
-            />
-            <StatCard
-              label="Parados +7 dias"
-              value={String(data.health.staleAttention)}
-              caption="Atenção necessária"
-              icon={<ClockIcon />}
-              tone={data.health.staleAttention > 0 ? 'danger' : 'default'}
-            />
-            <StatCard
-              label="Parados +14 dias"
-              value={String(data.health.staleRisk)}
-              caption="Risco de perda"
-              icon={<AlertIcon />}
-              tone={data.health.staleRisk > 0 ? 'danger' : 'default'}
-            />
-          </div>
+          <DiagnosticsSection data={data} mine />
+          <DayActionsSection data={data} mine />
 
           <SalesFunnelCard data={data} onSelectFunnel={setFunnelId} />
         </>

@@ -427,6 +427,14 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
       statsByAssignee: async () => [],
       countPendingQueueOffers: async () => 0,
       wonInFunnelByAssignee: async () => [],
+      periodDiagnostics: async () => ({
+        firstResponse: [],
+        salesCycle: [],
+        lostReasons: [],
+        activities: [],
+        proposals: [],
+      }),
+      pendingTasksByAssignee: async () => [],
     },
     postSalePaymentRepository: deps?.postSalePaymentRepository ?? {
       listOpenLeadsWithDueDay: async () => [],

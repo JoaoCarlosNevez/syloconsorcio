@@ -33,6 +33,19 @@
 //   variação — % pros números, pontos percentuais pra conversão. Sem base
 //   (anterior zerado ou sem fechamentos) a variação é null, nunca Infinity.
 // - Projeção: só no mês corrente.
+// - Falta pra meta (goalGap) = meta do período − vendido, nunca negativo; o
+//   valor por dia útil = falta ÷ dias úteis restantes contando hoje (seg–sex,
+//   sem feriados, fuso de Recife). Período encerrado: só a falta final.
+// - Diagnóstico (período, comparado com o anterior): primeira resposta dos
+//   leads que entraram (média de primeiro contato − entrada, e quantos seguem
+//   sem contato), ciclo de venda das vendas (entrada → Ganho, creditado a quem
+//   ganhou), atividades concluídas por tipo (pelo responsável da tarefa) +
+//   propostas criadas (por quem criou) e motivos de perda (responsável atual).
+//   Mensagens de WhatsApp não são registradas — não entram.
+// - Ação do dia (retrato de agora, ignora o período): tarefas em aberto
+//   atrasadas e de hoje (fila de setor sem ninguém fica fora), leads em
+//   aberto nos funis de vendas sem contato (sem cópias) e o pipeline aberto
+//   em R$.
 
 import { AuthorizationError, Role } from '@sylocrm/domain'
 import { POST_SALE_LATE_STAGE } from '../funnels/system-funnels'
@@ -45,11 +58,18 @@ import type {
   AssigneePeriodStats,
   IManagementDashboardRepository,
   OpenLeadSnapshot,
+  PeriodDiagnosticsRows,
 } from '../ports/management-dashboard.repository'
 import type { IMembershipRepository, TeamMember } from '../ports/membership.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
-import { type PeriodPreset, type PeriodSelection, resolvePeriod } from '../shared/period'
+import {
+  type PeriodPreset,
+  type PeriodSelection,
+  type ResolvedPeriod,
+  remainingBusinessDays,
+  resolvePeriod,
+} from '../shared/period'
 import { goalForPeriod, resolveOrganizationGoal } from '../shared/sales-goal'
 import { type BackofficeSummary, buildBackofficeSummary } from './backoffice-summary'
 
@@ -153,6 +173,78 @@ export interface PeriodComparison {
   deltas: PeriodDeltas
 }
 
+/** Quanto falta pra meta do período e o ritmo necessário. */
+export interface GoalGap {
+  /** Meta do período (a mesma de summary.goalCents). */
+  goalCents: number
+  soldCents: number
+  /** Meta − vendido, nunca negativo. */
+  remainingCents: number
+  /** Vendido ≥ meta. */
+  reached: boolean
+  /** O período termina hoje ou depois. */
+  inProgress: boolean
+  /** Dias úteis (seg–sex, sem feriados) que faltam, contando hoje; null em
+   * período encerrado. */
+  businessDaysLeft: number | null
+  /** Falta ÷ dias úteis restantes; null em período encerrado, meta batida ou
+   * sem dia útil restante. */
+  perBusinessDayCents: number | null
+}
+
+/** Diagnóstico do período — com comparativo onde faz sentido. */
+export interface DashboardDiagnostics {
+  /** Leads que entraram no período (sem cópias): tempo até o primeiro contato. */
+  firstResponse: {
+    /** Média em minutos dos já contatados; null sem nenhum contatado. */
+    avgMinutes: number | null
+    leadsCreated: number
+    contacted: number
+    /** Entraram no período e ainda não tiveram contato. */
+    withoutContact: number
+    previousAvgMinutes: number | null
+    /** % sobre a média anterior (subir é pior). */
+    deltaPercent: number | null
+  }
+  /** Vendas do período: dias da entrada do lead até o Ganho. */
+  salesCycle: {
+    avgDays: number | null
+    wonCount: number
+    previousAvgDays: number | null
+    /** % sobre o anterior (subir é pior). */
+    deltaPercent: number | null
+  }
+  /** Tarefas concluídas no período, por tipo, e propostas criadas. */
+  activities: {
+    calls: number
+    meetings: number
+    visits: number
+    followUps: number
+    proposals: number
+    /** Soma dos cinco acima. */
+    total: number
+    previousTotal: number
+    deltaPercent: number | null
+  }
+  /** Perdas do período por motivo, mais frequente primeiro. */
+  lostReasons: { reason: string; count: number; valueCents: number }[]
+}
+
+/** Ação do dia — retrato de agora, não depende do período. */
+export interface DayActions {
+  /** Tarefas em aberto com prazo antes de hoje. */
+  overdueTasks: number
+  /** Tarefas em aberto com prazo hoje. */
+  dueTodayTasks: number
+  /** Leads em aberto nos funis de vendas sem nenhum contato (sem cópias). */
+  leadsWithoutContact: number
+  /** Há quantos dias entrou o mais antigo deles; null sem nenhum. */
+  oldestWithoutContactDays: number | null
+  /** Valor dos leads em aberto nos funis de vendas. */
+  openPipelineCents: number
+  openPipelineCount: number
+}
+
 export interface ManagementDashboard {
   period: ManagementPeriod
   periodStart: Date
@@ -182,6 +274,10 @@ export interface ManagementDashboard {
     /** Projeção do valor ganho até o fim do mês no ritmo atual — só no mês corrente. */
     projectedCents: number | null
   }
+  /** Falta pra meta; null sem meta. */
+  goalGap: GoalGap | null
+  diagnostics: DashboardDiagnostics
+  dayActions: DayActions
   health: {
     unassigned: number
     staleAttention: number
@@ -334,6 +430,136 @@ function performanceOf(
   }
 }
 
+/** Falta pra meta e quanto vender por dia útil restante (ver GoalGap). */
+export function goalGapOf(
+  goalCents: number | null,
+  soldCents: number,
+  period: Pick<ResolvedPeriod, 'from' | 'to'>,
+  now: Date,
+): GoalGap | null {
+  if (goalCents === null) return null
+  const remainingCents = Math.max(0, goalCents - soldCents)
+  const businessDaysLeft = remainingBusinessDays(period, now)
+  return {
+    goalCents,
+    soldCents,
+    remainingCents,
+    reached: remainingCents === 0,
+    inProgress: businessDaysLeft !== null,
+    businessDaysLeft,
+    perBusinessDayCents:
+      businessDaysLeft && remainingCents > 0 ? Math.ceil(remainingCents / businessDaysLeft) : null,
+  }
+}
+
+/** Tipo da tarefa → campo das atividades. */
+const ACTIVITY_TYPES = {
+  Ligação: 'calls',
+  Reunião: 'meetings',
+  Visita: 'visits',
+  'Follow-up': 'followUps',
+} as const
+
+const NO_REASON = 'Sem motivo'
+
+interface PeriodDiagnosticsTotals {
+  firstResponse: { created: number; contacted: number; avgMinutes: number | null }
+  salesCycle: { wonCount: number; avgDays: number | null }
+  activities: Omit<DashboardDiagnostics['activities'], 'previousTotal' | 'deltaPercent'>
+  lostReasons: DashboardDiagnostics['lostReasons']
+}
+
+/** Soma as linhas do diagnóstico de quem está no recorte. */
+function diagnosticsTotals(
+  selection: Selection,
+  rows: PeriodDiagnosticsRows,
+): PeriodDiagnosticsTotals {
+  const mine = <T extends { assignedUserId: string | null }>(list: T[]) =>
+    list.filter((row) => matches(selection, row.assignedUserId))
+
+  const response = mine(rows.firstResponse)
+  const created = response.reduce((sum, row) => sum + row.created, 0)
+  const contacted = response.reduce((sum, row) => sum + row.contacted, 0)
+  const responseSeconds = response.reduce((sum, row) => sum + row.totalResponseSeconds, 0)
+
+  const cycle = mine(rows.salesCycle)
+  const wonCount = cycle.reduce((sum, row) => sum + row.wonCount, 0)
+  const cycleSeconds = cycle.reduce((sum, row) => sum + row.totalCycleSeconds, 0)
+
+  const activities = { calls: 0, meetings: 0, visits: 0, followUps: 0 }
+  for (const row of mine(rows.activities)) {
+    const key = ACTIVITY_TYPES[row.type as keyof typeof ACTIVITY_TYPES]
+    if (key) activities[key] += row.count
+  }
+  const proposals = mine(rows.proposals).reduce((sum, row) => sum + row.count, 0)
+
+  const reasons = new Map<string, { reason: string; count: number; valueCents: number }>()
+  for (const row of mine(rows.lostReasons)) {
+    const reason = row.reason ?? NO_REASON
+    const entry = reasons.get(reason) ?? { reason, count: 0, valueCents: 0 }
+    entry.count += row.count
+    entry.valueCents += row.valueCents
+    reasons.set(reason, entry)
+  }
+
+  return {
+    firstResponse: {
+      created,
+      contacted,
+      avgMinutes: contacted > 0 ? Math.round(responseSeconds / contacted / 60) : null,
+    },
+    salesCycle: {
+      wonCount,
+      avgDays: wonCount > 0 ? round1(cycleSeconds / wonCount / (DAY_MS / 1000)) : null,
+    },
+    activities: {
+      ...activities,
+      proposals,
+      total:
+        activities.calls +
+        activities.meetings +
+        activities.visits +
+        activities.followUps +
+        proposals,
+    },
+    lostReasons: [...reasons.values()].sort(
+      (a, b) =>
+        b.count - a.count || b.valueCents - a.valueCents || a.reason.localeCompare(b.reason),
+    ),
+  }
+}
+
+function buildDiagnostics(
+  current: PeriodDiagnosticsTotals,
+  previous: PeriodDiagnosticsTotals,
+): DashboardDiagnostics {
+  return {
+    firstResponse: {
+      avgMinutes: current.firstResponse.avgMinutes,
+      leadsCreated: current.firstResponse.created,
+      contacted: current.firstResponse.contacted,
+      withoutContact: current.firstResponse.created - current.firstResponse.contacted,
+      previousAvgMinutes: previous.firstResponse.avgMinutes,
+      deltaPercent: percentChange(
+        current.firstResponse.avgMinutes,
+        previous.firstResponse.avgMinutes,
+      ),
+    },
+    salesCycle: {
+      avgDays: current.salesCycle.avgDays,
+      wonCount: current.salesCycle.wonCount,
+      previousAvgDays: previous.salesCycle.avgDays,
+      deltaPercent: percentChange(current.salesCycle.avgDays, previous.salesCycle.avgDays),
+    },
+    activities: {
+      ...current.activities,
+      previousTotal: previous.activities.total,
+      deltaPercent: percentChange(current.activities.total, previous.activities.total),
+    },
+    lostReasons: current.lostReasons,
+  }
+}
+
 /** Soma das metas (null se ninguém tiver meta). */
 function sumGoals(members: TeamMember[]): number | null {
   const goals = members.map((m) => m.salesGoalCents).filter((g): g is number => g !== null)
@@ -356,20 +582,34 @@ export class GetManagementDashboardUseCase
     const { start, end } = resolved
     const orgId = input.organizationId
 
-    const [funnels, openLeads, stats, previousStats, pendingQueue, organization, allMembers] =
-      await Promise.all([
-        this.funnelRepository.listByOrganization(orgId),
-        this.dashboardRepository.listOpenLeads(orgId),
-        this.dashboardRepository.statsByAssignee(orgId, start, end),
-        this.dashboardRepository.statsByAssignee(
-          orgId,
-          resolved.previousStart,
-          resolved.previousEnd,
-        ),
-        this.dashboardRepository.countPendingQueueOffers(orgId),
-        this.organizationRepository.findById(orgId),
-        this.membershipRepository.findActiveByOrganizationId(orgId),
-      ])
+    const today = resolvePeriod('today', now)
+    const [
+      funnels,
+      openLeads,
+      stats,
+      previousStats,
+      pendingQueue,
+      organization,
+      allMembers,
+      diagnosticsRows,
+      previousDiagnosticsRows,
+      pendingTasks,
+    ] = await Promise.all([
+      this.funnelRepository.listByOrganization(orgId),
+      this.dashboardRepository.listOpenLeads(orgId),
+      this.dashboardRepository.statsByAssignee(orgId, start, end),
+      this.dashboardRepository.statsByAssignee(orgId, resolved.previousStart, resolved.previousEnd),
+      this.dashboardRepository.countPendingQueueOffers(orgId),
+      this.organizationRepository.findById(orgId),
+      this.membershipRepository.findActiveByOrganizationId(orgId),
+      this.dashboardRepository.periodDiagnostics(orgId, start, end),
+      this.dashboardRepository.periodDiagnostics(
+        orgId,
+        resolved.previousStart,
+        resolved.previousEnd,
+      ),
+      this.dashboardRepository.pendingTasksByAssignee(orgId, today.start, today.end),
+    ])
     const members = allMembers.filter((m) => m.status === 'ACTIVE')
     const byId = new Map(members.map((m) => [m.userId, m] as const))
     const sellers = members.filter((m) => m.role === Role.SELLER)
@@ -448,6 +688,31 @@ export class GetManagementDashboardUseCase
 
     // ── Saúde (funis de vendas) ──
     const staleDays = openSales.map((lead) => daysSince(lead.stageChangedAt, now))
+
+    // ── Diagnóstico do período ──
+    const diagnostics = buildDiagnostics(
+      diagnosticsTotals(selection, diagnosticsRows),
+      diagnosticsTotals(selection, previousDiagnosticsRows),
+    )
+
+    // ── Ação do dia (retrato de agora) ──
+    const myTasks = pendingTasks.filter((row) => matches(selection, row.assignedUserId))
+    const withoutContact = openSales.filter(
+      (lead) => lead.firstContactAt === null && lead.clientId === null,
+    )
+    const oldestWithoutContact = withoutContact.reduce<Date | null>(
+      (oldest, lead) => (oldest === null || lead.createdAt < oldest ? lead.createdAt : oldest),
+      null,
+    )
+    const dayActions: DayActions = {
+      overdueTasks: myTasks.reduce((sum, row) => sum + row.overdue, 0),
+      dueTodayTasks: myTasks.reduce((sum, row) => sum + row.dueToday, 0),
+      leadsWithoutContact: withoutContact.length,
+      oldestWithoutContactDays:
+        oldestWithoutContact === null ? null : Math.floor(daysSince(oldestWithoutContact, now)),
+      openPipelineCents: openSales.reduce((sum, lead) => sum + lead.valueCents, 0),
+      openPipelineCount: openSales.length,
+    }
 
     // ── Funil de vendas ──
     const chosen =
@@ -592,6 +857,9 @@ export class GetManagementDashboardUseCase
         goalCents: periodGoal(goalCents),
         projectedCents,
       },
+      goalGap: goalGapOf(periodGoal(goalCents), totals.wonValueCents, resolved, now),
+      diagnostics,
+      dayActions,
       health: {
         unassigned: openSales.filter((lead) => !lead.assignedUserId).length,
         staleAttention: staleDays.filter((d) => d > STALE_DAYS.attention).length,

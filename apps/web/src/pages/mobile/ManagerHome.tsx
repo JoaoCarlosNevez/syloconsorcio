@@ -112,6 +112,17 @@ export function ManagerHome() {
                 ? ` · projeção ${formatMoney(data.summary.projectedCents)}`
                 : ''}
             </span>
+            {data.goalGap && (
+              <span className={styles.statCaption}>
+                {data.goalGap.reached
+                  ? 'Meta batida'
+                  : `Faltam ${formatMoney(data.goalGap.remainingCents)}${
+                      data.goalGap.perBusinessDayCents !== null
+                        ? ` · ${formatMoney(data.goalGap.perBusinessDayCents)} por dia útil`
+                        : ''
+                    }`}
+              </span>
+            )}
           </section>
 
           <StatGrid>
@@ -140,6 +151,20 @@ export function ManagerHome() {
           <section>
             <h2 className={styles.sectionTitle}>Precisa de atenção</h2>
             <StatGrid>
+              <Stat
+                label="Tarefas atrasadas"
+                value={String(data.dayActions.overdueTasks)}
+                caption={`${data.dayActions.dueTodayTasks} para hoje`}
+                tone={data.dayActions.overdueTasks > 0 ? 'danger' : 'default'}
+                to="/m/tarefas"
+              />
+              <Stat
+                label="Sem contato"
+                value={String(data.dayActions.leadsWithoutContact)}
+                caption="leads em aberto"
+                tone={data.dayActions.leadsWithoutContact > 0 ? 'danger' : 'default'}
+                to="/m/leads"
+              />
               <Stat
                 label="Sem responsável"
                 value={String(data.health.unassigned)}

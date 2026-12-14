@@ -266,3 +266,38 @@ export function resolvePeriod(selection: PeriodSelection, now: Date): ResolvedPe
     }
   }
 }
+
+/** Segunda a sexta (sem feriados). */
+function isBusinessDay(day: DayNumber): boolean {
+  const weekday = new Date(day * DAY_MS).getUTCDay()
+  return weekday !== 0 && weekday !== 6
+}
+
+/** Dias úteis (segunda a sexta, sem feriados) entre dois dias, inclusive. */
+export function countBusinessDays(first: DayNumber, last: DayNumber): number {
+  let total = 0
+  for (let day = first; day <= last; day++) {
+    if (isBusinessDay(day)) total++
+  }
+  return total
+}
+
+/**
+ * Dias úteis que faltam no período, contando hoje (fuso de Recife): de
+ * max(hoje, primeiro dia) até o último. null = o período já acabou (o último
+ * dia é antes de hoje). Num período que ainda não começou, conta todos os
+ * dias úteis dele.
+ */
+export function remainingBusinessDays(
+  period: Pick<ResolvedPeriod, 'from' | 'to'>,
+  now: Date,
+): number | null {
+  const first = parseLocalDate(period.from)
+  const last = parseLocalDate(period.to)
+  if (first === null || last === null) {
+    throw new ValidationError([{ field: 'from', message: 'Datas no formato AAAA-MM-DD.' }])
+  }
+  const today = todayInPeriodTimeZone(now)
+  if (last < today) return null
+  return countBusinessDays(Math.max(first, today), last)
+}
