@@ -2172,11 +2172,24 @@ button.breadcrumbCurrent:hover {
   max-width: 460px;
   box-shadow: 0 8px 40px rgba(11, 28, 48, 0.18);
   overflow: hidden;
+  /* Nunca mais alto que a tela: cabeçalho e botões ficam fixos e o miolo rola
+   * (em tela baixa o detalhe do membro cortava o nome e o Salvar). */
+  max-height: calc(100dvh - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .modalHeader {
   padding: 20px 24px;
   border-bottom: 1px solid rgba(216, 195, 173, 0.3);
+  flex-shrink: 0;
 }
 
 .modalTitle {
@@ -2198,6 +2211,9 @@ button.breadcrumbCurrent:hover {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .modalFooter {
@@ -2206,6 +2222,7 @@ button.breadcrumbCurrent:hover {
   justify-content: flex-end;
   padding: 16px 24px;
   border-top: 1px solid rgba(216, 195, 173, 0.2);
+  flex-shrink: 0;
 }
 
 .roleSelect {
