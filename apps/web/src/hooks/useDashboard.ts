@@ -2,8 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query'
 import {
+  type DashboardPeriod,
   type ManagementFilters,
-  type ManagementPeriod,
   type SalesRankingPeriod,
   getActivityRanking,
   getBackofficeDashboard,
@@ -76,7 +76,7 @@ export function useBackofficeDashboardQuery(organizationId: string | null) {
 /** Início do Dono e do Supervisor — atualiza sozinho a cada 2 minutos. */
 export function useManagementDashboardQuery(
   organizationId: string | null,
-  period: ManagementPeriod,
+  period: DashboardPeriod,
   funnelId: string | null,
   filters: ManagementFilters,
 ) {
@@ -92,7 +92,7 @@ export function useManagementDashboardQuery(
 /** Painel do próprio Vendedor (mesmos números do gestor, só os leads dele). */
 export function useMyPerformanceQuery(
   organizationId: string | null,
-  period: ManagementPeriod,
+  period: DashboardPeriod,
   funnelId: string | null,
 ) {
   return useQuery({
@@ -105,7 +105,7 @@ export function useMyPerformanceQuery(
 }
 
 /** Início do Master — comparativo das Representações ligadas a ele. */
-export function useMasterDashboardQuery(organizationId: string | null, period: ManagementPeriod) {
+export function useMasterDashboardQuery(organizationId: string | null, period: DashboardPeriod) {
   return useQuery({
     queryKey: ['dashboard', 'master', organizationId, period],
     queryFn: () => getMasterDashboard(organizationId as string, period),

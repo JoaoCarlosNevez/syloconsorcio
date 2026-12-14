@@ -370,6 +370,14 @@ export type {
   GetActivityRankingInput,
 } from './dashboard/get-activity-ranking.use-case'
 export {
+  MAX_CUSTOM_PERIOD_DAYS,
+  PERIOD_PRESETS,
+  PERIOD_TIME_ZONE,
+  parseLocalDate,
+  resolvePeriod,
+} from './shared/period'
+export type { PeriodPreset, PeriodSelection, ResolvedPeriod } from './shared/period'
+export {
   GetManagementDashboardUseCase,
   STALE_DAYS,
 } from './dashboard/get-management-dashboard.use-case'
@@ -401,6 +409,9 @@ export type {
   ManagementDashboard,
   ManagementPeriod,
   PerformanceMetrics,
+  PeriodComparison,
+  PeriodDeltas,
+  PeriodNumbers,
   SellerPerformance,
   SupervisorPerformance,
 } from './dashboard/get-management-dashboard.use-case'

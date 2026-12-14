@@ -6,6 +6,7 @@
 import { Skeleton } from '@sylocrm/ui'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { comparisonOf } from '../../components/dashboard/DeltaIndicator'
 import { useManagementDashboardQuery } from '../../hooks/useDashboard'
 import { useMobileProfile } from '../../hooks/useMobileProfile'
 import { useActiveOrganization } from '../../hooks/useOrganization'
@@ -19,7 +20,9 @@ import { PushCard } from './PushCard'
 
 const NO_FILTERS = { sellerUserId: null, supervisorUserId: null }
 
-const PERIODS: { key: ManagementPeriod; label: string }[] = [
+// No celular, só os presets (o personalizado fica no computador).
+const PERIODS: { key: Exclude<ManagementPeriod, 'custom'>; label: string }[] = [
+  { key: 'today', label: 'Hoje' },
   { key: 'week', label: 'Semana' },
   { key: 'month', label: 'Mês' },
   { key: 'last_month', label: 'Mês anterior' },
@@ -27,12 +30,12 @@ const PERIODS: { key: ManagementPeriod; label: string }[] = [
 
 export function ManagerHome() {
   const now = useNow(30_000)
-  const [period, setPeriod] = useState<ManagementPeriod>('month')
+  const [period, setPeriod] = useState<Exclude<ManagementPeriod, 'custom'>>('month')
   const { organizationId, membership, setActiveOrganizationId } = useActiveOrganization()
   const { masterMembership } = useMobileProfile()
   const { data, isLoading, isError, refetch } = useManagementDashboardQuery(
     organizationId,
-    period,
+    { period, from: null, to: null },
     null,
     NO_FILTERS,
   )
@@ -112,8 +115,16 @@ export function ManagerHome() {
           </section>
 
           <StatGrid>
-            <Stat label="Novos leads" value={String(data.summary.newLeads)} />
-            <Stat label="Conversão" value={formatPercent(data.summary.conversionPercent)} />
+            <Stat
+              label="Novos leads"
+              value={String(data.summary.newLeads)}
+              comparison={comparisonOf(data, 'newLeadsPercent')}
+            />
+            <Stat
+              label="Conversão"
+              value={formatPercent(data.summary.conversionPercent)}
+              comparison={comparisonOf(data, 'conversionPoints')}
+            />
             <Stat label="Em aberto" value={String(data.summary.openLeads)} to="/m/leads" />
             <Stat
               label="Ticket médio"
@@ -122,6 +133,7 @@ export function ManagerHome() {
                   ? '—'
                   : formatMoney(data.summary.avgTicketCents)
               }
+              comparison={comparisonOf(data, 'avgTicketPercent')}
             />
           </StatGrid>
 
