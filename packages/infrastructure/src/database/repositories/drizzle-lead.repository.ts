@@ -109,7 +109,14 @@ function buildScopeConditions(scope: LeadScopeFilter) {
   return conditions
 }
 
-/** Leads do funil padrão marcados como Ganho no intervalo (e do responsável,
+/** Dono da venda: quem era o responsável no momento do Ganho. O coalesce
+ * cobre só ganhos sem won_by_user_id (gravados antes da coluna existir e não
+ * cobertos pelo backfill) — a regra é sempre won_by_user_id. */
+const wonByUserId = sql<string | null>`coalesce(${leads.wonByUserId}, ${leads.assignedUserId})`
+/** Valor da venda: o valueCents no momento do Ganho (mesmo fallback). */
+const wonValueCents = sql<number>`coalesce(${leads.wonValueCents}, ${leads.valueCents})`
+
+/** Leads do funil padrão marcados como Ganho no intervalo (e de quem ganhou,
  * se informado) — recorte das metas de vendas e dos cards do início. */
 function wonInDefaultFunnelConditions(filter: WonValueFilter): SQL[] {
   const conditions = [
@@ -118,7 +125,7 @@ function wonInDefaultFunnelConditions(filter: WonValueFilter): SQL[] {
     gte(leads.wonAt, filter.wonFrom),
     lt(leads.wonAt, filter.wonTo),
   ]
-  if (filter.assignedUserId) conditions.push(eq(leads.assignedUserId, filter.assignedUserId))
+  if (filter.assignedUserId) conditions.push(sql`${wonByUserId} = ${filter.assignedUserId}`)
   return conditions
 }
 
@@ -258,7 +265,25 @@ export class DrizzleLeadRepository implements ILeadRepository {
               }
             : { lostAt: null, lostReason: null }
           : {}),
-        ...(won !== undefined ? { wonAt: won ? sql`coalesce(${leads.wonAt}, now())` : null } : {}),
+        // Ganho grava quem era o responsável e o valor daquele momento (dono e
+        // valor da venda) só na transição — reenviar won: true num lead já
+        // ganho mantém os originais. Se a mesma chamada troca o responsável ou
+        // o valor, vale o novo. Reabrir limpa os três.
+        ...(won !== undefined
+          ? won
+            ? {
+                wonAt: sql`coalesce(${leads.wonAt}, now())`,
+                wonByUserId: sql`case when ${leads.wonAt} is null then ${
+                  rest.assignedUserId !== undefined
+                    ? sql`${rest.assignedUserId}::uuid`
+                    : leads.assignedUserId
+                } else ${leads.wonByUserId} end`,
+                wonValueCents: sql`case when ${leads.wonAt} is null then ${
+                  rest.valueCents !== undefined ? sql`${rest.valueCents}::bigint` : leads.valueCents
+                } else ${leads.wonValueCents} end`,
+              }
+            : { wonAt: null, wonByUserId: null, wonValueCents: null }
+          : {}),
       })
       .where(and(eq(leads.id, id), ...buildScopeConditions(scope)))
       .returning(LEAD_COLUMNS)
@@ -294,7 +319,7 @@ export class DrizzleLeadRepository implements ILeadRepository {
   async sumWonValueCentsInDefaultFunnel(filter: WonValueFilter): Promise<number> {
     // sum() de integer vira bigint no Postgres, que o driver devolve como string.
     const rows = await this.db
-      .select({ total: sql<string>`coalesce(sum(${leads.valueCents}), 0)` })
+      .select({ total: sql<string>`coalesce(sum(${wonValueCents}), 0)` })
       .from(leads)
       .innerJoin(funnels, eq(leads.funnelId, funnels.id))
       .where(and(...wonInDefaultFunnelConditions(filter)))
@@ -317,14 +342,14 @@ export class DrizzleLeadRepository implements ILeadRepository {
   ): Promise<Map<string, WonTotals>> {
     const rows = await this.db
       .select({
-        userId: leads.assignedUserId,
-        total: sql<string>`coalesce(sum(${leads.valueCents}), 0)`,
+        userId: wonByUserId,
+        total: sql<string>`coalesce(sum(${wonValueCents}), 0)`,
         won: count(),
       })
       .from(leads)
       .innerJoin(funnels, eq(leads.funnelId, funnels.id))
-      .where(and(...wonInDefaultFunnelConditions(filter), isNotNull(leads.assignedUserId)))
-      .groupBy(leads.assignedUserId)
+      .where(and(...wonInDefaultFunnelConditions(filter), sql`${wonByUserId} is not null`))
+      .groupBy(wonByUserId)
 
     const totals = new Map<string, WonTotals>()
     for (const row of rows) {

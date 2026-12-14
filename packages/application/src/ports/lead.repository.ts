@@ -170,8 +170,12 @@ export interface NewLeadCommentInput {
   text: string
 }
 
+/** Vendas contam pra quem era o responsável no momento do Ganho
+ * (wonByUserId), pelo valor daquele momento (wonValueCents) — reatribuir ou
+ * editar o lead depois não move a venda. */
 export interface WonValueFilter {
   organizationId: string
+  /** Quem ganhou (wonByUserId), não o responsável atual. */
   assignedUserId?: string
   wonFrom: Date
   wonTo: Date
@@ -212,11 +216,11 @@ export interface ILeadRepository {
 
   createComment(input: NewLeadCommentInput): Promise<LeadCommentRecord>
 
-  /** Soma de valueCents (valor do crédito) dos leads marcados como Ganho em
+  /** Soma de wonValueCents (valor do crédito no Ganho) dos leads marcados como Ganho em
    * [wonFrom, wonTo) no funil padrão da organização — o funil comercial, base
    * do "realizado" das metas de vendas. Leads de outros funis (ex: cópias do
    * "passar o bastão" no pós-venda) não contam, pra não somar a mesma venda
-   * duas vezes. Com assignedUserId, soma só os leads daquele responsável. */
+   * duas vezes. Com assignedUserId, soma só as vendas de quem ganhou. */
   sumWonValueCentsInDefaultFunnel(filter: WonValueFilter): Promise<number>
 
   /** Quantos leads do funil padrão foram marcados como Ganho em [wonFrom,
@@ -225,7 +229,7 @@ export interface ILeadRepository {
   countWonInDefaultFunnel(filter: WonValueFilter): Promise<number>
 
   /** Valor e quantidade de Ganhos no funil padrão em [wonFrom, wonTo), por
-   * responsável, numa consulta só (rankings: evita uma ida ao banco por
+   * quem ganhou (wonByUserId), numa consulta só (rankings: evita uma ida ao banco por
    * vendedor). Quem não ganhou nada não aparece no mapa. */
   wonTotalsByAssigneeInDefaultFunnel(
     filter: Omit<WonValueFilter, 'assignedUserId'>,

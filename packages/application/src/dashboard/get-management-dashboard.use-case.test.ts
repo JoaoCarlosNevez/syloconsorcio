@@ -220,7 +220,7 @@ describe('GetManagementDashboardUseCase', () => {
   })
 
   it('computes count, value, time in stage and conversion per stage', async () => {
-    const { useCase } = setup(
+    const { useCase, dashboardRepository } = setup(
       [
         lead({ stageId: 'padrao-lead', stageChangedAt: daysAgo(2) }),
         lead({ stageId: 'padrao-lead', stageChangedAt: daysAgo(4) }),
@@ -238,6 +238,8 @@ describe('GetManagementDashboardUseCase', () => {
     expect(second).toMatchObject({ count: 1, valueCents: 50_000_00, conversionPercent: 75 })
     expect(last).toMatchObject({ count: 1, conversionPercent: 66.7 })
     expect(result.salesFunnel?.wonCount).toBe(2)
+    // Ganhos do funil escolhido, sempre recortados pela organização.
+    expect(dashboardRepository.wonInFunnelByAssignee).toHaveBeenCalledWith('org-01', SALES.id)
   })
 
   it('shows the ADM funnel with stale cards and the oldest ones first', async () => {

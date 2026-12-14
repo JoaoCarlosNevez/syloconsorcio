@@ -370,7 +370,7 @@ export class GetManagementDashboardUseCase
       salesFunnels[0] ??
       null
     const chosenWon = chosen
-      ? (await this.dashboardRepository.wonInFunnelByAssignee(chosen.id))
+      ? (await this.dashboardRepository.wonInFunnelByAssignee(orgId, chosen.id))
           .filter(inSelection)
           .reduce((sum, row) => sum + row.count, 0)
       : 0

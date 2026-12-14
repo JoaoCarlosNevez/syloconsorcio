@@ -18,6 +18,10 @@ export interface OpenLeadSnapshot {
 
 /** Números do período por responsável (null = sem responsável). */
 export interface AssigneePeriodStats {
+  /** Pra quem a linha conta: entradas e perdas vão pro responsável atual do
+   * lead; vendas (wonCount/wonValueCents) vão pra quem era o responsável no
+   * momento do Ganho, pelo valor daquele momento (leads.won_by_user_id /
+   * won_value_cents) — reatribuir o lead depois não move a venda. */
   assignedUserId: string | null
   /** Leads que entraram nos funis de VENDAS no período (cópias do ADM não contam). */
   created: number
@@ -37,9 +41,10 @@ export interface IManagementDashboardRepository {
   /** Leads da fila do webhook esperando alguém aceitar. */
   countPendingQueueOffers(organizationId: string): Promise<number>
 
-  /** Leads já ganhos no funil (desde sempre), por responsável — fecham a
-   * conta de conversão da última etapa. */
+  /** Leads já ganhos no funil (desde sempre), por quem ganhou (responsável no
+   * momento do Ganho) — fecham a conta de conversão da última etapa. */
   wonInFunnelByAssignee(
+    organizationId: string,
     funnelId: string,
   ): Promise<{ assignedUserId: string | null; count: number }[]>
 }
