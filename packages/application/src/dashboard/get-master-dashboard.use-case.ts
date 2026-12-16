@@ -13,8 +13,8 @@
 // Totais da rede:
 // - Somas simples: leads em aberto, novos, vendas, valor, metas (null se
 //   nenhuma Representação tiver meta), projeção (só as que têm).
-// - Conversão = média das conversões ponderada pelos leads novos de cada uma
-//   (= ganhos dos novos ÷ novos, a mesma conta do painel do Dono).
+// - Conversão = ganhos ÷ (ganhos + perdidos) da rede, a mesma conta do painel
+//   do Dono.
 // - Tíquete = valor ÷ vendas.
 // - Comparativo: as mesmas somas no período anterior (o de cada painel, que
 //   é o mesmo pra todas — resolvePeriod) e a variação, como no painel do Dono.
@@ -22,6 +22,7 @@
 import { AuthorizationError, Role } from '@sylocrm/domain'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
+import { mapWithConcurrency } from '../shared/map-with-concurrency'
 import { type PeriodSelection, resolvePeriod } from '../shared/period'
 import {
   type GetManagementDashboardUseCase,
@@ -82,6 +83,15 @@ export interface MasterDashboard {
   /** Vendedores de todas as Representações, pelo valor vendido no período. */
   sellers: NetworkSeller[]
 }
+
+/**
+ * Quantas Representações o painel do Master calcula ao mesmo tempo. Cada
+ * painel faz ~20 consultas em paralelo; com todas juntas uma rede de 5
+ * Representações pedia ~100 de uma vez a um pool de 10 conexões, e as telas
+ * dos outros usuários ficavam na fila atrás. Com 2, o Master usa no máximo
+ * ~40 por vez e o pool segue atendendo o resto.
+ */
+export const MASTER_REPRESENTATION_CONCURRENCY = 2
 
 function goalPercentOf(wonValueCents: number, goalCents: number | null): number | null {
   return goalCents ? Math.round((wonValueCents / goalCents) * 1000) / 10 : null
@@ -167,8 +177,10 @@ export class GetMasterDashboardUseCase
     const representationIds = await this.organizationRepository.findChildOrganizationIds(
       input.masterOrganizationId,
     )
-    const dashboards = await Promise.all(
-      representationIds.map(async (id) => ({
+    const dashboards = await mapWithConcurrency(
+      representationIds,
+      MASTER_REPRESENTATION_CONCURRENCY,
+      async (id) => ({
         id,
         dashboard: await this.managementDashboard.execute({
           organizationId: id,
@@ -176,7 +188,7 @@ export class GetMasterDashboardUseCase
           viewer: { userId: input.userId, role: Role.ADMIN },
           now,
         }),
-      })),
+      }),
     )
 
     const representations = dashboards
