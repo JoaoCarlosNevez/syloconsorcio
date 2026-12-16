@@ -110,6 +110,9 @@ export function useMasterDashboardQuery(organizationId: string | null, period: D
     queryKey: ['dashboard', 'master', organizationId, period],
     queryFn: () => getMasterDashboard(organizationId as string, period),
     enabled: Boolean(organizationId),
+    // Pesado (o painel de cada Representação da rede): fresco por 2 min, pra
+    // voltar à aba não recalcular tudo — a atualização vem do intervalo.
+    staleTime: 2 * 60_000,
     refetchInterval: 2 * 60_000,
     placeholderData: (previous) => previous,
   })
