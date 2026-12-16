@@ -5,8 +5,9 @@
 import { MEMBER_SECTOR_LABELS, isMemberSector } from '@sylocrm/domain'
 import type { NotificationMetadata } from '../ports/notification.repository'
 import type { PendingPush, PushMessage } from '../ports/push.ports'
+import { BUSINESS_TIME_ZONE } from '../shared/business-time-zone'
 
-const TIME_ZONE = 'America/Sao_Paulo'
+const TIME_ZONE = BUSINESS_TIME_ZONE
 
 function dayKey(date: Date): string {
   return date.toLocaleDateString('pt-BR', { timeZone: TIME_ZONE })

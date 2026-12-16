@@ -90,7 +90,17 @@ export { CreateLeadUseCase } from './leads/create-lead.use-case'
 export type { CreateLeadInput } from './leads/create-lead.use-case'
 export { UpdateLeadUseCase } from './leads/update-lead.use-case'
 export type { UpdateLeadUseCaseInput } from './leads/update-lead.use-case'
-export { DeleteLeadUseCase } from './leads/delete-lead.use-case'
+export { BUSINESS_TIME_ZONE, BUSINESS_UTC_OFFSET_HOURS } from './shared/business-time-zone'
+export {
+  OTHER_LOST_REASON,
+  normalizeLostReasonList,
+  resolveLostReason,
+} from './leads/lost-reasons'
+export {
+  DeleteLeadUseCase,
+  WON_LEAD_NOT_DELETABLE_CODE,
+  WonLeadNotDeletableError,
+} from './leads/delete-lead.use-case'
 export type { DeleteLeadInput } from './leads/delete-lead.use-case'
 export { GetLeadHistoryUseCase } from './leads/get-lead-history.use-case'
 export type {
@@ -360,6 +370,16 @@ export type {
   GetActivityRankingInput,
 } from './dashboard/get-activity-ranking.use-case'
 export {
+  MAX_CUSTOM_PERIOD_DAYS,
+  PERIOD_PRESETS,
+  PERIOD_TIME_ZONE,
+  countBusinessDays,
+  parseLocalDate,
+  remainingBusinessDays,
+  resolvePeriod,
+} from './shared/period'
+export type { PeriodPreset, PeriodSelection, ResolvedPeriod } from './shared/period'
+export {
   GetManagementDashboardUseCase,
   STALE_DAYS,
 } from './dashboard/get-management-dashboard.use-case'
@@ -385,19 +405,32 @@ export type {
   RepresentationPerformance,
 } from './dashboard/get-master-dashboard.use-case'
 export type {
+  DashboardDiagnostics,
   DashboardScopeKind,
+  DayActions,
   FunnelStageMetrics,
+  GoalGap,
   GetManagementDashboardInput,
   ManagementDashboard,
   ManagementPeriod,
   PerformanceMetrics,
+  PeriodComparison,
+  PeriodDeltas,
+  PeriodNumbers,
   SellerPerformance,
   SupervisorPerformance,
 } from './dashboard/get-management-dashboard.use-case'
 export type {
+  ActivityRow,
   AssigneePeriodStats,
+  FirstResponseRow,
   IManagementDashboardRepository,
+  LostReasonRow,
   OpenLeadSnapshot,
+  PendingTasksRow,
+  PeriodDiagnosticsRows,
+  ProposalRow,
+  SalesCycleRow,
 } from './ports/management-dashboard.repository'
 export {
   ACHIEVEMENT_XP,

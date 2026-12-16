@@ -13,6 +13,7 @@
 
 import type { IStreakRepository } from '../ports/streak.repository'
 import type { UseCase } from '../ports/use-case'
+import { BUSINESS_TIME_ZONE } from '../shared/business-time-zone'
 
 /** Ações do log que contam pra ofensiva. 'task.created' só conta quando a
  * tarefa nasce concluída ("Registrar agora: Ligação/Visita feita"). */
@@ -42,7 +43,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** "YYYY-MM-DD" do dia em Brasília. */
 export function brasiliaDateKey(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: BUSINESS_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

@@ -39,6 +39,7 @@ function setup(members: TeamMember[], orgGoal: number | null = null) {
     countWonInDefaultFunnel: vi.fn(async (f: WonValueFilter) =>
       f.assignedUserId ? (WON[f.assignedUserId]?.count ?? 0) : 6,
     ),
+    markFirstContact: vi.fn(),
     wonTotalsByAssigneeInDefaultFunnel: vi.fn(async () => new Map(Object.entries(WON))),
   } as unknown as ILeadRepository
   const membershipRepository = {
@@ -68,6 +69,7 @@ describe('GetSalesRankingUseCase — consultas', () => {
   it('reads the whole team in one query per metric, not one per seller', async () => {
     const leadRepository = {
       sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(0),
+      markFirstContact: vi.fn(),
       wonTotalsByAssigneeInDefaultFunnel: vi.fn().mockResolvedValue(new Map()),
     } as unknown as ILeadRepository
     const streakRepository: IStreakRepository = {

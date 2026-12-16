@@ -4,6 +4,7 @@
 
 import { Skeleton } from '@sylocrm/ui'
 import { useState } from 'react'
+import { comparisonOf } from '../../components/dashboard/DeltaIndicator'
 import { useMasterDashboardQuery } from '../../hooks/useDashboard'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import type { ManagementPeriod } from '../../lib/dashboard-api'
@@ -14,7 +15,9 @@ import styles from './Mobile.module.css'
 import { useNow } from './MobileUi'
 import { PushCard } from './PushCard'
 
-const PERIODS: { key: ManagementPeriod; label: string }[] = [
+// No celular, só os presets (o personalizado fica no computador).
+const PERIODS: { key: Exclude<ManagementPeriod, 'custom'>; label: string }[] = [
+  { key: 'today', label: 'Hoje' },
   { key: 'week', label: 'Semana' },
   { key: 'month', label: 'Mês' },
   { key: 'last_month', label: 'Mês anterior' },
@@ -22,10 +25,14 @@ const PERIODS: { key: ManagementPeriod; label: string }[] = [
 
 export function MasterHome() {
   const now = useNow(30_000)
-  const [period, setPeriod] = useState<ManagementPeriod>('month')
+  const [period, setPeriod] = useState<Exclude<ManagementPeriod, 'custom'>>('month')
   const { organizationId, membership, memberships, setActiveOrganizationId } =
     useActiveOrganization()
-  const { data, isLoading, isError, refetch } = useMasterDashboardQuery(organizationId, period)
+  const { data, isLoading, isError, refetch } = useMasterDashboardQuery(organizationId, {
+    period,
+    from: null,
+    to: null,
+  })
 
   // Só dá pra entrar nas Representações que o backend liberou como Dono.
   const canEnter = (id: string) => memberships.some((m) => m.organizationId === id)
@@ -85,8 +92,16 @@ export function MasterHome() {
           </section>
 
           <StatGrid>
-            <Stat label="Novos leads" value={String(data.totals.newLeads)} />
-            <Stat label="Conversão" value={formatPercent(data.totals.conversionPercent)} />
+            <Stat
+              label="Novos leads"
+              value={String(data.totals.newLeads)}
+              comparison={comparisonOf(data, 'newLeadsPercent')}
+            />
+            <Stat
+              label="Conversão"
+              value={formatPercent(data.totals.conversionPercent)}
+              comparison={comparisonOf(data, 'conversionPoints')}
+            />
             <Stat
               label="Parados +7 dias"
               value={String(data.totals.staleAttention)}

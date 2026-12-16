@@ -31,8 +31,9 @@
 //                             concluídas (?period=week|month, padrão semana)
 //                             (GetActivityRankingUseCase). Qualquer papel.
 // GET /dashboard/management — início do Dono e do Supervisor (reports.read):
-//                             resumo do período (?period=week|month|last_month,
-//                             padrão mês), saúde do pipeline, funil de vendas
+//                             resumo do período (ver "Período" abaixo), com o
+//                             comparativo do período anterior, saúde do
+//                             pipeline, funil de vendas
 //                             (?funnelId, padrão o funil padrão), funil ADM e
 //                             desempenho por vendedor/supervisor. Recorte pelo
 //                             papel (Supervisor com time vê o time) e pelos
@@ -52,6 +53,13 @@
 //                             filtros do /dashboard/management)
 //                             (GetMasterRepresentationDashboardUseCase).
 //
+// Período (management, me/performance, master e master/representations):
+//   ?period=today|week|month|last_month|custom (padrão month) e, no custom,
+//   ?from=AAAA-MM-DD&to=AAAA-MM-DD (inclusivas, from ≤ to, até
+//   MAX_CUSTOM_PERIOD_DAYS dias). Fuso America/Recife (shared/period.ts).
+//   Inválido → 400. A resposta traz periodFrom/periodTo/periodLabel e
+//   comparison (período anterior, números e variações).
+//
 // Roda authMiddleware → tenantMiddleware (→ requirePermission onde indicado).
 
 import type {
@@ -68,6 +76,12 @@ import type {
   IUserRepository,
 } from '@sylocrm/application'
 import {
+  MAX_CUSTOM_PERIOD_DAYS,
+  PERIOD_PRESETS,
+  type PeriodSelection,
+  resolvePeriod,
+} from '@sylocrm/application'
+import {
   GetActivityRankingUseCase,
   GetBackofficeDashboardUseCase,
   GetManagementDashboardUseCase,
@@ -80,7 +94,7 @@ import {
   GetMyXpUseCase,
   GetSalesRankingUseCase,
 } from '@sylocrm/application'
-import { AuthorizationError, Permission, Role } from '@sylocrm/domain'
+import { AuthorizationError, Permission, Role, ValidationError } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { createAuthMiddleware } from '../middleware/auth.middleware'
@@ -102,12 +116,66 @@ interface DashboardRouteOptions {
 }
 
 const rankingQuerySchema = z.object({ period: z.enum(['week', 'month']).optional() })
-const managementQuerySchema = z.object({
-  period: z.enum(['week', 'month', 'last_month']).optional(),
+const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const periodQuerySchema = z.object({
+  period: z.enum(PERIOD_PRESETS).optional(),
+  from: localDate.optional(),
+  to: localDate.optional(),
+})
+const managementQuerySchema = periodQuerySchema.extend({
   funnelId: z.string().uuid().optional(),
   sellerUserId: z.string().uuid().optional(),
   supervisorUserId: z.string().uuid().optional(),
 })
+
+type PeriodQuery = z.infer<typeof periodQuerySchema>
+
+/** ?period/?from/?to → o período do painel, ou a mensagem do 400. from/to
+ * sem period valem como custom; com outro preset, são ignorados. */
+function periodSelectionOf(
+  query: PeriodQuery,
+): { ok: true; period: PeriodSelection | undefined } | { ok: false; message: string } {
+  const isCustom = query.period === 'custom' || (!query.period && (query.from || query.to))
+  if (!isCustom) {
+    return { ok: true, period: query.period === 'custom' ? undefined : query.period }
+  }
+  if (!query.from || !query.to) {
+    return { ok: false, message: 'Informe a data inicial e a final do período.' }
+  }
+  const period = { from: query.from, to: query.to }
+  try {
+    resolvePeriod(period, new Date())
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return {
+        ok: false,
+        message: `Período inválido: datas reais, início antes do fim e até ${MAX_CUSTOM_PERIOD_DAYS} dias.`,
+      }
+    }
+    throw error
+  }
+  return { ok: true, period }
+}
+
+/** Datas do painel em ISO (o resto do JSON já serializa Date assim). */
+function serializePeriod<
+  T extends { periodStart: Date; periodEnd: Date; comparison: { start: Date; end: Date } },
+>(dashboard: T) {
+  return {
+    ...dashboard,
+    periodStart: dashboard.periodStart.toISOString(),
+    periodEnd: dashboard.periodEnd.toISOString(),
+    comparison: {
+      ...dashboard.comparison,
+      start: dashboard.comparison.start.toISOString(),
+      end: dashboard.comparison.end.toISOString(),
+    },
+  }
+}
+
+function invalidPeriod(message: string) {
+  return { error: message, code: 'VALIDATION_ERROR', status: 400 }
+}
 
 export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
   fastify,
@@ -160,23 +228,17 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
       preHandler: [authMiddleware, tenantMiddleware, requirePermission(Permission.NETWORK_READ)],
     },
     async (request, reply) => {
-      const query = managementQuerySchema.pick({ period: true }).safeParse(request.query)
-      if (!query.success) {
-        return reply
-          .status(400)
-          .send({ error: 'Período inválido.', code: 'VALIDATION_ERROR', status: 400 })
-      }
+      const query = periodQuerySchema.safeParse(request.query)
+      if (!query.success) return reply.status(400).send(invalidPeriod('Período inválido.'))
+      const period = periodSelectionOf(query.data)
+      if (!period.ok) return reply.status(400).send(invalidPeriod(period.message))
       const context = request.authContext as NonNullable<typeof request.authContext>
       const dashboard = await getMasterDashboard.execute({
         masterOrganizationId: context.currentMembership.organizationId,
         userId: context.userId,
-        period: query.data.period,
+        period: period.period,
       })
-      return {
-        ...dashboard,
-        periodStart: dashboard.periodStart.toISOString(),
-        periodEnd: dashboard.periodEnd.toISOString(),
-      }
+      return serializePeriod(dashboard)
     },
   )
 
@@ -193,19 +255,20 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
           .status(400)
           .send({ error: 'Filtro inválido.', code: 'VALIDATION_ERROR', status: 400 })
       }
+      const period = periodSelectionOf(query.data)
+      if (!period.ok) return reply.status(400).send(invalidPeriod(period.message))
       const context = request.authContext as NonNullable<typeof request.authContext>
       try {
         const dashboard = await getMasterRepresentationDashboard.execute({
           masterOrganizationId: context.currentMembership.organizationId,
           representationId: request.params.id,
           userId: context.userId,
-          ...query.data,
+          period: period.period,
+          funnelId: query.data.funnelId,
+          sellerUserId: query.data.sellerUserId,
+          supervisorUserId: query.data.supervisorUserId,
         })
-        return {
-          ...dashboard,
-          periodStart: dashboard.periodStart.toISOString(),
-          periodEnd: dashboard.periodEnd.toISOString(),
-        }
+        return serializePeriod(dashboard)
       } catch (error) {
         if (error instanceof AuthorizationError) {
           return reply.status(403).send({ error: error.message, code: error.code, status: 403 })
@@ -228,11 +291,13 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
           .status(400)
           .send({ error: 'Filtro inválido.', code: 'VALIDATION_ERROR', status: 400 })
       }
+      const period = periodSelectionOf(query.data)
+      if (!period.ok) return reply.status(400).send(invalidPeriod(period.message))
       const context = request.authContext as NonNullable<typeof request.authContext>
       try {
         const dashboard = await getManagementDashboard.execute({
           organizationId: context.currentMembership.organizationId,
-          period: query.data.period,
+          period: period.period,
           funnelId: query.data.funnelId,
           sellerUserId: query.data.sellerUserId,
           supervisorUserId: query.data.supervisorUserId,
@@ -242,11 +307,7 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
             teamUserIds: context.currentMembership.teamUserIds,
           },
         })
-        return {
-          ...dashboard,
-          periodStart: dashboard.periodStart.toISOString(),
-          periodEnd: dashboard.periodEnd.toISOString(),
-        }
+        return serializePeriod(dashboard)
       } catch (error) {
         if (error instanceof AuthorizationError) {
           return reply.status(403).send({ error: error.message, code: error.code, status: 403 })
@@ -411,27 +472,27 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
     { preHandler: [authMiddleware, tenantMiddleware] },
     async (request, reply) => {
       const query = managementQuerySchema
-        .pick({ period: true, funnelId: true })
+        .pick({ period: true, from: true, to: true, funnelId: true })
         .safeParse(request.query)
       if (!query.success) {
         return reply
           .status(400)
           .send({ error: 'Filtro inválido.', code: 'VALIDATION_ERROR', status: 400 })
       }
+      const period = periodSelectionOf(query.data)
+      if (!period.ok) return reply.status(400).send(invalidPeriod(period.message))
       const context = request.authContext as NonNullable<typeof request.authContext>
       try {
         // Sempre os leads de quem está vendo — nunca vem do cliente.
         const dashboard = await getManagementDashboard.execute({
           organizationId: context.currentMembership.organizationId,
-          period: query.data.period,
+          period: period.period,
           funnelId: query.data.funnelId,
           sellerUserId: context.userId,
           viewer: { userId: context.userId, role: context.currentMembership.role },
         })
         return {
-          ...dashboard,
-          periodStart: dashboard.periodStart.toISOString(),
-          periodEnd: dashboard.periodEnd.toISOString(),
+          ...serializePeriod(dashboard),
           // Nada da equipe nem da representação.
           filters: { supervisors: [], sellers: [] },
           health: { ...dashboard.health, unassigned: 0, pendingQueue: 0 },

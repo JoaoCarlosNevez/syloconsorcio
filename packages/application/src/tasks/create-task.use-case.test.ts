@@ -40,6 +40,9 @@ const SAMPLE_LEAD: LeadRecord = {
   stageChangedAt: new Date('2026-01-01T00:00:00Z'),
   lostAt: null,
   lostReason: null,
+  wonByUserId: null,
+  wonValueCents: null,
+  firstContactAt: null,
   wonAt: null,
   tags: [],
   notes: null,
@@ -72,6 +75,7 @@ function buildLeadRepository(overrides: Partial<ILeadRepository> = {}): ILeadRep
     listAssignmentHistory: vi.fn(),
     listComments: vi.fn(),
     createComment: vi.fn(),
+    markFirstContact: vi.fn(),
     sumWonValueCentsInDefaultFunnel: vi.fn().mockResolvedValue(0),
     findByPhone: vi.fn().mockResolvedValue(null),
     ...overrides,
@@ -224,6 +228,58 @@ describe('CreateTaskUseCase', () => {
     expect(taskRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({ leadId: 'lead-01', type: 'Follow-up' }),
     )
+  })
+
+  it('records the first contact when a lead task is registered as done', async () => {
+    const taskRepository = buildTaskRepository()
+    vi.mocked(taskRepository.create).mockImplementation(async (input) => ({
+      ...input,
+      id: 'task-01',
+      completedAt: new Date('2026-02-02T10:00:00Z'),
+      createdAt: new Date('2026-02-02T10:00:00Z'),
+      updatedAt: new Date('2026-02-02T10:00:00Z'),
+    }))
+    const leadRepository = buildLeadRepository()
+    const useCase = new CreateTaskUseCase(
+      taskRepository,
+      leadRepository,
+      buildOrganizationRepository(),
+    )
+
+    await useCase.execute({
+      userId: USER_ID,
+      membership: MEMBERSHIP,
+      leadId: 'lead-01',
+      type: 'Ligação',
+      title: 'Ligação feita',
+      dueAt: DUE_AT,
+      status: 'concluida',
+    })
+
+    expect(leadRepository.markFirstContact).toHaveBeenCalledWith(
+      'lead-01',
+      new Date('2026-02-02T10:00:00Z'),
+    )
+  })
+
+  it('does not record a contact for a pending lead task', async () => {
+    const leadRepository = buildLeadRepository()
+    const useCase = new CreateTaskUseCase(
+      buildTaskRepository(),
+      leadRepository,
+      buildOrganizationRepository(),
+    )
+
+    await useCase.execute({
+      userId: USER_ID,
+      membership: MEMBERSHIP,
+      leadId: 'lead-01',
+      type: 'Ligação',
+      title: 'Ligar',
+      dueAt: DUE_AT,
+    })
+
+    expect(leadRepository.markFirstContact).not.toHaveBeenCalled()
   })
 
   it('notifies the assignee when the task is created for someone else', async () => {

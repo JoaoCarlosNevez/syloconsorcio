@@ -1,11 +1,12 @@
-// Datas das comissões — tudo no fuso de Brasília (America/Sao_Paulo, UTC-3
-// fixo desde o fim do horário de verão em 2019, mesma conta de
-// post-sale-payments.use-cases.ts).
+// Datas das comissões — tudo no fuso do negócio (UTC-3 fixo, ver
+// shared/business-time-zone.ts; mesma conta de post-sale-payments.use-cases.ts).
 //
 // A comissão é paga, normalmente, na primeira sexta-feira ESTRITAMENTE depois
 // do Ganho. É uma previsão — o gestor pode remarcar.
 
-const BRASILIA_OFFSET_MS = 3 * 60 * 60 * 1000
+import { BUSINESS_UTC_OFFSET_HOURS } from '../shared/business-time-zone'
+
+const BRASILIA_OFFSET_MS = BUSINESS_UTC_OFFSET_HOURS * 60 * 60 * 1000
 const FRIDAY = 5
 const DAY_MS = 24 * 60 * 60 * 1000
 

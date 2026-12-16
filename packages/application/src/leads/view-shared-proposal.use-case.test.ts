@@ -51,6 +51,9 @@ const LEAD: LeadRecord = {
   stageChangedAt: new Date('2026-01-01T00:00:00Z'),
   lostAt: null,
   lostReason: null,
+  wonByUserId: null,
+  wonValueCents: null,
+  firstContactAt: null,
   wonAt: null,
   tags: [],
   notes: null,
@@ -75,6 +78,7 @@ const ORGANIZATION: OrganizationRecord = {
   leadSegments: [],
   leadSources: [],
   leadTags: [],
+  lostReasons: [],
   salesGoalCents: null,
   adhesionCcEmails: [],
 }

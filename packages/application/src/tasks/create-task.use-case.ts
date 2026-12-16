@@ -12,6 +12,9 @@
 // responsável (ClaimTaskUseCase). Não combina com assignedUserId.
 //
 // dueAt null = sem prazo (pedidos do chat).
+//
+// Tarefa do lead já criada concluída ("Registrar agora") conta como contato:
+// grava o primeiro contato do lead se ainda não há.
 
 import { type MemberSector, ValidationError } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
@@ -59,6 +62,7 @@ export class CreateTaskUseCase implements UseCase<CreateTaskInput, TaskRecord> {
     }
 
     let leadName: string | null = null
+    let leadContacted = false
     if (input.leadId) {
       const scope = await resolveLeadScope(
         input.membership,
@@ -70,6 +74,7 @@ export class CreateTaskUseCase implements UseCase<CreateTaskInput, TaskRecord> {
         throw new ValidationError([{ field: 'leadId', message: 'Lead não encontrado.' }])
       }
       leadName = lead.name
+      leadContacted = lead.firstContactAt !== null
     }
 
     const task = await this.taskRepository.create({
@@ -84,6 +89,9 @@ export class CreateTaskUseCase implements UseCase<CreateTaskInput, TaskRecord> {
       dueAt: input.dueAt,
       status: input.status ?? 'pendente',
     })
+    if (task.leadId && task.status === 'concluida' && !leadContacted) {
+      await this.leadRepository.markFirstContact(task.leadId, task.completedAt ?? task.createdAt)
+    }
 
     await this.activityLog.record({
       organizationId: task.organizationId,

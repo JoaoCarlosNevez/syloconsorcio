@@ -9,7 +9,7 @@
 // estágio: null enquanto o lead está ativo/aberto. Nenhum dos dois muda
 // `stageId` (reabrir um lead ganho/perdido não move ele de estágio).
 
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { bigint, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { funnelStages } from './funnel-stages'
 import { funnels } from './funnels'
 import { organizations } from './organizations'
@@ -54,6 +54,16 @@ export const leads = pgTable(
     // Marca "Ganho" — simétrico a lostAt, desacoplado do estágio (ver plano de
     // funis). Null enquanto o lead não foi ganho.
     wonAt: timestamp('won_at', { withTimezone: true }),
+    // A venda é de quem era o responsável NO MOMENTO do Ganho, pelo valor
+    // daquele momento — reatribuir ou editar o lead depois não move a venda
+    // (painel, metas e ranking contam por estes dois). Gravados só na
+    // transição pra Ganho e limpos ao reabrir (DrizzleLeadRepository.update).
+    wonByUserId: uuid('won_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    wonValueCents: bigint('won_value_cents', { mode: 'number' }),
+    // Primeiro contato: o primeiro de (tarefa do lead concluída, comentário no
+    // lead, saída da primeira etapa do funil) — gravado pela camada de
+    // aplicação só se ainda for null. null = nunca contatado.
+    firstContactAt: timestamp('first_contact_at', { withTimezone: true }),
     // Tags livres (ex: "Quente", "Frio") — um lead pode ter várias ao mesmo
     // tempo, diferente de segment/source. Vêm de organizations.leadTags, mas
     // não são validadas contra essa lista no banco (só sugeridas na UI).
@@ -69,7 +79,12 @@ export const leads = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('leads_client_id_idx').on(table.clientId)],
+  (table) => [
+    index('leads_client_id_idx').on(table.clientId),
+    index('leads_org_won_at_idx').on(table.organizationId, table.wonAt),
+    index('leads_org_lost_at_idx').on(table.organizationId, table.lostAt),
+    index('leads_org_created_at_idx').on(table.organizationId, table.createdAt),
+  ],
 )
 
 export type DbLead = typeof leads.$inferSelect

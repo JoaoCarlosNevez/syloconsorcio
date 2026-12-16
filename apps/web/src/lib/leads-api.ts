@@ -27,6 +27,13 @@ export interface Lead {
   /** Motivo da perda (texto livre); null se não está perdido ou é antigo. */
   lostReason: string | null
   wonAt: string | null
+  /** Dono e valor da venda no momento do Ganho (null se não está ganho).
+   * Opcionais enquanto a API antiga (sem os campos) ainda responde. */
+  wonByUserId?: string | null
+  wonValueCents?: number | null
+  /** ISO — primeiro contato (tarefa concluída, comentário ou saída da 1ª
+   * etapa); null = nunca contatado. */
+  firstContactAt?: string | null
   tags: string[]
   notes: string | null
   /** Dados de qualificação do cliente — compartilhados por todas as propostas
@@ -89,8 +96,11 @@ export interface UpdateLeadPayload {
   assignedUserId?: string | null
   /** true marca como Perdido; false reabre um lead perdido. */
   lost?: boolean
-  /** Motivo da perda — obrigatório junto com lost: true. */
+  /** Motivo da perda — obrigatório junto com lost: true: um item da lista da
+   * organização (organization.lostReasons) ou "Outro" (ver lib/lost-reasons.ts). */
   lostReason?: string
+  /** Texto livre quando lostReason é "Outro". */
+  lostReasonOther?: string
   /** true marca como Ganho; false reabre um lead ganho. */
   won?: boolean
   tags?: string[]

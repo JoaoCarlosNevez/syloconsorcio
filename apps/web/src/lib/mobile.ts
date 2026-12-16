@@ -126,10 +126,3 @@ export function tomorrowAtTen(now: Date): Date {
   date.setHours(10, 0, 0, 0)
   return date
 }
-
-export const LOST_REASONS = [
-  'Sem contato',
-  'Desistiu da compra',
-  'Fechou com outra administradora',
-  'Parcela não cabe no orçamento',
-] as const

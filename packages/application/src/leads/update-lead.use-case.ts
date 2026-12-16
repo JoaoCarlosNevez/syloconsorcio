@@ -29,6 +29,10 @@
 // vendedor, uma por cota da ficha; reabrir apaga as não pagas (ver
 // commissions/commission.use-cases.ts).
 //
+// Tirar o lead da primeira etapa do funil grava o primeiro contato dele
+// (firstContactAt), se ainda não havia — os outros dois eventos de contato são
+// tarefa do lead concluída e comentário no lead.
+//
 // Cada efeito da atualização vira um evento no log de atividades: mudança de
 // etapa, de responsável, Ganho/Perdido/reabertura, edição de campos e a cópia
 // automática do "passar o bastão".
@@ -60,12 +64,14 @@ import { AdhesionIncompleteError, missingAdhesionForWin } from './adhesion-requi
 import { copyLeadAdhesion } from './copy-lead-adhesion'
 import { duplicateLeadRecord } from './duplicate-lead-record'
 import { resolveLeadScope } from './lead-scope'
+import { resolveLostReason } from './lost-reasons'
 
 export interface UpdateLeadUseCaseInput {
   id: string
   userId: string
   membership: MembershipContext
-  changes: UpdateLeadInput
+  /** lostReasonOther: texto livre quando lostReason é "Outro" (ver lost-reasons.ts). */
+  changes: UpdateLeadInput & { lostReasonOther?: string }
 }
 
 /** Campos "de ficha" — mudanças neles viram um evento lead.updated. Etapa,
@@ -147,16 +153,24 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
     }
 
     // Perder exige motivo — é o que diz ao gestor onde o time está perdendo
-    // venda (parcela alta, concorrente, sem lance…).
-    const lostReason = input.changes.lostReason?.trim()
-    if (input.changes.lost === true && before && !before.lostAt && !lostReason) {
-      throw new ValidationError([{ field: 'lostReason', message: 'Informe o motivo da perda.' }])
+    // venda. O motivo vem da lista fixa da organização (Configurações) ou é
+    // "Outro" com texto livre (ver lost-reasons.ts).
+    const { lostReasonOther, ...requested } = input.changes
+    let lostReason: string | undefined
+    if (requested.lost === true && before) {
+      const chosen = requested.lostReason?.trim()
+      if (chosen) {
+        const organization = await this.organizationRepository.findById(before.organizationId)
+        lostReason = resolveLostReason(organization?.lostReasons ?? [], chosen, lostReasonOther)
+      } else if (!before.lostAt) {
+        throw new ValidationError([{ field: 'lostReason', message: 'Informe o motivo da perda.' }])
+      }
     }
     // Lead já perdido marcado de novo sem motivo mantém o motivo que tinha.
-    const changes =
-      input.changes.lost === true
-        ? { ...input.changes, lostReason: lostReason || before?.lostReason || undefined }
-        : input.changes
+    const changes: UpdateLeadInput =
+      requested.lost === true
+        ? { ...requested, lostReason: lostReason || before?.lostReason || undefined }
+        : requested
 
     let wonFunnel: FunnelRecord | null = null
     if (isMarkingWon && before) {
@@ -204,8 +218,9 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
       }
     }
 
-    const updated = await this.leadRepository.update(input.id, scope, changes)
-    if (!updated) return null
+    const updatedRow = await this.leadRepository.update(input.id, scope, changes)
+    if (!updatedRow) return null
+    const updated = await this.recordFirstContactOnStageExit(before, currentFunnel, updatedRow)
 
     if (isReassigning && before && before.assignedUserId !== updated.assignedUserId) {
       await this.leadRepository.recordAssignmentChange({
@@ -298,6 +313,23 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
     }
 
     return updated
+  }
+
+  /** Sair da primeira etapa do funil conta como contato: grava o primeiro
+   * contato do lead (se ainda não há) e devolve o lead já com ele. */
+  private async recordFirstContactOnStageExit(
+    before: LeadRecord | null,
+    funnel: FunnelRecord | null,
+    updated: LeadRecord,
+  ): Promise<LeadRecord> {
+    if (!before || before.firstContactAt || before.stageId === updated.stageId) return updated
+    const firstStage = funnel?.stages.reduce<FunnelRecord['stages'][number] | null>(
+      (first, stage) => (!first || stage.position < first.position ? stage : first),
+      null,
+    )
+    if (!firstStage || before.stageId !== firstStage.id) return updated
+    await this.leadRepository.markFirstContact(updated.id, updated.stageChangedAt)
+    return { ...updated, firstContactAt: updated.firstContactAt ?? updated.stageChangedAt }
   }
 
   private async recordActivity(

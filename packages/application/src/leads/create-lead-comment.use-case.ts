@@ -2,6 +2,7 @@
 //
 // Mesma resolução de escopo dos demais use cases de lead — só cria o
 // comentário se o lead existir e estiver dentro do DataScope do usuário.
+// Comentar conta como contato: grava o primeiro contato do lead se ainda não há.
 
 import type { MembershipContext } from '../auth/auth-context'
 import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activity-log.repository'
@@ -40,6 +41,9 @@ export class CreateLeadCommentUseCase
       userId: input.userId,
       text: input.text,
     })
+    if (!lead.firstContactAt) {
+      await this.leadRepository.markFirstContact(lead.id, comment.createdAt)
+    }
 
     await this.activityLog.record({
       organizationId: lead.organizationId,

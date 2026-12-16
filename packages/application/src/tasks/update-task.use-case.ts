@@ -3,9 +3,13 @@
 //
 // Notifica o novo responsável quando a tarefa é reatribuída a outra pessoa, e
 // quem criou a tarefa quando outra pessoa a conclui.
+//
+// Concluir uma tarefa do lead conta como contato: grava o primeiro contato do
+// lead se ainda não há (ILeadRepository.markFirstContact só grava se null).
 
 import type { MembershipContext } from '../auth/auth-context'
 import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activity-log.repository'
+import type { ILeadRepository } from '../ports/lead.repository'
 import { type INotificationRepository, NO_OP_NOTIFICATIONS } from '../ports/notification.repository'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { ITaskRepository, TaskRecord, UpdateTaskInput } from '../ports/task.repository'
@@ -25,6 +29,8 @@ export class UpdateTaskUseCase implements UseCase<UpdateTaskUseCaseInput, TaskRe
     private readonly organizationRepository: IOrganizationRepository,
     private readonly activityLog: IActivityLogRepository = NO_OP_ACTIVITY_LOG,
     private readonly notifications: INotificationRepository = NO_OP_NOTIFICATIONS,
+    /** Pra gravar o primeiro contato do lead ao concluir a tarefa. */
+    private readonly leadContacts: Pick<ILeadRepository, 'markFirstContact'> | null = null,
   ) {}
 
   async execute(input: UpdateTaskUseCaseInput): Promise<TaskRecord | null> {
@@ -45,6 +51,12 @@ export class UpdateTaskUseCase implements UseCase<UpdateTaskUseCaseInput, TaskRe
       entityLabel: updated.title,
     }
     if (before.status !== 'concluida' && updated.status === 'concluida') {
+      if (updated.leadId && this.leadContacts) {
+        await this.leadContacts.markFirstContact(
+          updated.leadId,
+          updated.completedAt ?? updated.updatedAt,
+        )
+      }
       await this.activityLog.record({
         ...base,
         action: 'task.completed',
