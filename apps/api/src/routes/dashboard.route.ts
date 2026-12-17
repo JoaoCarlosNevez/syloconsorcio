@@ -128,6 +128,10 @@ const periodQuerySchema = z.object({
   from: localDate.optional(),
   to: localDate.optional(),
 })
+// Painel do Master: a rede toda ou só uma Representação dela.
+const masterQuerySchema = periodQuerySchema.extend({
+  representationId: z.string().uuid().optional(),
+})
 const managementQuerySchema = periodQuerySchema.extend({
   funnelId: z.string().uuid().optional(),
   sellerUserId: z.string().uuid().optional(),
@@ -260,17 +264,25 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
       preHandler: [authMiddleware, tenantMiddleware, requirePermission(Permission.NETWORK_READ)],
     },
     async (request, reply) => {
-      const query = periodQuerySchema.safeParse(request.query)
+      const query = masterQuerySchema.safeParse(request.query)
       if (!query.success) return reply.status(400).send(invalidPeriod('Período inválido.'))
       const period = periodSelectionOf(query.data)
       if (!period.ok) return reply.status(400).send(invalidPeriod(period.message))
       const context = request.authContext as NonNullable<typeof request.authContext>
-      const dashboard = await getMasterDashboard.execute({
-        masterOrganizationId: context.currentMembership.organizationId,
-        userId: context.userId,
-        period: period.period,
-      })
-      return serializePeriod(dashboard)
+      try {
+        const dashboard = await getMasterDashboard.execute({
+          masterOrganizationId: context.currentMembership.organizationId,
+          userId: context.userId,
+          representationId: query.data.representationId,
+          period: period.period,
+        })
+        return serializePeriod(dashboard)
+      } catch (error) {
+        if (error instanceof AuthorizationError) {
+          return reply.status(403).send({ error: error.message, code: error.code, status: 403 })
+        }
+        throw error
+      }
     },
   )
 

@@ -105,10 +105,14 @@ export function useMyPerformanceQuery(
 }
 
 /** Início do Master — comparativo das Representações ligadas a ele. */
-export function useMasterDashboardQuery(organizationId: string | null, period: DashboardPeriod) {
+export function useMasterDashboardQuery(
+  organizationId: string | null,
+  period: DashboardPeriod,
+  representationId: string | null = null,
+) {
   return useQuery({
-    queryKey: ['dashboard', 'master', organizationId, period],
-    queryFn: () => getMasterDashboard(organizationId as string, period),
+    queryKey: ['dashboard', 'master', organizationId, period, representationId],
+    queryFn: () => getMasterDashboard(organizationId as string, period, representationId),
     enabled: Boolean(organizationId),
     // Pesado (o painel de cada Representação da rede): fresco por 2 min, pra
     // voltar à aba não recalcular tudo — a atualização vem do intervalo.

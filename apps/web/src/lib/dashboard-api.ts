@@ -400,13 +400,19 @@ export interface MasterDashboard extends PeriodInfo {
   representations: RepresentationPerformance[]
   /** Vendedores de todas as Representações, pelo valor vendido no período. */
   sellers: NetworkSeller[]
+  /** Todas as Representações da rede — as opções do filtro. Opcional enquanto
+   * a API antiga (sem o campo) ainda responde. */
+  network?: { id: string; name: string }[]
 }
 
 export function getMasterDashboard(
   organizationId: string,
   period: DashboardPeriod,
+  representationId: string | null = null,
 ): Promise<MasterDashboard> {
-  return apiClient.get<MasterDashboard>(`/dashboard/master?${periodSearchParams(period)}`, {
+  const params = periodSearchParams(period)
+  const rep = representationId ? `&representationId=${encodeURIComponent(representationId)}` : ''
+  return apiClient.get<MasterDashboard>(`/dashboard/master?${params}${rep}`, {
     organizationId,
   })
 }

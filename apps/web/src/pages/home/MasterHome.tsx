@@ -245,10 +245,14 @@ function MasterSkeleton() {
 export function MasterHome() {
   const { organizationId, membership, setActiveOrganizationId } = useActiveOrganization()
   const { value: period, setPeriod } = useDashboardPeriod()
+  // Filtro por Representação: vazio = a rede toda.
+  const [representationId, setRepresentationId] = useState<string>('')
   const { data, isLoading, isError, error, refetch } = useMasterDashboardQuery(
     organizationId,
     period,
+    representationId || null,
   )
+  const network = data?.network ?? []
 
   return (
     <AppLayout>
@@ -259,6 +263,21 @@ export function MasterHome() {
             <p className={styles.subtitle}>{membership?.organizationName}</p>
           </div>
           <div className={styles.headerControls}>
+            {network.length > 1 && (
+              <select
+                className={styles.select}
+                value={representationId}
+                onChange={(event) => setRepresentationId(event.target.value)}
+                aria-label="Representação"
+              >
+                <option value="">Todas as representações</option>
+                {network.map((rep) => (
+                  <option key={rep.id} value={rep.id}>
+                    {rep.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <PeriodPicker value={period} onChange={setPeriod} />
           </div>
         </header>
