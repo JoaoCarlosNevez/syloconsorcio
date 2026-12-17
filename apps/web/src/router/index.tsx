@@ -132,7 +132,8 @@ export function AppRouter() {
             path="pos-venda"
             element={<KanbanPage key="pos-venda" systemFunnel="POST_SALE" />}
           />
-          {/* Kanban ADM da rede — Administrativo do Master (network.backoffice) */}
+          {/* Funis da rede — Administrativo do Master (network.backoffice) */}
+          <Route path="rede/:funil" element={<AdmRedePage />} />
           <Route path="adm-rede" element={<AdmRedePage />} />
           <Route path="tarefas" element={<TarefasPage />} />
           <Route path="chat" element={<ChatPage />} />

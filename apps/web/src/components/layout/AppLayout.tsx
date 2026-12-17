@@ -315,15 +315,22 @@ function tierPaletteVars(tier: Tier | null): Record<string, string> {
 // (ex: o Master não opera leads nem tarefas — só acompanha a rede pelo início).
 const NAV_ITEMS = [
   { label: 'Início', path: '/app/home', icon: InicioIcon },
-  { label: 'Comercial', path: '/app/comercial', icon: KanbanIcon, permission: 'lead.read' },
-  { label: 'ADM', path: '/app/adm', icon: AdmIcon, permission: 'lead.read' },
-  // Administrativo do Master: o ADM de todas as Representações da rede.
+  // Administrativo do Master: os funis de todas as Representações da rede.
   {
-    label: 'Funis da rede',
-    path: '/app/adm-rede',
-    icon: AdmIcon,
+    label: 'Comercial',
+    path: '/app/rede/comercial',
+    icon: KanbanIcon,
     permission: 'network.backoffice',
   },
+  { label: 'ADM', path: '/app/rede/adm', icon: AdmIcon, permission: 'network.backoffice' },
+  {
+    label: 'Pós-venda',
+    path: '/app/rede/pos-venda',
+    icon: PosVendaIcon,
+    permission: 'network.backoffice',
+  },
+  { label: 'Comercial', path: '/app/comercial', icon: KanbanIcon, permission: 'lead.read' },
+  { label: 'ADM', path: '/app/adm', icon: AdmIcon, permission: 'lead.read' },
   { label: 'Pós-venda', path: '/app/pos-venda', icon: PosVendaIcon, permission: 'lead.read' },
   { label: 'Tarefas', path: '/app/tarefas', icon: TarefasIcon, permission: 'task.read' },
   { label: 'Chat', path: '/app/chat', icon: ChatIcon, permission: 'task.read' },
@@ -548,7 +555,9 @@ export function AppLayout({ children }: AppLayoutProps) {
               location.pathname === path ||
               location.pathname.startsWith(`${path}/`) ||
               // Endereço antigo da aba Comercial.
-              (path === '/app/comercial' && location.pathname === '/app/kanban')
+              (path === '/app/comercial' && location.pathname === '/app/kanban') ||
+              // Endereço antigo do ADM da rede (notificações).
+              (path === '/app/rede/adm' && location.pathname === '/app/adm-rede')
             return (
               <a
                 key={path}
