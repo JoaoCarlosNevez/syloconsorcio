@@ -1669,7 +1669,13 @@ function SegurancaView() {
 
 // ── Notificações view ─────────────────────────────────────────────────────────────
 
-const PUSH_EVENTS: { type: NotificationType; label: string; desc: string }[] = [
+const PUSH_EVENTS: {
+  type: NotificationType
+  label: string
+  desc: string
+  /** Só aparece pra quem tem esta permissão na organização ativa. */
+  permission?: string
+}[] = [
   {
     type: 'task.assigned',
     label: 'Tarefa atribuída a você',
@@ -1709,6 +1715,12 @@ const PUSH_EVENTS: { type: NotificationType; label: string; desc: string }[] = [
     type: 'chat.message',
     label: 'Mensagem no chat',
     desc: 'Mensagem nova numa conversa que você acompanha (clientes e diretas)',
+  },
+  {
+    type: 'lead.backoffice_arrived',
+    label: 'Novo card no ADM da rede',
+    desc: 'Quando um card chega no ADM de uma das Representações do seu Master',
+    permission: 'network.backoffice',
   },
 ]
 
@@ -1766,6 +1778,10 @@ function BrowserPermissionStatus({
 
 function NotificacoesView() {
   const { data: currentUser, isLoading } = useCurrentUser()
+  const { membership } = useActiveOrganization()
+  const pushEvents = PUSH_EVENTS.filter(
+    (event) => !event.permission || (membership?.permissions.includes(event.permission) ?? false),
+  )
   const updateProfile = useUpdateMyProfile()
   const { permission, request } = useBrowserNotificationPermission()
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null)
@@ -1835,7 +1851,7 @@ function NotificacoesView() {
           <span className={styles.notifHeaderLabel}>Evento</span>
           <span className={styles.notifHeaderLabel}>Push</span>
         </div>
-        {PUSH_EVENTS.map((event) => (
+        {pushEvents.map((event) => (
           <div key={event.type} className={styles.notifRow}>
             <div>
               <div className={styles.notifRowLabel}>{event.label}</div>

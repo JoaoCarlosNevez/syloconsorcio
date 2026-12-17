@@ -94,6 +94,7 @@ function TypeIcon({ type }: { type: NotificationType }) {
       )
     case 'lead.received':
     case 'lead.offered':
+    case 'lead.backoffice_arrived':
       return (
         <svg {...common} aria-hidden="true">
           <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
@@ -125,6 +126,7 @@ const TYPE_CLASS: Record<NotificationType, string | undefined> = {
   'lead.offered': styles.typeLead,
   'proposal.viewed': styles.typeProposal,
   'chat.message': styles.typeLead,
+  'lead.backoffice_arrived': styles.typeLead,
 }
 
 export interface NotificationBellProps {

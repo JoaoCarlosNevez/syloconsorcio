@@ -21,6 +21,10 @@ export type NotificationType =
   /** Mensagem do chat interno — só vira push, não aparece no sininho.
    * metadata: conversationId, clientName, preview. */
   | 'chat.message'
+  /** Card novo no funil ADM de uma Representação da rede — pro Administrativo
+   * do Master. metadata: leadId, funnelId, representationId e
+   * representationName; title é o nome do card. */
+  | 'lead.backoffice_arrived'
 
 export interface AppNotification {
   id: string

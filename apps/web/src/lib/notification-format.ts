@@ -96,6 +96,13 @@ export function describeNotification(
         detail: viewedAt ? `Aberta ${formatDueAt(viewedAt, now)}` : null,
       }
     }
+    case 'lead.backoffice_arrived': {
+      const representation =
+        typeof notification.metadata.representationName === 'string'
+          ? notification.metadata.representationName
+          : null
+      return { headline: 'Novo card no ADM', detail: representation }
+    }
     case 'chat.message': {
       // Não aparece no sininho (a API filtra); fica aqui pra lista ser completa.
       const preview =
@@ -119,6 +126,12 @@ export function notificationTarget(notification: AppNotification): NotificationT
   // O lead só fica visível pro vendedor depois de aceito — o aceite é no card
   // do LeadOfferPrompt, que aparece em qualquer página.
   if (notification.type === 'lead.offered') return { path: '/app/comercial' }
+  if (notification.type === 'lead.backoffice_arrived') {
+    const { leadId, representationId } = notification.metadata
+    return typeof leadId === 'string' && typeof representationId === 'string'
+      ? { path: '/app/adm-rede', state: { openLeadId: leadId, representationId } }
+      : { path: '/app/adm-rede' }
+  }
   if (notification.type === 'lead.received' || notification.type === 'proposal.viewed') {
     const { leadId, funnelId } = notification.metadata
     return typeof leadId === 'string'

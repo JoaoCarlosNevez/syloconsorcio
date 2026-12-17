@@ -61,6 +61,8 @@ function headline(push: PendingPush): string {
         : 'Novo lead recebido, sem responsável'
     case 'lead.offered':
       return 'Novo lead pra você na fila'
+    case 'lead.backoffice_arrived':
+      return 'Novo card no ADM'
     case 'proposal.viewed':
       return 'Cliente abriu a proposta'
     case 'chat.message': {
@@ -94,6 +96,8 @@ function detail(push: PendingPush, now: Date): string | null {
     }
     case 'proposal.viewed':
       return 'É a melhor hora pra ligar'
+    case 'lead.backoffice_arrived':
+      return text(push.metadata, 'representationName')
     case 'chat.message':
       return null
     case 'commission.due':
@@ -110,6 +114,13 @@ function target(push: PendingPush): string {
   }
   if ((push.type === 'lead.received' || push.type === 'proposal.viewed') && leadId) {
     return `/m/leads/${encodeURIComponent(leadId)}${org}`
+  }
+  if (push.type === 'lead.backoffice_arrived') {
+    // Kanban ADM da rede (web), já abrindo o card na Representação dele.
+    const representationId = text(push.metadata, 'representationId')
+    return leadId && representationId
+      ? `/app/adm-rede${org}&rep=${encodeURIComponent(representationId)}&lead=${encodeURIComponent(leadId)}`
+      : `/app/adm-rede${org}`
   }
   if (push.type === 'chat.message') {
     const conversationId = text(push.metadata, 'conversationId')

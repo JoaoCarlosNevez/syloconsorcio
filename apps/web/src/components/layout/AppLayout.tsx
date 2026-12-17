@@ -14,7 +14,7 @@ import { BASE_PLAN_HOME, isBasePlan, isPathOnBasePlan } from '../../lib/base-pla
 import { applyBrandColor } from '../../lib/brand-theme'
 import { canManageNetworkCommissions, showsCommissionsTab } from '../../lib/commissions-api'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
-import { ROLE_BLOCKED_REDIRECT, isPathBlockedForRole } from '../../lib/role-access'
+import { isPathBlockedForRole, roleBlockedRedirect } from '../../lib/role-access'
 import { visibleTier } from '../../lib/tier-art'
 import { NotificationBell } from '../notifications/NotificationBell'
 import styles from './AppLayout.module.css'
@@ -317,6 +317,8 @@ const NAV_ITEMS = [
   { label: 'Início', path: '/app/home', icon: InicioIcon },
   { label: 'Comercial', path: '/app/comercial', icon: KanbanIcon, permission: 'lead.read' },
   { label: 'ADM', path: '/app/adm', icon: AdmIcon, permission: 'lead.read' },
+  // Administrativo do Master: o ADM de todas as Representações da rede.
+  { label: 'ADM da rede', path: '/app/adm-rede', icon: AdmIcon, permission: 'network.backoffice' },
   { label: 'Pós-venda', path: '/app/pos-venda', icon: PosVendaIcon, permission: 'lead.read' },
   { label: 'Tarefas', path: '/app/tarefas', icon: TarefasIcon, permission: 'task.read' },
   { label: 'Chat', path: '/app/chat', icon: ChatIcon, permission: 'task.read' },
@@ -365,7 +367,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       navigate(BASE_PLAN_HOME, { replace: true })
     } else if (isPathBlockedForRole(membership, location.pathname)) {
       // Administrativo: fora de Comercial, Ranking e Comissões.
-      navigate(ROLE_BLOCKED_REDIRECT, { replace: true })
+      navigate(roleBlockedRedirect(membership), { replace: true })
     }
   }, [basePlan, membership, location.pathname, navigate])
 
@@ -514,10 +516,17 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         {/* Navegação */}
         <nav className={styles.nav} aria-label="Navegação principal">
+          {/* Enquanto a organização carrega, esqueleto: o menu depende do
+              papel (o ADM do Master só tem 3 itens) e mostrar tudo antes
+              piscava itens que ele não tem. */}
+          {!membership &&
+            [0, 1, 2, 3, 4, 5].map((index) => (
+              <span key={index} className={styles.navSkeleton} aria-hidden="true" />
+            ))}
           {NAV_ITEMS.filter(
             (item) =>
+              Boolean(membership) &&
               (!('requiresPlatformAdmin' in item) || currentUser?.isPlatformAdmin === true) &&
-              // Enquanto a organização carrega, mostra tudo — evita o menu piscar.
               (!('permission' in item) ||
                 !membership ||
                 membership.permissions.includes(item.permission)) &&
@@ -602,7 +611,9 @@ export function AppLayout({ children }: AppLayoutProps) {
                   ? TIER_LABELS[tier]
                   : membership
                     ? membership.organizationType === 'MASTER'
-                      ? 'Master'
+                      ? membership.role === 'BACKOFFICE'
+                        ? 'ADM do Master'
+                        : 'Master'
                       : ROLE_LABEL[membership.role]
                     : ''}
               </p>

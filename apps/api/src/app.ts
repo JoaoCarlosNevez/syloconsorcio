@@ -543,6 +543,7 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     commissionRepository: resolvedDeps.commissionRepository,
     storageProvider: resolvedDeps.storageProvider,
     activityLogRepository: resolvedDeps.activityLogRepository,
+    notificationRepository: resolvedDeps.notificationRepository,
   })
 
   app.register(commissionsRoute, {

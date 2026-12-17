@@ -19,6 +19,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'proposal.viewed',
   'chat.message',
   'commission.due',
+  'lead.backoffice_arrived',
 ]
 
 export interface NotificationPreferences {
@@ -37,6 +38,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
     'proposal.viewed': true,
     'chat.message': true,
     'commission.due': true,
+    'lead.backoffice_arrived': true,
   },
   sound: true,
 }

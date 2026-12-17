@@ -26,11 +26,11 @@ import type {
   UserRecord,
 } from '@sylocrm/application'
 import { STORAGE_BUCKETS, resolveNotificationPreferences } from '@sylocrm/application'
-import { OrganizationType } from '@sylocrm/domain'
+import { OrganizationType, Role } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { buildMembershipContext } from '../auth/membership-context'
-import { isInMasterNetwork, synthesizeOwnerMembership } from '../auth/synthetic-membership'
+import { masterNetworkRole, synthesizeOwnerMembership } from '../auth/synthetic-membership'
 import { validateIconUpload } from '../lib/icon-validation'
 import { compressImage } from '../lib/image-processing'
 import { createAuthMiddleware } from '../middleware/auth.middleware'
@@ -59,6 +59,7 @@ const updateProfileSchema = z.object({
         'proposal.viewed': z.boolean().default(true),
         'chat.message': z.boolean().default(true),
         'commission.due': z.boolean().default(true),
+        'lead.backoffice_arrived': z.boolean().default(true),
       }),
       sound: z.boolean(),
     })
@@ -212,10 +213,14 @@ export const authRoute: FastifyPluginAsync<AuthRouteOptions> = async (fastify, o
 
     const allOrganizations = await options.organizationRepository.list()
     const membershipOrgIds = new Set(memberships.map((m) => m.organizationId))
+    // O Administrativo do Master não troca pra dentro das Representações: ele
+    // trabalha os cards delas pelo kanban ADM da rede (a API ainda aceita as
+    // Representações dele no X-Organization-Id — tenant.middleware).
     const syntheticMemberships = allOrganizations
       .filter((organization) => !membershipOrgIds.has(organization.id))
       .filter(
-        (organization) => user?.isPlatformAdmin || isInMasterNetwork(organization, memberships),
+        (organization) =>
+          user?.isPlatformAdmin || masterNetworkRole(organization, memberships) === Role.ADMIN,
       )
       .map(synthesizeOwnerMembership)
 

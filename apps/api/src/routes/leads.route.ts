@@ -61,6 +61,7 @@ import type {
   ILeadProposalRepository,
   ILeadRepository,
   IMembershipRepository,
+  INotificationRepository,
   IOrganizationRepository,
   IPostSalePaymentRepository,
   IStorageProvider,
@@ -117,6 +118,8 @@ interface LeadsRouteOptions {
   commissionRepository: ICommissionRepository
   storageProvider: IStorageProvider
   activityLogRepository: IActivityLogRepository
+  /** Aviso de card novo no ADM pro Administrativo do Master. */
+  notificationRepository: INotificationRepository
 }
 
 /** Texto opcional da ficha: aparado, vazio vira null. */
@@ -357,6 +360,10 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     { leadAdhesionRepository: options.leadAdhesionRepository, storage: options.storageProvider },
     options.leadChecklistRepository,
     options.commissionRepository,
+    {
+      membershipRepository: options.membershipRepository,
+      notifications: options.notificationRepository,
+    },
   )
   const getLeadChecklist = new GetLeadChecklistUseCase(
     options.leadRepository,

@@ -19,6 +19,8 @@ export function mobileProfile(
   membership: Pick<MembershipSummary, 'organizationType' | 'role' | 'permissions'> | null,
 ): MobileProfile {
   if (!membership) return 'vendedor'
+  // Administrativo do Master: sem painéis nem comissões da rede.
+  if (membership.organizationType === 'MASTER' && membership.role === 'BACKOFFICE') return 'adm'
   if (membership.organizationType === 'MASTER' || membership.permissions.includes('network.read')) {
     return 'master'
   }
