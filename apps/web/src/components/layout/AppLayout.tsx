@@ -516,10 +516,17 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         {/* Navegação */}
         <nav className={styles.nav} aria-label="Navegação principal">
+          {/* Enquanto a organização carrega, esqueleto: o menu depende do
+              papel (o ADM do Master só tem 3 itens) e mostrar tudo antes
+              piscava itens que ele não tem. */}
+          {!membership &&
+            [0, 1, 2, 3, 4, 5].map((index) => (
+              <span key={index} className={styles.navSkeleton} aria-hidden="true" />
+            ))}
           {NAV_ITEMS.filter(
             (item) =>
+              Boolean(membership) &&
               (!('requiresPlatformAdmin' in item) || currentUser?.isPlatformAdmin === true) &&
-              // Enquanto a organização carrega, mostra tudo — evita o menu piscar.
               (!('permission' in item) ||
                 !membership ||
                 membership.permissions.includes(item.permission)) &&
