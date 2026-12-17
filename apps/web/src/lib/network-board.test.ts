@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Funnel } from './funnels-api'
 import type { Lead } from './leads-api'
-import { buildNetworkColumns, nextStage, stageForColumn } from './network-board'
+import { buildNetworkColumns, stageForColumn } from './network-board'
 
 function funnel(id: string, names: string[]): Funnel {
   return {
@@ -81,11 +81,9 @@ describe('buildNetworkColumns', () => {
 })
 
 describe('stage helpers', () => {
-  it('finds the stage of a column and the next stage of a card', () => {
+  it('finds the stage of a column in the funnel of the card', () => {
     const a = funnel('a', DEFAULT)
     expect(stageForColumn(a, 'checado')?.id).toBe('a-s2')
     expect(stageForColumn(a, 'outra')).toBeNull()
-    expect(nextStage(a, 'a-s0')?.name).toBe('Enviado')
-    expect(nextStage(a, 'a-s4')).toBeNull()
   })
 })

@@ -3,7 +3,7 @@
 // Representações ligadas ao Master, num board só (lib/network-board.ts).
 //
 // Ele só segue o fluxo: abre o card, confere (ficha, documentos, checklist)
-// e move pra frente — arrastando pra outra coluna ou no "Avançar". Tudo
+// e move pra frente — arrastando pra outra coluna ou de dentro do card. Tudo
 // acontece dentro da Representação do card: o LeadModal abre com a
 // organização dela (ActiveOrganizationOverride) e o papel que a API dá a ele
 // lá (Administrativo).
@@ -39,7 +39,6 @@ import {
   type NetworkCard,
   type NetworkColumn,
   buildNetworkColumns,
-  nextStage,
   stageForColumn,
 } from '../../lib/network-board'
 import { LeadModal } from '../kanban/LeadModal'
@@ -54,17 +53,7 @@ interface OpenCard {
 
 // ── Card ────────────────────────────────────────────────────────────────────
 
-function NetworkCardView({
-  card,
-  onOpen,
-  onAdvance,
-  isMoving,
-}: {
-  card: NetworkCard
-  onOpen: () => void
-  onAdvance: (() => void) | null
-  isMoving: boolean
-}) {
+function NetworkCardView({ card, onOpen }: { card: NetworkCard; onOpen: () => void }) {
   const id = `${card.representation.id}:${card.lead.id}`
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id,
@@ -90,21 +79,6 @@ function NetworkCardView({
       <span className={styles.cardMeta}>
         {formatBRL(card.lead.valueCents)} · {days}d na etapa
       </span>
-      {onAdvance && (
-        <button
-          type="button"
-          className={styles.advanceBtn}
-          disabled={isMoving}
-          // Não deixa o clique virar "abrir card" nem início de arraste.
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation()
-            onAdvance()
-          }}
-        >
-          Avançar →
-        </button>
-      )}
     </div>
   )
 }
@@ -114,13 +88,9 @@ function NetworkCardView({
 function NetworkColumnView({
   column,
   onOpen,
-  onAdvance,
-  movingId,
 }: {
   column: NetworkColumn
   onOpen: (card: NetworkCard) => void
-  onAdvance: (card: NetworkCard) => void
-  movingId: string | null
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.key })
   const total = column.cards.reduce((sum, card) => sum + card.lead.valueCents, 0)
@@ -144,8 +114,6 @@ function NetworkColumnView({
             key={`${card.representation.id}:${card.lead.id}`}
             card={card}
             onOpen={() => onOpen(card)}
-            onAdvance={nextStage(card.funnel, card.lead.stageId) ? () => onAdvance(card) : null}
-            isMoving={movingId === card.lead.id}
           />
         ))}
         {column.cards.length === 0 && <p className={styles.emptyColumn}>Nenhum card</p>}
@@ -292,11 +260,6 @@ export function AdmRedePage() {
     move(card, stage.id, stage.name)
   }
 
-  function advance(card: NetworkCard) {
-    const stage = nextStage(card.funnel, card.lead.stageId)
-    if (stage) move(card, stage.id, stage.name)
-  }
-
   // Arrastar só depois de mover 6px — um clique simples abre o card.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   const isLoading = isLoadingReps || board.isLoading
@@ -360,8 +323,6 @@ export function AdmRedePage() {
                   onOpen={(card) =>
                     setOpen({ representationId: card.representation.id, leadId: card.lead.id })
                   }
-                  onAdvance={advance}
-                  movingId={moveCard.isPending ? (moveCard.variables?.leadId ?? null) : null}
                 />
               ))}
             </div>

@@ -208,28 +208,6 @@
   color: #64748b;
 }
 
-.advanceBtn {
-  align-self: flex-end;
-  margin-top: 2px;
-  padding: 4px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  color: #0f172a;
-  cursor: pointer;
-}
-
-.advanceBtn:hover:not(:disabled) {
-  background: #f1f5f9;
-}
-
-.advanceBtn:disabled {
-  opacity: 0.5;
-  cursor: progress;
-}
-
 .empty {
   margin: 48px auto;
   max-width: 420px;

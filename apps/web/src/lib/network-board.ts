@@ -80,10 +80,3 @@ export function buildNetworkColumns(data: readonly RepresentationBoardData[]): N
 export function stageForColumn(funnel: Funnel, columnKey: string): FunnelStage | null {
   return funnel.stages.find((stage) => stageKey(stage.name) === columnKey) ?? null
 }
-
-/** A próxima etapa do card no funil dele (null se já está na última). */
-export function nextStage(funnel: Funnel, stageId: string): FunnelStage | null {
-  const stages = [...funnel.stages].sort((a, b) => a.position - b.position)
-  const index = stages.findIndex((stage) => stage.id === stageId)
-  return index >= 0 && index < stages.length - 1 ? (stages[index + 1] ?? null) : null
-}
