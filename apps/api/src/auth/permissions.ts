@@ -90,10 +90,14 @@ const MASTER_OWNER_PERMISSIONS: readonly Permission[] = [
   Permission.USER_REMOVE,
 ]
 
-// Administrativo do Master: não vê os painéis da rede — só trabalha o kanban
-// ADM da rede (os cards do ADM de todas as Representações ligadas). Dentro de
-// cada Representação ele age como Administrativo (synthetic-membership.ts).
-const MASTER_BACKOFFICE_PERMISSIONS: readonly Permission[] = [Permission.NETWORK_BACKOFFICE]
+// Administrativo do Master: os painéis da rede e os funis da rede (os cards de
+// todas as Representações ligadas num board só). Dentro de cada Representação
+// ele age como Dono (synthetic-membership.ts); a equipe do Master continua só
+// com o Dono do Master.
+const MASTER_BACKOFFICE_PERMISSIONS: readonly Permission[] = [
+  ...MASTER_PERMISSIONS,
+  Permission.NETWORK_BACKOFFICE,
+]
 
 const ROLE_PERMISSION_MAP: Record<Role, readonly Permission[]> = {
   [Role.ADMIN]: ADMIN_PERMISSIONS,

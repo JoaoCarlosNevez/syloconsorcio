@@ -884,14 +884,14 @@ describe('GET /dashboard/master', () => {
     expect(response.json()).toEqual({ representations: [{ id: 'rep-a', name: 'Filial A' }] })
   })
 
-  it('the Master backoffice does not see the network dashboard', async () => {
+  it('the Master backoffice sees the network dashboard', async () => {
     const response = await buildMasterApp({ ...MASTER_MEMBERSHIP, role: Role.BACKOFFICE }).inject({
       method: 'GET',
       url: '/dashboard/master',
       headers: AUTH_HEADERS,
     })
 
-    expect(response.statusCode).toBe(403)
+    expect(response.statusCode).not.toBe(403)
   })
 
   it('the network ADM board is only for the Master backoffice', async () => {

@@ -44,8 +44,8 @@ export function synthesizeOwnerMembership(organization: OrganizationRecord): Use
 
 /**
  * Com que papel o usuário entra nesta organização por ser membro do Master
- * dela: Administrativo se ele é o Administrativo do Master, Dono nos demais
- * casos; null se ela não é uma Representação ligada a um Master dele.
+ * dela: Dono (o ADM do Master inclusive — ele faz nas Representações tudo
+ * que o Dono faz); null se ela não é uma Representação ligada a um Master dele.
  */
 export function masterNetworkRole(
   organization: OrganizationRecord,
@@ -60,7 +60,7 @@ export function masterNetworkRole(
       membership.organizationId === organization.parentOrganizationId,
   )
   if (!master) return null
-  return master.role === Role.BACKOFFICE ? Role.BACKOFFICE : Role.ADMIN
+  return Role.ADMIN
 }
 
 /** A organização é uma Representação ligada a um Master do qual o usuário é membro? */
