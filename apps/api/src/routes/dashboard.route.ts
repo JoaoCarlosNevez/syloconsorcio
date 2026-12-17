@@ -52,6 +52,12 @@
 //                             Representações do Master, só leitura (mesmos
 //                             filtros do /dashboard/management)
 //                             (GetMasterRepresentationDashboardUseCase).
+// GET /dashboard/master/backoffice/representations — Representações ligadas
+//                             ao Master, pro kanban ADM da rede
+//                             (network.backoffice): [{ id, name }] por nome.
+//                             Os cards o web busca em cada uma, com o
+//                             X-Organization-Id dela (o Administrativo do
+//                             Master entra nelas como Administrativo).
 //
 // Período (management, me/performance, master e master/representations):
 //   ?period=today|week|month|last_month|custom (padrão month) e, no custom,
@@ -219,6 +225,32 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
   const getMasterRepresentationDashboard = new GetMasterRepresentationDashboardUseCase(
     getManagementDashboard,
     options.organizationRepository,
+  )
+
+  // ── GET /dashboard/master/backoffice/representations ──────────────────────
+  fastify.get(
+    '/dashboard/master/backoffice/representations',
+    {
+      preHandler: [
+        authMiddleware,
+        tenantMiddleware,
+        requirePermission(Permission.NETWORK_BACKOFFICE),
+      ],
+    },
+    async (request) => {
+      const context = request.authContext as NonNullable<typeof request.authContext>
+      const ids = await options.organizationRepository.findChildOrganizationIds(
+        context.currentMembership.organizationId,
+      )
+      const organizations = await Promise.all(
+        ids.map((id) => options.organizationRepository.findById(id)),
+      )
+      const representations = organizations
+        .filter((org): org is NonNullable<typeof org> => org !== null)
+        .map((org) => ({ id: org.id, name: org.name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+      return { representations }
+    },
   )
 
   // ── GET /dashboard/master ─────────────────────────────────────────────────

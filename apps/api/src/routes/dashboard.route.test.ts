@@ -873,6 +873,38 @@ describe('GET /dashboard/master', () => {
     expect(invalid.statusCode).toBe(400)
   })
 
+  it('lists the representações of the network to the Master backoffice', async () => {
+    const response = await buildMasterApp({ ...MASTER_MEMBERSHIP, role: Role.BACKOFFICE }).inject({
+      method: 'GET',
+      url: '/dashboard/master/backoffice/representations',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({ representations: [{ id: 'rep-a', name: 'Filial A' }] })
+  })
+
+  it('the Master backoffice does not see the network dashboard', async () => {
+    const response = await buildMasterApp({ ...MASTER_MEMBERSHIP, role: Role.BACKOFFICE }).inject({
+      method: 'GET',
+      url: '/dashboard/master',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(403)
+  })
+
+  it('the network ADM board is only for the Master backoffice', async () => {
+    for (const membership of [MASTER_MEMBERSHIP, OWNER_MEMBERSHIP]) {
+      const response = await buildMasterApp(membership).inject({
+        method: 'GET',
+        url: '/dashboard/master/backoffice/representations',
+        headers: AUTH_HEADERS,
+      })
+      expect(response.statusCode).toBe(403)
+    }
+  })
+
   it("refuses the dashboard of a representação outside the Master's network", async () => {
     const response = await buildMasterApp(MASTER_MEMBERSHIP).inject({
       method: 'GET',
