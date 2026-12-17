@@ -477,6 +477,62 @@ describe('tenantMiddleware', () => {
     },
   )
 
+  it('gives the Master backoffice only backoffice access to the representações of the network', async () => {
+    const mockRepo: IMembershipRepository = {
+      findActiveByUserId: vi.fn().mockResolvedValue([{ ...ACTIVE_MASTER, role: Role.BACKOFFICE }]),
+      findActiveByUserAndOrganization: vi.fn().mockResolvedValue(null),
+      findActiveByOrganizationId: vi.fn(),
+      findAllActive: vi.fn(),
+      create: vi.fn(),
+      findByUserAndOrganization: vi.fn().mockResolvedValue(null),
+      findByOrganizationId: vi.fn().mockResolvedValue([]),
+      findAll: vi.fn().mockResolvedValue([]),
+      deactivate: vi.fn(),
+      reactivate: vi.fn(),
+      updateSalesGoal: vi.fn(),
+      updateTier: vi.fn(),
+      updateRole: vi.fn(),
+      findPersonalGoal: vi.fn().mockResolvedValue(null),
+      updatePersonalGoal: vi.fn(),
+      removeAllForUser: vi.fn(),
+      updateSupervisor: vi.fn(),
+      findTeamUserIds: vi.fn().mockResolvedValue([]),
+      clearSupervisorLinks: vi.fn(),
+      updateSectors: vi.fn(),
+      findActiveUserIdsBySector: vi.fn().mockResolvedValue([]),
+    }
+    const organizationRepo = buildOrganizationRepository({
+      findById: vi.fn().mockResolvedValue({
+        id: 'org-rep-02',
+        name: 'Representação da Rede',
+        type: OrganizationType.REPRESENTACAO,
+        parentOrganizationId: 'org-master-01',
+        isWhiteLabel: false,
+        branding: null,
+        cnpj: null,
+        phone: null,
+        website: null,
+        archivedAt: null,
+      }),
+    })
+    const app = buildTestApp(mockRepo, IDENTITY, buildUserRepository(false), organizationRepo)
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/business',
+      headers: { 'x-organization-id': 'org-rep-02' },
+    })
+
+    expect(response.statusCode).toBe(200)
+    const ctx = response.json<{
+      currentMembership: { role: string; dataScope: string; permissions: string[] }
+    }>()
+    expect(ctx.currentMembership.role).toBe(Role.BACKOFFICE)
+    expect(ctx.currentMembership.permissions).toContain(Permission.LEAD_UPDATE)
+    expect(ctx.currentMembership.permissions).not.toContain(Permission.COMMISSION_MANAGE)
+    expect(ctx.currentMembership.permissions).not.toContain(Permission.TEAM_ROLE_UPDATE)
+  })
+
   it('uses the real membership role for a platform admin who is also a real member', async () => {
     const mockRepo: IMembershipRepository = {
       findActiveByUserId: vi.fn().mockResolvedValue([ACTIVE_REPRESENTACAO_SELLER]),

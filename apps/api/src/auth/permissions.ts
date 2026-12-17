@@ -8,10 +8,14 @@
 
 import { OrganizationType, Permission, Role } from '@sylocrm/domain'
 
-// Dono recebe toda Permission nova automaticamente — menos a da visão de rede,
-// que só faz sentido numa organização MASTER (ver MASTER_PERMISSIONS).
+// Dono recebe toda Permission nova automaticamente — menos as da rede, que só
+// fazem sentido numa organização MASTER (ver MASTER_PERMISSIONS).
+const NETWORK_ONLY: ReadonlySet<Permission> = new Set([
+  Permission.NETWORK_READ,
+  Permission.NETWORK_BACKOFFICE,
+])
 const ADMIN_PERMISSIONS: readonly Permission[] = (Object.values(Permission) as Permission[]).filter(
-  (permission) => permission !== Permission.NETWORK_READ,
+  (permission) => !NETWORK_ONLY.has(permission),
 )
 
 const MANAGER_PERMISSIONS: readonly Permission[] = [
@@ -77,6 +81,11 @@ const SELLER_PERMISSIONS: readonly Permission[] = [
 // DataScope).
 const MASTER_PERMISSIONS: readonly Permission[] = [Permission.REPORTS_READ, Permission.NETWORK_READ]
 
+// Administrativo do Master: não vê os painéis da rede — só trabalha o kanban
+// ADM da rede (os cards do ADM de todas as Representações ligadas). Dentro de
+// cada Representação ele age como Administrativo (synthetic-membership.ts).
+const MASTER_BACKOFFICE_PERMISSIONS: readonly Permission[] = [Permission.NETWORK_BACKOFFICE]
+
 const ROLE_PERMISSION_MAP: Record<Role, readonly Permission[]> = {
   [Role.ADMIN]: ADMIN_PERMISSIONS,
   [Role.MANAGER]: MANAGER_PERMISSIONS,
@@ -94,12 +103,15 @@ export function getPermissionsForRole(role: Role): readonly Permission[] {
 
 /**
  * Permissions de uma membership: numa organização MASTER, o tipo prevalece
- * sobre o papel (só leitura); nas demais, vale o papel.
+ * sobre o papel (só leitura; o Administrativo só o kanban ADM da rede); nas
+ * demais, vale o papel.
  */
 export function getPermissionsForMembership(
   organizationType: OrganizationType,
   role: Role,
 ): readonly Permission[] {
-  if (organizationType === OrganizationType.MASTER) return MASTER_PERMISSIONS
+  if (organizationType === OrganizationType.MASTER) {
+    return role === Role.BACKOFFICE ? MASTER_BACKOFFICE_PERMISSIONS : MASTER_PERMISSIONS
+  }
   return getPermissionsForRole(role)
 }

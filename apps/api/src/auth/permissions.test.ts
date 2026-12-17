@@ -51,11 +51,25 @@ describe('Administrativo (BACKOFFICE)', () => {
 
 describe('Master', () => {
   it('only monitors: reads the reports of its network, operates nothing', () => {
-    for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+    for (const role of [Role.ADMIN, Role.MANAGER, Role.SELLER]) {
       expect(getPermissionsForMembership(OrganizationType.MASTER, role)).toEqual([
         Permission.REPORTS_READ,
         Permission.NETWORK_READ,
       ])
+    }
+  })
+
+  it('the Master backoffice only works the network ADM board — no network reports', () => {
+    expect(getPermissionsForMembership(OrganizationType.MASTER, Role.BACKOFFICE)).toEqual([
+      Permission.NETWORK_BACKOFFICE,
+    ])
+  })
+
+  it('network ADM board is exclusive to Master organizations', () => {
+    for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+      expect(getPermissionsForMembership(OrganizationType.REPRESENTACAO, role)).not.toContain(
+        Permission.NETWORK_BACKOFFICE,
+      )
     }
   })
 
