@@ -137,6 +137,7 @@ function setup(children: string[], byOrg: Record<string, ManagementDashboard>) {
   }
   const organizationRepository = {
     findChildOrganizationIds: vi.fn().mockResolvedValue(children),
+    findById: vi.fn(async (id: string) => ({ id, name: `Rep ${id}` })),
   } as unknown as IOrganizationRepository
   return {
     management,
@@ -253,6 +254,31 @@ describe('GetMasterDashboardUseCase', () => {
       conversionPoints: 41.7,
       avgTicketPercent: 50,
     })
+  })
+
+  it('filters the dashboard to one representação, keeping the whole network as options', async () => {
+    const { useCase, management } = setup(['r1', 'r2'], {
+      r1: dashboard('Rep r1', { wonValueCents: 100_00 }),
+      r2: dashboard('Rep r2', { wonValueCents: 200_00 }),
+    })
+
+    const result = await useCase.execute({
+      masterOrganizationId: 'm',
+      userId: 'u',
+      representationId: 'r2',
+      now: NOW,
+    })
+
+    expect(result.representations.map((r) => r.id)).toEqual(['r2'])
+    expect(management.execute).toHaveBeenCalledTimes(1)
+    expect(result.network.map((r) => r.id)).toEqual(['r1', 'r2'])
+  })
+
+  it('refuses a representação outside the network', async () => {
+    const { useCase } = setup(['r1'], { r1: dashboard('Rep r1', {}) })
+    await expect(
+      useCase.execute({ masterOrganizationId: 'm', userId: 'u', representationId: 'x' }),
+    ).rejects.toThrow('não está ligada')
   })
 
   it('works with no representação linked yet', async () => {

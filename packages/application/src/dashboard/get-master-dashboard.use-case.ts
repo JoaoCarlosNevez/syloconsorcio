@@ -38,6 +38,8 @@ import {
 export interface GetMasterDashboardInput {
   masterOrganizationId: string
   userId: string
+  /** Só esta Representação da rede (filtro do painel); sem ele, a rede toda. */
+  representationId?: string
   period?: PeriodSelection
   now?: Date
 }
@@ -82,6 +84,8 @@ export interface MasterDashboard {
   representations: RepresentationPerformance[]
   /** Vendedores de todas as Representações, pelo valor vendido no período. */
   sellers: NetworkSeller[]
+  /** Todas as Representações da rede, por nome — as opções do filtro. */
+  network: { id: string; name: string }[]
 }
 
 /**
@@ -174,9 +178,20 @@ export class GetMasterDashboardUseCase
     const now = input.now ?? new Date()
     const period = input.period ?? 'month'
     const resolved = resolvePeriod(period, now)
-    const representationIds = await this.organizationRepository.findChildOrganizationIds(
+    const networkIds = await this.organizationRepository.findChildOrganizationIds(
       input.masterOrganizationId,
     )
+    if (input.representationId && !networkIds.includes(input.representationId)) {
+      throw new AuthorizationError('Esta Representação não está ligada ao seu Master.')
+    }
+    const representationIds = input.representationId ? [input.representationId] : networkIds
+    const network = (
+      await Promise.all(networkIds.map((id) => this.organizationRepository.findById(id)))
+    )
+      .flatMap((organization) =>
+        organization ? [{ id: organization.id, name: organization.name }] : [],
+      )
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
     const dashboards = await mapWithConcurrency(
       representationIds,
       MASTER_REPRESENTATION_CONCURRENCY,
@@ -225,6 +240,7 @@ export class GetMasterDashboardUseCase
       totals,
       representations,
       sellers,
+      network,
     }
   }
 }
