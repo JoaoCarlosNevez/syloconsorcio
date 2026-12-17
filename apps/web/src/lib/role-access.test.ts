@@ -18,4 +18,11 @@ describe('role access', () => {
     expect(isPathBlockedForRole({ role: 'ADMIN' }, '/app/pos-venda')).toBe(false)
     expect(isPathBlockedForRole(null, '/app/comercial')).toBe(false)
   })
+
+  it('the Master backoffice sees the same screens as the Master owner', () => {
+    const masterBackoffice = { role: 'BACKOFFICE', organizationType: 'MASTER' }
+    for (const path of ['/app/home', '/app/comissoes', '/app/ranking', '/app/adm-rede']) {
+      expect(isPathBlockedForRole(masterBackoffice, path)).toBe(false)
+    }
+  })
 })
