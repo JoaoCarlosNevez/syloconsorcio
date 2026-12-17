@@ -11,7 +11,14 @@
 
 import type { Tier } from '@sylocrm/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import {
+  type ReactNode,
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useMemo,
+} from 'react'
 import { apiClient } from '../lib/api-client'
 import { useAuth } from './useAuth'
 
@@ -60,6 +67,22 @@ function getRememberedOrganization(): string | null {
   }
 }
 
+// Override da organização ativa pra um pedaço da árvore: o kanban ADM da rede
+// abre o card de uma Representação dentro dela (LeadModal e o que ele usa
+// leem a organização por useActiveOrganization), sem trocar a organização
+// escolhida no resto do app.
+const ActiveOrganizationOverrideContext = createContext<MembershipSummary | null>(null)
+
+export function ActiveOrganizationOverride({
+  membership,
+  children,
+}: {
+  membership: MembershipSummary
+  children: ReactNode
+}) {
+  return createElement(ActiveOrganizationOverrideContext.Provider, { value: membership }, children)
+}
+
 async function fetchMemberships(): Promise<MembershipSummary[]> {
   const { memberships } = await apiClient.get<{ memberships: MembershipSummary[] }>(
     '/auth/memberships',
@@ -106,9 +129,12 @@ export function useActiveOrganization() {
     [queryClient],
   )
 
+  const override = useContext(ActiveOrganizationOverrideContext)
+  const active = override ?? membership
+
   return {
-    organizationId: membership?.organizationId ?? null,
-    membership,
+    organizationId: active?.organizationId ?? null,
+    membership: active,
     memberships: memberships ?? [],
     isLoading,
     error,

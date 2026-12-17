@@ -119,8 +119,8 @@ function target(push: PendingPush): string {
     // Kanban ADM da rede (web), já abrindo o card na Representação dele.
     const representationId = text(push.metadata, 'representationId')
     return leadId && representationId
-      ? `/adm-rede${org}&rep=${encodeURIComponent(representationId)}&lead=${encodeURIComponent(leadId)}`
-      : `/adm-rede${org}`
+      ? `/app/adm-rede${org}&rep=${encodeURIComponent(representationId)}&lead=${encodeURIComponent(leadId)}`
+      : `/app/adm-rede${org}`
   }
   if (push.type === 'chat.message') {
     const conversationId = text(push.metadata, 'conversationId')

@@ -47,6 +47,9 @@ const RankingPage = lazy(() =>
 const ComissoesPage = lazy(() =>
   import('../pages/comissoes/ComissoesPage').then((m) => ({ default: m.ComissoesPage })),
 )
+const AdmRedePage = lazy(() =>
+  import('../pages/adm-rede/AdmRedePage').then((m) => ({ default: m.AdmRedePage })),
+)
 const PublicProposalPage = lazy(() =>
   import('../pages/proposta/PublicProposalPage').then((m) => ({
     default: m.PublicProposalPage,
@@ -129,6 +132,8 @@ export function AppRouter() {
             path="pos-venda"
             element={<KanbanPage key="pos-venda" systemFunnel="POST_SALE" />}
           />
+          {/* Kanban ADM da rede — Administrativo do Master (network.backoffice) */}
+          <Route path="adm-rede" element={<AdmRedePage />} />
           <Route path="tarefas" element={<TarefasPage />} />
           <Route path="chat" element={<ChatPage />} />
           <Route path="chat/:conversationId" element={<ChatPage />} />
