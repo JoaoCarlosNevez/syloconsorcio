@@ -8,7 +8,14 @@
 
 type RoleField = { role: string; organizationType?: string } | null | undefined
 
-const NETWORK_BACKOFFICE_PATHS = ['/app/adm-rede', '/app/config', '/app/ajuda']
+const NETWORK_BACKOFFICE_PATHS = [
+  '/app/adm-rede',
+  '/app/home',
+  '/app/comissoes',
+  '/app/ranking',
+  '/app/config',
+  '/app/ajuda',
+]
 const NETWORK_BACKOFFICE_HOME = '/app/adm-rede'
 
 /** Administrativo de uma organização MASTER (kanban ADM da rede). */

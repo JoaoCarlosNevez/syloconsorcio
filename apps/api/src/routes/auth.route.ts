@@ -213,9 +213,8 @@ export const authRoute: FastifyPluginAsync<AuthRouteOptions> = async (fastify, o
 
     const allOrganizations = await options.organizationRepository.list()
     const membershipOrgIds = new Set(memberships.map((m) => m.organizationId))
-    // O Administrativo do Master não troca pra dentro das Representações: ele
-    // trabalha os cards delas pelo kanban ADM da rede (a API ainda aceita as
-    // Representações dele no X-Organization-Id — tenant.middleware).
+    // Todo membro do Master (o ADM do Master inclusive) troca pra dentro das
+    // Representações da rede como Dono.
     const syntheticMemberships = allOrganizations
       .filter((organization) => !membershipOrgIds.has(organization.id))
       .filter(

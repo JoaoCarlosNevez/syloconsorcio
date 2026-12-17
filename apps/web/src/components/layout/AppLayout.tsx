@@ -318,7 +318,12 @@ const NAV_ITEMS = [
   { label: 'Comercial', path: '/app/comercial', icon: KanbanIcon, permission: 'lead.read' },
   { label: 'ADM', path: '/app/adm', icon: AdmIcon, permission: 'lead.read' },
   // Administrativo do Master: o ADM de todas as Representações da rede.
-  { label: 'ADM da rede', path: '/app/adm-rede', icon: AdmIcon, permission: 'network.backoffice' },
+  {
+    label: 'Funis da rede',
+    path: '/app/adm-rede',
+    icon: AdmIcon,
+    permission: 'network.backoffice',
+  },
   { label: 'Pós-venda', path: '/app/pos-venda', icon: PosVendaIcon, permission: 'lead.read' },
   { label: 'Tarefas', path: '/app/tarefas', icon: TarefasIcon, permission: 'task.read' },
   { label: 'Chat', path: '/app/chat', icon: ChatIcon, permission: 'task.read' },

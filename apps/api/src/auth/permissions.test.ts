@@ -68,8 +68,10 @@ describe('Master', () => {
     }
   })
 
-  it('the Master backoffice only works the network ADM board — no network reports', () => {
+  it('the Master backoffice sees the network reports and works the network board', () => {
     expect(getPermissionsForMembership(OrganizationType.MASTER, Role.BACKOFFICE)).toEqual([
+      Permission.REPORTS_READ,
+      Permission.NETWORK_READ,
       Permission.NETWORK_BACKOFFICE,
     ])
   })

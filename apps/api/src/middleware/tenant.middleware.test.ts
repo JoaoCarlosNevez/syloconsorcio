@@ -477,7 +477,7 @@ describe('tenantMiddleware', () => {
     },
   )
 
-  it('gives the Master backoffice only backoffice access to the representações of the network', async () => {
+  it('lets the Master backoffice into the representações of the network as owner', async () => {
     const mockRepo: IMembershipRepository = {
       findActiveByUserId: vi.fn().mockResolvedValue([{ ...ACTIVE_MASTER, role: Role.BACKOFFICE }]),
       findActiveByUserAndOrganization: vi.fn().mockResolvedValue(null),
@@ -527,10 +527,10 @@ describe('tenantMiddleware', () => {
     const ctx = response.json<{
       currentMembership: { role: string; dataScope: string; permissions: string[] }
     }>()
-    expect(ctx.currentMembership.role).toBe(Role.BACKOFFICE)
+    expect(ctx.currentMembership.role).toBe(Role.ADMIN)
     expect(ctx.currentMembership.permissions).toContain(Permission.LEAD_UPDATE)
-    expect(ctx.currentMembership.permissions).not.toContain(Permission.COMMISSION_MANAGE)
-    expect(ctx.currentMembership.permissions).not.toContain(Permission.TEAM_ROLE_UPDATE)
+    expect(ctx.currentMembership.permissions).toContain(Permission.COMMISSION_MANAGE)
+    expect(ctx.currentMembership.permissions).toContain(Permission.TEAM_ROLE_UPDATE)
   })
 
   it('uses the real membership role for a platform admin who is also a real member', async () => {

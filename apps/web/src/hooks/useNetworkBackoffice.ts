@@ -5,12 +5,12 @@
 // mexer num card (dentro da Representação) já atualiza o board da rede.
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { listFunnels } from '../lib/funnels-api'
+import { type FunnelKind, listFunnels } from '../lib/funnels-api'
 import { type ListLeadsParams, listLeads, updateLead } from '../lib/leads-api'
 import { getMembershipIn, listNetworkRepresentations } from '../lib/network-backoffice-api'
 import type { RepresentationBoardData } from '../lib/network-board'
 
-/** Cards em aberto do ADM — o board mostra no máximo isto por Representação. */
+/** Cards em aberto do funil — o board mostra no máximo isto por Representação. */
 export const NETWORK_BOARD_PAGE_SIZE = 100
 
 const BOARD_REFETCH_MS = 60_000
@@ -33,6 +33,7 @@ export interface NetworkBoardState {
 
 export function useNetworkBoard(
   representations: readonly { id: string; name: string }[],
+  kind: FunnelKind = 'BACKOFFICE',
 ): NetworkBoardState {
   const funnels = useQueries({
     queries: representations.map((rep) => ({
@@ -41,8 +42,7 @@ export function useNetworkBoard(
     })),
   })
   const admFunnels = funnels.map(
-    (query) =>
-      query.data?.funnels.find((f) => f.kind === 'BACKOFFICE' && f.isActive !== false) ?? null,
+    (query) => query.data?.funnels.find((f) => f.kind === kind && f.isActive !== false) ?? null,
   )
   const leads = useQueries({
     queries: representations.map((rep, index) => {
