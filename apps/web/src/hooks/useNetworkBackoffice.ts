@@ -6,7 +6,7 @@
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FunnelKind, listFunnels } from '../lib/funnels-api'
-import { type ListLeadsParams, listLeads, updateLead } from '../lib/leads-api'
+import { type ListLeadsParams, type OutcomeFilter, listLeads, updateLead } from '../lib/leads-api'
 import { getMembershipIn, listNetworkRepresentations } from '../lib/network-backoffice-api'
 import type { RepresentationBoardData } from '../lib/network-board'
 
@@ -34,6 +34,7 @@ export interface NetworkBoardState {
 export function useNetworkBoard(
   representations: readonly { id: string; name: string }[],
   kind: FunnelKind = 'BACKOFFICE',
+  filters: { outcome?: OutcomeFilter; search?: string } = {},
 ): NetworkBoardState {
   const funnels = useQueries({
     queries: representations.map((rep) => ({
@@ -50,7 +51,8 @@ export function useNetworkBoard(
       const params: ListLeadsParams = {
         pageSize: NETWORK_BOARD_PAGE_SIZE,
         funnelId,
-        outcome: 'aberto',
+        outcome: filters.outcome ?? 'aberto',
+        ...(filters.search ? { search: filters.search } : {}),
       }
       return {
         queryKey: ['leads', rep.id, params] as const,
