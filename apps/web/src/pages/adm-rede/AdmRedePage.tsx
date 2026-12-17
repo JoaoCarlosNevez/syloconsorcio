@@ -1,5 +1,5 @@
-// AdmRedePage — funis da rede (/app/adm-rede), do Administrativo do Master
-// (network.backoffice): os cards de um funil (Comercial, ADM ou Pós-venda) de todas as
+// AdmRedePage — funis da rede (/app/rede/comercial|adm|pos-venda), do
+// Administrativo do Master (network.backoffice): os cards do funil de todas as
 // Representações ligadas ao Master, num board só (lib/network-board.ts).
 //
 // Ele só segue o fluxo: abre o card, confere (ficha, documentos, checklist)
@@ -23,7 +23,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { useToast } from '@sylocrm/ui'
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AppLayout } from '../../components/layout/AppLayout'
 import {
   useMembershipInQuery,
@@ -47,12 +47,13 @@ import styles from './AdmRedePage.module.css'
 
 const ALL = 'todas'
 
-/** Funis que o board junta entre as Representações (um por vez). */
-const NETWORK_FUNNEL_KINDS: { kind: FunnelKind; label: string }[] = [
-  { kind: 'COMMERCIAL', label: 'Comercial' },
-  { kind: 'BACKOFFICE', label: 'ADM' },
-  { kind: 'POST_SALE', label: 'Pós-venda' },
-]
+/** Funil da rede por endereço (/app/rede/:funil); /app/adm-rede é o ADM. */
+const NETWORK_ADM = { kind: 'BACKOFFICE' as FunnelKind, title: 'ADM da rede' }
+const NETWORK_FUNNELS: Record<string, { kind: FunnelKind; title: string }> = {
+  comercial: { kind: 'COMMERCIAL', title: 'Comercial da rede' },
+  adm: NETWORK_ADM,
+  'pos-venda': { kind: 'POST_SALE', title: 'Pós-venda da rede' },
+}
 
 interface OpenCard {
   representationId: string
@@ -190,8 +191,9 @@ export function AdmRedePage() {
   const { data: representations = [], isLoading: isLoadingReps } = useNetworkRepresentationsQuery(
     canWork ? organizationId : null,
   )
-  const [kind, setKind] = useState<FunnelKind>('BACKOFFICE')
-  const board = useNetworkBoard(representations, kind)
+  const { funil } = useParams<{ funil?: string }>()
+  const networkFunnel = (funil && NETWORK_FUNNELS[funil]) || NETWORK_ADM
+  const board = useNetworkBoard(representations, networkFunnel.kind)
   const [filter, setFilter] = useState<string>(ALL)
   const [open, setOpen] = useState<OpenCard | null>(null)
   const moveCard = useMoveNetworkCard()
@@ -281,7 +283,7 @@ export function AdmRedePage() {
       <div className={styles.page}>
         <header className={styles.header}>
           <div>
-            <h1 className={styles.title}>Funis da rede</h1>
+            <h1 className={styles.title}>{networkFunnel.title}</h1>
             <p className={styles.subtitle}>
               {isLoading
                 ? 'Carregando…'
@@ -289,20 +291,6 @@ export function AdmRedePage() {
                     representations.length === 1 ? 'Representação' : 'Representações'
                   }`}
             </p>
-          </div>
-          <div className={styles.kindTabs} role="tablist" aria-label="Funil">
-            {NETWORK_FUNNEL_KINDS.map((option) => (
-              <button
-                key={option.kind}
-                type="button"
-                role="tab"
-                aria-selected={kind === option.kind}
-                className={`${styles.kindTab} ${kind === option.kind ? styles.kindTabActive : ''}`}
-                onClick={() => setKind(option.kind)}
-              >
-                {option.label}
-              </button>
-            ))}
           </div>
           <label className={styles.filter}>
             <span className={styles.filterLabel}>Representação</span>

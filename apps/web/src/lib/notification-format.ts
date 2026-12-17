@@ -129,8 +129,8 @@ export function notificationTarget(notification: AppNotification): NotificationT
   if (notification.type === 'lead.backoffice_arrived') {
     const { leadId, representationId } = notification.metadata
     return typeof leadId === 'string' && typeof representationId === 'string'
-      ? { path: '/app/adm-rede', state: { openLeadId: leadId, representationId } }
-      : { path: '/app/adm-rede' }
+      ? { path: '/app/rede/adm', state: { openLeadId: leadId, representationId } }
+      : { path: '/app/rede/adm' }
   }
   if (notification.type === 'lead.received' || notification.type === 'proposal.viewed') {
     const { leadId, funnelId } = notification.metadata
