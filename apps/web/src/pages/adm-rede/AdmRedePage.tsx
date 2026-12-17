@@ -21,10 +21,11 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { useToast } from '@sylocrm/ui'
+import { Dropdown, useToast } from '@sylocrm/ui'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AppLayout } from '../../components/layout/AppLayout'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import {
   useMembershipInQuery,
   useMoveNetworkCard,
@@ -34,7 +35,8 @@ import {
 import { ActiveOrganizationOverride, useActiveOrganization } from '../../hooks/useOrganization'
 import type { Funnel } from '../../lib/funnels-api'
 import type { FunnelKind } from '../../lib/funnels-api'
-import { daysSince, formatBRL, toCardData } from '../../lib/lead-adapters'
+import { daysSince, formatBRL, resolveCardOutcome, toCardData } from '../../lib/lead-adapters'
+import type { OutcomeFilter } from '../../lib/leads-api'
 import { canWorkNetworkBackoffice } from '../../lib/network-backoffice-api'
 import {
   type NetworkCard,
@@ -53,6 +55,13 @@ const NETWORK_FUNNELS: Record<string, { kind: FunnelKind; title: string }> = {
   comercial: { kind: 'COMMERCIAL', title: 'Comercial da rede' },
   adm: NETWORK_ADM,
   'pos-venda': { kind: 'POST_SALE', title: 'Pós-venda da rede' },
+}
+
+const OUTCOME_LABEL: Record<OutcomeFilter, string> = {
+  aberto: 'Em aberto',
+  ganho: 'Ganho',
+  perdido: 'Perdido',
+  todos: 'Todos',
 }
 
 interface OpenCard {
@@ -146,6 +155,90 @@ function BoardSkeleton() {
   )
 }
 
+// ── Lista ───────────────────────────────────────────────────────────────────
+
+function NetworkListView({
+  columns,
+  onOpen,
+}: {
+  columns: NetworkColumn[]
+  onOpen: (card: NetworkCard) => void
+}) {
+  const rows = columns
+    .flatMap((column) => column.cards.map((card) => ({ card, column })))
+    .sort(
+      (a, b) =>
+        new Date(b.card.lead.createdAt).getTime() - new Date(a.card.lead.createdAt).getTime(),
+    )
+  return (
+    <div className={styles.listWrap}>
+      <table className={styles.listTable}>
+        <thead>
+          <tr>
+            <th className={styles.listHeadCell}>Cliente</th>
+            <th className={styles.listHeadCell}>Representação</th>
+            <th className={styles.listHeadCell}>Etapa</th>
+            <th className={styles.listHeadCell}>Telefone</th>
+            <th className={styles.listHeadCell}>Valor</th>
+            <th className={styles.listHeadCell}>Na etapa</th>
+            <th className={styles.listHeadCell}>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 && (
+            <tr>
+              <td className={styles.listEmpty} colSpan={7}>
+                Nenhum cliente com esses filtros.
+              </td>
+            </tr>
+          )}
+          {rows.map(({ card, column }) => {
+            const outcome = resolveCardOutcome(card.lead)
+            return (
+              <tr
+                key={`${card.representation.id}:${card.lead.id}`}
+                className={styles.listRow}
+                tabIndex={0}
+                onClick={() => onOpen(card)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') onOpen(card)
+                }}
+              >
+                <td className={`${styles.listCell} ${styles.listName}`}>{card.lead.name}</td>
+                <td className={styles.listCell}>
+                  <span className={styles.repBadge}>{card.representation.name}</span>
+                </td>
+                <td className={styles.listCell}>
+                  <span className={styles.listStage}>
+                    <span className={styles.columnDot} style={{ background: column.color }} />
+                    {column.name}
+                  </span>
+                </td>
+                <td className={styles.listCell}>{card.lead.phone}</td>
+                <td className={styles.listCell}>R$ {formatBRL(card.lead.valueCents)}</td>
+                <td className={styles.listCell}>{daysSince(card.lead.stageChangedAt)}d</td>
+                <td className={styles.listCell}>
+                  <span
+                    className={`${styles.outcomeTag} ${
+                      outcome === 'ganho'
+                        ? styles.outcomeWon
+                        : outcome === 'perdido'
+                          ? styles.outcomeLost
+                          : ''
+                    }`}
+                  >
+                    {OUTCOME_LABEL[outcome]}
+                  </span>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 // ── Card aberto (dentro da Representação dele) ──────────────────────────────
 
 function NetworkLeadModal({
@@ -193,7 +286,11 @@ export function AdmRedePage() {
   )
   const { funil } = useParams<{ funil?: string }>()
   const networkFunnel = (funil && NETWORK_FUNNELS[funil]) || NETWORK_ADM
-  const board = useNetworkBoard(representations, networkFunnel.kind)
+  const [outcome, setOutcome] = useState<OutcomeFilter>('aberto')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban')
+  const search = useDebouncedValue(searchQuery.trim())
+  const board = useNetworkBoard(representations, networkFunnel.kind, { outcome, search })
   const [filter, setFilter] = useState<string>(ALL)
   const [open, setOpen] = useState<OpenCard | null>(null)
   const moveCard = useMoveNetworkCard()
@@ -309,6 +406,43 @@ export function AdmRedePage() {
           </label>
         </header>
 
+        <div className={styles.toolbar}>
+          <input
+            type="search"
+            className={styles.searchInput}
+            placeholder="Buscar por nome ou telefone..."
+            aria-label="Buscar cliente por nome ou telefone"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
+          <div className={styles.viewToggle}>
+            <button
+              type="button"
+              className={`${styles.viewBtn} ${viewMode === 'kanban' ? styles.viewBtnActive : ''}`}
+              aria-pressed={viewMode === 'kanban'}
+              onClick={() => setViewMode('kanban')}
+            >
+              Kanban
+            </button>
+            <button
+              type="button"
+              className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
+              aria-pressed={viewMode === 'list'}
+              onClick={() => setViewMode('list')}
+            >
+              Lista
+            </button>
+          </div>
+          <Dropdown
+            trigger={<span className={styles.outcomeBtn}>{OUTCOME_LABEL[outcome]} ▾</span>}
+            items={(['aberto', 'ganho', 'perdido', 'todos'] as const).map((option) => ({
+              key: option,
+              label: OUTCOME_LABEL[option],
+              onSelect: () => setOutcome(option),
+            }))}
+          />
+        </div>
+
         {board.failedNames.length > 0 && (
           <p className={styles.warning} role="alert">
             Não deu pra carregar: {board.failedNames.join(', ')}. Os cards delas não aparecem agora.
@@ -325,6 +459,13 @@ export function AdmRedePage() {
               aqui.
             </p>
           </div>
+        ) : viewMode === 'list' ? (
+          <NetworkListView
+            columns={columns}
+            onOpen={(card) =>
+              setOpen({ representationId: card.representation.id, leadId: card.lead.id })
+            }
+          />
         ) : (
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
             <div className={styles.board}>
