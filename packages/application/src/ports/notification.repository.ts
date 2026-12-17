@@ -46,6 +46,9 @@ export type NotificationType =
   | 'proposal.viewed'
   | 'chat.message'
   | 'commission.due'
+  /** Card novo no funil ADM de uma Representação ligada ao Master — pro
+   * Administrativo do Master (notify-network-backoffice.ts). */
+  | 'lead.backoffice_arrived'
 
 export type NotificationMetadata = Record<string, string | number | boolean | null>
 
