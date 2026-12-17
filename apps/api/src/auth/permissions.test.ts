@@ -50,8 +50,17 @@ describe('Administrativo (BACKOFFICE)', () => {
 })
 
 describe('Master', () => {
+  it('the Master owner also manages the Master team (invite, deactivate, reactivate)', () => {
+    expect(getPermissionsForMembership(OrganizationType.MASTER, Role.ADMIN)).toEqual([
+      Permission.REPORTS_READ,
+      Permission.NETWORK_READ,
+      Permission.USER_INVITE,
+      Permission.USER_REMOVE,
+    ])
+  })
+
   it('only monitors: reads the reports of its network, operates nothing', () => {
-    for (const role of [Role.ADMIN, Role.MANAGER, Role.SELLER]) {
+    for (const role of [Role.MANAGER, Role.SELLER]) {
       expect(getPermissionsForMembership(OrganizationType.MASTER, role)).toEqual([
         Permission.REPORTS_READ,
         Permission.NETWORK_READ,

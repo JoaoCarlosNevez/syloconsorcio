@@ -81,6 +81,15 @@ const SELLER_PERMISSIONS: readonly Permission[] = [
 // DataScope).
 const MASTER_PERMISSIONS: readonly Permission[] = [Permission.REPORTS_READ, Permission.NETWORK_READ]
 
+// Dono do Master: o mesmo acompanhamento da rede e, além disso, a equipe do
+// próprio Master — convida, desativa e reativa (ex.: o Administrativo do
+// Master). Metas, patentes e papéis não existem no Master.
+const MASTER_OWNER_PERMISSIONS: readonly Permission[] = [
+  ...MASTER_PERMISSIONS,
+  Permission.USER_INVITE,
+  Permission.USER_REMOVE,
+]
+
 // Administrativo do Master: não vê os painéis da rede — só trabalha o kanban
 // ADM da rede (os cards do ADM de todas as Representações ligadas). Dentro de
 // cada Representação ele age como Administrativo (synthetic-membership.ts).
@@ -111,7 +120,8 @@ export function getPermissionsForMembership(
   role: Role,
 ): readonly Permission[] {
   if (organizationType === OrganizationType.MASTER) {
-    return role === Role.BACKOFFICE ? MASTER_BACKOFFICE_PERMISSIONS : MASTER_PERMISSIONS
+    if (role === Role.BACKOFFICE) return MASTER_BACKOFFICE_PERMISSIONS
+    return role === Role.ADMIN ? MASTER_OWNER_PERMISSIONS : MASTER_PERMISSIONS
   }
   return getPermissionsForRole(role)
 }
