@@ -1,12 +1,12 @@
-// AdmRedePage — kanban ADM da rede (/app/adm-rede), do Administrativo do
-// Master (network.backoffice): os cards do funil ADM de todas as
+// AdmRedePage — funis da rede (/app/adm-rede), do Administrativo do Master
+// (network.backoffice): os cards de um funil (Comercial, ADM ou Pós-venda) de todas as
 // Representações ligadas ao Master, num board só (lib/network-board.ts).
 //
 // Ele só segue o fluxo: abre o card, confere (ficha, documentos, checklist)
 // e move pra frente — arrastando pra outra coluna ou de dentro do card. Tudo
 // acontece dentro da Representação do card: o LeadModal abre com a
 // organização dela (ActiveOrganizationOverride) e o papel que a API dá a ele
-// lá (Administrativo).
+// lá (Dono, como os demais membros do Master).
 //
 // Notificação 'lead.backoffice_arrived' abre direto no card: pelo state
 // (sininho) ou por ?rep=&lead= (push).
@@ -33,6 +33,7 @@ import {
 } from '../../hooks/useNetworkBackoffice'
 import { ActiveOrganizationOverride, useActiveOrganization } from '../../hooks/useOrganization'
 import type { Funnel } from '../../lib/funnels-api'
+import type { FunnelKind } from '../../lib/funnels-api'
 import { daysSince, formatBRL, toCardData } from '../../lib/lead-adapters'
 import { canWorkNetworkBackoffice } from '../../lib/network-backoffice-api'
 import {
@@ -45,6 +46,13 @@ import { LeadModal } from '../kanban/LeadModal'
 import styles from './AdmRedePage.module.css'
 
 const ALL = 'todas'
+
+/** Funis que o board junta entre as Representações (um por vez). */
+const NETWORK_FUNNEL_KINDS: { kind: FunnelKind; label: string }[] = [
+  { kind: 'COMMERCIAL', label: 'Comercial' },
+  { kind: 'BACKOFFICE', label: 'ADM' },
+  { kind: 'POST_SALE', label: 'Pós-venda' },
+]
 
 interface OpenCard {
   representationId: string
@@ -124,7 +132,7 @@ function NetworkColumnView({
 
 function BoardSkeleton() {
   return (
-    <div className={styles.board} aria-busy="true" aria-label="Carregando o ADM da rede">
+    <div className={styles.board} aria-busy="true" aria-label="Carregando os funis da rede">
       {[0, 1, 2, 3, 4].map((column) => (
         <div key={column} className={styles.column}>
           <div className={`${styles.skeleton} ${styles.skeletonHeader}`} />
@@ -182,7 +190,8 @@ export function AdmRedePage() {
   const { data: representations = [], isLoading: isLoadingReps } = useNetworkRepresentationsQuery(
     canWork ? organizationId : null,
   )
-  const board = useNetworkBoard(representations)
+  const [kind, setKind] = useState<FunnelKind>('BACKOFFICE')
+  const board = useNetworkBoard(representations, kind)
   const [filter, setFilter] = useState<string>(ALL)
   const [open, setOpen] = useState<OpenCard | null>(null)
   const moveCard = useMoveNetworkCard()
@@ -253,7 +262,7 @@ export function AdmRedePage() {
     if (!stage) {
       toast({
         type: 'error',
-        title: `${card.representation.name} não tem essa etapa no ADM`,
+        title: `${card.representation.name} não tem essa etapa nesse funil`,
       })
       return
     }
@@ -272,7 +281,7 @@ export function AdmRedePage() {
       <div className={styles.page}>
         <header className={styles.header}>
           <div>
-            <h1 className={styles.title}>ADM da rede</h1>
+            <h1 className={styles.title}>Funis da rede</h1>
             <p className={styles.subtitle}>
               {isLoading
                 ? 'Carregando…'
@@ -280,6 +289,20 @@ export function AdmRedePage() {
                     representations.length === 1 ? 'Representação' : 'Representações'
                   }`}
             </p>
+          </div>
+          <div className={styles.kindTabs} role="tablist" aria-label="Funil">
+            {NETWORK_FUNNEL_KINDS.map((option) => (
+              <button
+                key={option.kind}
+                type="button"
+                role="tab"
+                aria-selected={kind === option.kind}
+                className={`${styles.kindTab} ${kind === option.kind ? styles.kindTabActive : ''}`}
+                onClick={() => setKind(option.kind)}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
           <label className={styles.filter}>
             <span className={styles.filterLabel}>Representação</span>
@@ -310,7 +333,8 @@ export function AdmRedePage() {
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>Nenhuma Representação ligada ao Master</p>
             <p className={styles.emptyText}>
-              Quando uma Representação for ligada a este Master, os cards do ADM dela aparecem aqui.
+              Quando uma Representação for ligada a este Master, os cards dos funis dela aparecem
+              aqui.
             </p>
           </div>
         ) : (
