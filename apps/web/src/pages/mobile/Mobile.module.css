@@ -1584,3 +1584,235 @@ select.input,
   color: inherit;
   font-size: 18px;
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+ * TESTE LOCAL — PWA com a cara do CRM web. Branch test/pwa-web-look.
+ * Fundo cinza-claro, cartões brancos com borda + sombra leve, rótulos em
+ * caixa alta espaçada, números grandes, botões pílula com gradiente da marca
+ * e o item ativo da barra igual ao menu lateral da web.
+ * Tudo aqui sobrescreve o visual acima; apagar este bloco volta ao original.
+ * ══════════════════════════════════════════════════════════════════════ */
+.shell {
+  --web-card: #ffffff;
+  --web-border: #e2e8f0;
+  --web-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+  --web-label: #475569;
+  --web-title: #0f172a;
+  background: #f1f5f9;
+}
+
+.shell[data-theme="dark"] {
+  --web-card: var(--color-bg-card);
+  --web-border: var(--color-border);
+  --web-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --web-label: var(--color-text-muted);
+  --web-title: var(--color-text-primary);
+  background: var(--color-bg-main);
+}
+
+.content {
+  gap: 20px;
+}
+
+/* Cabeçalho: título forte como "Vendedora Ana" na web */
+.title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--web-title);
+}
+
+.eyebrow,
+.sectionTitle,
+.statLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--web-label);
+}
+
+/* Cartões brancos da web */
+.card {
+  background: var(--web-card);
+  border: 1px solid var(--web-border);
+  border-radius: 18px;
+  box-shadow: var(--web-shadow);
+}
+
+.row {
+  padding: 14px 16px;
+}
+
+.row + .row {
+  border-top-color: var(--web-border);
+}
+
+.rowTitle {
+  font-weight: 600;
+  color: var(--web-title);
+}
+
+/* Números grandes como "R$ 205.000" */
+.stat {
+  padding: 16px;
+  gap: 4px;
+}
+
+.statValue {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--web-title);
+}
+
+.goalCard {
+  padding: 18px;
+  gap: 10px;
+}
+
+.goalHead strong {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.goalTrack {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--web-border);
+  background: var(--color-bg-subtle);
+}
+
+.goalFill {
+  border-radius: 999px;
+}
+
+/* Barra de abas = menu lateral da web: branca, item ativo com fundo da marca */
+.tabbar {
+  background: var(--web-card);
+  border-top: 1px solid var(--web-border);
+  box-shadow: 0 -4px 16px -8px rgba(15, 23, 42, 0.12);
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 4px;
+}
+
+.tab {
+  border-radius: 12px;
+  padding: 7px 0 6px;
+  color: var(--color-text-secondary);
+}
+
+.tabActive {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--mobile-link);
+  font-weight: 700;
+}
+
+.tabActive::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--color-accent);
+}
+
+/* Botões pílula: primário com gradiente da marca (o "Ranking do mês") */
+.btn {
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.btnPrimary {
+  background: var(--color-accent-gradient);
+  color: var(--color-accent-contrast, #0b1c30);
+  box-shadow: 0 4px 12px var(--color-accent-shadow, rgba(15, 23, 42, 0.15));
+}
+
+.btnLine,
+.btnGhost {
+  background: var(--web-card);
+  border: 1px solid var(--web-border);
+}
+
+.btnIcon {
+  border-radius: 999px;
+  border: 1px solid var(--web-border);
+  background: var(--web-card);
+}
+
+.fab {
+  border-radius: 999px;
+  box-shadow: 0 6px 18px var(--color-accent-shadow, rgba(15, 23, 42, 0.25));
+}
+
+/* Campos e filtros como na web */
+.input {
+  background: var(--web-card);
+  border: 1px solid var(--web-border);
+  border-radius: 12px;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.chip {
+  background: var(--web-card);
+  border: 1px solid var(--web-border);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.chipOn {
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--web-card));
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  color: var(--mobile-link);
+}
+
+.segmented {
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--web-border);
+  border-radius: 999px;
+}
+
+.segment {
+  border-radius: 999px;
+}
+
+.segmentOn {
+  background: var(--web-card);
+  color: var(--mobile-link);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* Etiquetas de status com borda, como "Atrasada" / "Follow-up" na web */
+.pill,
+.badge {
+  border: 1px solid var(--web-border);
+  background: var(--color-bg-subtle);
+  font-weight: 600;
+}
+
+.pillHot {
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.pillWon {
+  border-color: color-mix(in srgb, var(--color-success) 40%, transparent);
+}
+
+.pillLost {
+  border-color: color-mix(in srgb, var(--color-error) 40%, transparent);
+}
+
+.sheet {
+  background: var(--web-card);
+  border-top: 1px solid var(--web-border);
+}
