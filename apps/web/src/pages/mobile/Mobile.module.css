@@ -1879,3 +1879,9 @@ select.input,
 .scrim {
   background: rgba(15, 23, 42, 0.3);
 }
+
+.shell[data-theme="dark"] .tabbar {
+  background: color-mix(in srgb, var(--web-card) 82%, #fff);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+}
