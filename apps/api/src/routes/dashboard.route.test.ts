@@ -801,7 +801,11 @@ describe('GET /dashboard/master', () => {
   function buildMasterApp(membership: UserMembership) {
     const organizationRepository = {
       findChildOrganizationIds: vi.fn().mockResolvedValue(['rep-a']),
-      findById: vi.fn().mockResolvedValue({ id: 'rep-a', name: 'Filial A', salesGoalCents: null }),
+      findById: vi.fn(async (id: string) =>
+        id === 'rep-a'
+          ? { id: 'rep-a', name: 'Filial A', salesGoalCents: null, type: OrganizationType.REPRESENTACAO }
+          : { id, name: 'Rede Teste', type: OrganizationType.MASTER },
+      ),
     } as unknown as IOrganizationRepository
     return buildApp({
       authProvider: buildAuthProvider(),
@@ -881,7 +885,11 @@ describe('GET /dashboard/master', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ representations: [{ id: 'rep-a', name: 'Filial A' }] })
+    const body = response.json()
+    expect(body.representations).toEqual([
+      { id: 'rep-a', name: 'Filial A', masterId: expect.any(String), masterName: 'Rede Teste' },
+    ])
+    expect(body.masters).toHaveLength(1)
   })
 
   it('the Master backoffice sees the network dashboard', async () => {

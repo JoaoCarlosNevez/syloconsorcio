@@ -1,4 +1,4 @@
-import { AuthorizationError, Role } from '@sylocrm/domain'
+import { AuthorizationError, OrganizationType, Role } from '@sylocrm/domain'
 import { describe, expect, it, vi } from 'vitest'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import {
@@ -135,9 +135,23 @@ function setup(children: string[], byOrg: Record<string, ManagementDashboard>) {
       return result
     }),
   }
+  return withRepository(management, { m: children })
+}
+
+/** Árvore de organizações: 'm' (e 'm*') são Masters, 'd*' Diretorias, o resto Representações. */
+function withRepository(
+  management: { execute: ReturnType<typeof vi.fn> },
+  tree: Record<string, string[]>,
+) {
+  const typeOf = (id: string) =>
+    id.startsWith('d')
+      ? OrganizationType.INCORPORADORA
+      : id.startsWith('m')
+        ? OrganizationType.MASTER
+        : OrganizationType.REPRESENTACAO
   const organizationRepository = {
-    findChildOrganizationIds: vi.fn().mockResolvedValue(children),
-    findById: vi.fn(async (id: string) => ({ id, name: `Rep ${id}` })),
+    findChildOrganizationIds: vi.fn(async (id: string) => tree[id] ?? []),
+    findById: vi.fn(async (id: string) => ({ id, name: `Org ${id}`, type: typeOf(id) })),
   } as unknown as IOrganizationRepository
   return {
     management,
@@ -278,7 +292,42 @@ describe('GetMasterDashboardUseCase', () => {
     const { useCase } = setup(['r1'], { r1: dashboard('Rep r1', {}) })
     await expect(
       useCase.execute({ masterOrganizationId: 'm', userId: 'u', representationId: 'x' }),
-    ).rejects.toThrow('não está ligada')
+    ).rejects.toThrow('não está na sua rede')
+  })
+
+  it('covers every Master of a Diretoria and filters by Master', async () => {
+    const management = {
+      execute: vi.fn(async ({ organizationId }: { organizationId: string }) =>
+        dashboard(`Rep ${organizationId}`, { wonValueCents: 100_00 }),
+      ),
+    }
+    const { useCase } = withRepository(management, {
+      d1: ['m1', 'm2'],
+      m1: ['r1'],
+      m2: ['r2', 'r3'],
+    })
+
+    const all = await useCase.execute({ masterOrganizationId: 'd1', userId: 'u', now: NOW })
+    expect(all.representations.map((r) => r.id).sort()).toEqual(['r1', 'r2', 'r3'])
+    expect(all.masters.map((m) => m.id)).toEqual(['m1', 'm2'])
+    expect(all.network.find((r) => r.id === 'r2')?.masterId).toBe('m2')
+
+    const onlyM2 = await useCase.execute({
+      masterOrganizationId: 'd1',
+      userId: 'u',
+      masterId: 'm2',
+      now: NOW,
+    })
+    expect(onlyM2.representations.map((r) => r.id).sort()).toEqual(['r2', 'r3'])
+    expect(onlyM2.network).toHaveLength(3)
+  })
+
+  it('refuses a Master outside the Diretoria', async () => {
+    const management = { execute: vi.fn() }
+    const { useCase } = withRepository(management, { d1: ['m1'], m1: [] })
+    await expect(
+      useCase.execute({ masterOrganizationId: 'd1', userId: 'u', masterId: 'm9' }),
+    ).rejects.toBeInstanceOf(AuthorizationError)
   })
 
   it('works with no representação linked yet', async () => {

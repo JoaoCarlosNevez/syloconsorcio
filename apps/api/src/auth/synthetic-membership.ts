@@ -3,10 +3,10 @@
 // Duas origens (nunca persistidas; calculadas a cada requisição):
 //   - Super Admin da plataforma (users.isPlatformAdmin): qualquer organização.
 //   - Membro de um MASTER: as Representações ligadas a ele
-//     (parent_organization_id), como Dono — vê e opera tudo nelas. O
-//     Administrativo do Master entra como Administrativo (só ADM e Pós-venda,
-//     nada de comissões, equipe ou configurações) — é por aí que ele trabalha
-//     os cards do kanban ADM da rede.
+//     (parent_organization_id), como Dono — vê e opera tudo nelas (o ADM do
+//     Master inclusive).
+//   - Membro de uma Diretoria (INCORPORADORA): os Masters ligados a ela e as
+//     Representações desses Masters, também como Dono.
 //
 // Quando há membership real na organização, o Role real prevalece — a
 // sintética é só o fallback pra quando não há vínculo algum.
@@ -42,31 +42,57 @@ export function synthesizeOwnerMembership(organization: OrganizationRecord): Use
   return synthesizeMembership(organization, Role.ADMIN)
 }
 
-/**
- * Com que papel o usuário entra nesta organização por ser membro do Master
- * dela: Dono (o ADM do Master inclusive — ele faz nas Representações tudo
- * que o Dono faz); null se ela não é uma Representação ligada a um Master dele.
- */
-export function masterNetworkRole(
-  organization: OrganizationRecord,
+/** Busca uma organização pelo id (repositório ou lista já carregada). */
+export type FindOrganization = (
+  id: string,
+) => Promise<OrganizationRecord | null> | OrganizationRecord | null
+
+function isActiveMemberOf(
   memberships: readonly UserMembership[],
-): Role | null {
-  if (organization.type !== OrganizationType.REPRESENTACAO) return null
-  if (!organization.parentOrganizationId) return null
-  const master = memberships.find(
+  organizationId: string,
+  type: OrganizationType,
+): boolean {
+  return memberships.some(
     (membership) =>
-      membership.organizationType === OrganizationType.MASTER &&
+      membership.organizationType === type &&
       membership.status === 'ACTIVE' &&
-      membership.organizationId === organization.parentOrganizationId,
+      membership.organizationId === organizationId,
   )
-  if (!master) return null
-  return Role.ADMIN
 }
 
-/** A organização é uma Representação ligada a um Master do qual o usuário é membro? */
-export function isInMasterNetwork(
+/**
+ * Com que papel o usuário entra nesta organização por estar acima dela na
+ * hierarquia: Dono (o ADM inclusive — ele faz abaixo tudo que o Dono faz).
+ *   - Representação ligada a um Master do qual ele é membro;
+ *   - Representação de um Master ligado a uma Diretoria da qual ele é membro;
+ *   - Master ligado a uma Diretoria da qual ele é membro.
+ * null se nada disso vale.
+ */
+export async function networkRole(
   organization: OrganizationRecord,
   memberships: readonly UserMembership[],
-): boolean {
-  return masterNetworkRole(organization, memberships) !== null
+  findOrganization: FindOrganization,
+): Promise<Role | null> {
+  const parentId = organization.parentOrganizationId
+  if (!parentId) return null
+
+  if (organization.type === OrganizationType.MASTER) {
+    return isActiveMemberOf(memberships, parentId, OrganizationType.INCORPORADORA)
+      ? Role.ADMIN
+      : null
+  }
+  if (organization.type !== OrganizationType.REPRESENTACAO) return null
+
+  if (isActiveMemberOf(memberships, parentId, OrganizationType.MASTER)) return Role.ADMIN
+  const isDiretoriaMember = memberships.some(
+    (membership) =>
+      membership.organizationType === OrganizationType.INCORPORADORA &&
+      membership.status === 'ACTIVE',
+  )
+  if (!isDiretoriaMember) return null
+  const master = await findOrganization(parentId)
+  if (master?.type !== OrganizationType.MASTER || !master.parentOrganizationId) return null
+  return isActiveMemberOf(memberships, master.parentOrganizationId, OrganizationType.INCORPORADORA)
+    ? Role.ADMIN
+    : null
 }

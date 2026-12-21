@@ -33,7 +33,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AuthErrorCode } from '../auth/errors'
 import { buildMembershipContext } from '../auth/membership-context'
 import {
-  masterNetworkRole,
+  networkRole,
   synthesizeMembership,
   synthesizeOwnerMembership,
 } from '../auth/synthetic-membership'
@@ -123,8 +123,10 @@ export function createTenantMiddleware(
         currentMembershipData = synthesizeOwnerMembership(organization)
       } else if (organization && !organization.archivedAt) {
         // Arquivada: só o Super Admin ainda abre (pra conferir/restaurar).
-        // Administrativo do Master entra como Administrativo; os demais, Dono.
-        const role = masterNetworkRole(organization, await allMembershipsPromise)
+        // Membro do Master ou da Diretoria acima dela entra como Dono.
+        const role = await networkRole(organization, await allMembershipsPromise, (id) =>
+          organizationRepository.findById(id),
+        )
         if (role) currentMembershipData = synthesizeMembership(organization, role)
       }
     }

@@ -30,7 +30,7 @@ import { OrganizationType, Role } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { buildMembershipContext } from '../auth/membership-context'
-import { masterNetworkRole, synthesizeOwnerMembership } from '../auth/synthetic-membership'
+import { networkRole, synthesizeOwnerMembership } from '../auth/synthetic-membership'
 import { validateIconUpload } from '../lib/icon-validation'
 import { compressImage } from '../lib/image-processing'
 import { createAuthMiddleware } from '../middleware/auth.middleware'
@@ -204,23 +204,33 @@ export const authRoute: FastifyPluginAsync<AuthRouteOptions> = async (fastify, o
     const memberships = await options.membershipRepository.findActiveByUserId(identity?.id ?? '')
 
     const user = await options.userRepository.findById(identity?.id ?? '')
-    const isMasterMember = memberships.some(
-      (membership) => membership.organizationType === OrganizationType.MASTER,
+    const isNetworkMember = memberships.some(
+      (membership) =>
+        membership.organizationType === OrganizationType.MASTER ||
+        membership.organizationType === OrganizationType.INCORPORADORA,
     )
-    if (!user?.isPlatformAdmin && !isMasterMember) {
+    if (!user?.isPlatformAdmin && !isNetworkMember) {
       return { memberships: memberships.map(buildMembershipContext) }
     }
 
     const allOrganizations = await options.organizationRepository.list()
     const membershipOrgIds = new Set(memberships.map((m) => m.organizationId))
-    // Todo membro do Master (o ADM do Master inclusive) troca pra dentro das
-    // Representações da rede como Dono.
-    const syntheticMemberships = allOrganizations
-      .filter((organization) => !membershipOrgIds.has(organization.id))
-      .filter(
-        (organization) =>
-          user?.isPlatformAdmin || masterNetworkRole(organization, memberships) === Role.ADMIN,
-      )
+    // Todo membro do Master ou da Diretoria (o ADM inclusive) troca pra
+    // dentro da rede abaixo dele como Dono.
+    const organizationsById = new Map(allOrganizations.map((org) => [org.id, org]))
+    const findOrganization = (id: string) => organizationsById.get(id) ?? null
+    const candidates = allOrganizations.filter(
+      (organization) => !membershipOrgIds.has(organization.id),
+    )
+    const roles = await Promise.all(
+      candidates.map((organization) =>
+        user?.isPlatformAdmin
+          ? Role.ADMIN
+          : networkRole(organization, memberships, findOrganization),
+      ),
+    )
+    const syntheticMemberships = candidates
+      .filter((_, index) => roles[index] === Role.ADMIN)
       .map(synthesizeOwnerMembership)
 
     return {

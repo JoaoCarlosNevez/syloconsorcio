@@ -238,6 +238,15 @@ export type {
   CreateRepresentationOutput,
 } from './organizations/create-representation.use-case'
 
+export {
+  findNetworkRepresentationIds,
+  findOrganizationNetwork,
+} from './organizations/network'
+export type {
+  NetworkMaster,
+  NetworkRepresentation,
+  OrganizationNetwork,
+} from './organizations/network'
 export { SetRepresentationMasterUseCase } from './organizations/set-representation-master.use-case'
 export type { SetRepresentationMasterInput } from './organizations/set-representation-master.use-case'
 
