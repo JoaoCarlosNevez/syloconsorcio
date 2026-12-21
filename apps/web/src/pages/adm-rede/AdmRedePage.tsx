@@ -275,6 +275,7 @@ function NetworkLeadModal({
 
 export function AdmRedePage() {
   const { organizationId, membership } = useActiveOrganization()
+  const isDiretoria = membership?.organizationType === 'INCORPORADORA'
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -453,10 +454,13 @@ export function AdmRedePage() {
           <BoardSkeleton />
         ) : representations.length === 0 ? (
           <div className={styles.empty}>
-            <p className={styles.emptyTitle}>Nenhuma Representação ligada ao Master</p>
+            <p className={styles.emptyTitle}>
+              Nenhuma Representação ligada {isDiretoria ? 'à Diretoria' : 'ao Master'}
+            </p>
             <p className={styles.emptyText}>
-              Quando uma Representação for ligada a este Master, os cards dos funis dela aparecem
-              aqui.
+              {isDiretoria
+                ? 'Quando um Master com Representações for ligado a esta Diretoria, os cards dos funis delas aparecem aqui.'
+                : 'Quando uma Representação for ligada a este Master, os cards dos funis dela aparecem aqui.'}
             </p>
           </div>
         ) : viewMode === 'list' ? (

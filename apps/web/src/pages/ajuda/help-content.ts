@@ -27,8 +27,15 @@ const ADM_OPERATORS: HelpAudience = {
   roles: ['ADMIN', 'MANAGER', 'BACKOFFICE'],
 }
 const MANAGE_COMMISSIONS: HelpAudience = { all: ['commission.manage'] }
-/** Master (network.read): vê e gerencia as comissões da rede. */
+/** Rede — qualquer membro de um Master ou de uma Diretoria (network.read):
+ * acompanha os painéis e gerencia as comissões da rede. */
 const NETWORK: HelpAudience = { all: ['network.read'] }
+/** ADM do Master ou da Diretoria (network.backoffice): os funis da rede. */
+const NETWORK_ADM: HelpAudience = { all: ['network.backoffice'] }
+/** Dono do Master ou da Diretoria: a equipe própria (user.remove na rede). */
+const NETWORK_OWNER: HelpAudience = { all: ['network.read', 'user.remove'] }
+/** Organizações de rede: Master e Diretoria (INCORPORADORA no banco). */
+const NETWORK_ORGS = ['MASTER', 'INCORPORADORA'] as const
 /** Quem vende numa Representação: Vendedor, Supervisor e Dono. */
 const SELLS: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['network.read'] }
 /** Comissões: todo mundo menos o Administrativo (regra de showsCommissionsTab). */
@@ -97,6 +104,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: BACKOFFICE,
               },
               {
+                text: '**Comercial**, **ADM** e **Pós-venda** da rede — os funis de todas as Representações juntos, num lugar só.',
+                audience: NETWORK_ADM,
+              },
+              {
                 text: '**Tarefas** e **Chat** — o que fazer e a conversa com a equipe.',
                 audience: TASKS,
               },
@@ -107,7 +118,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               { text: '**Comissões** — as comissões da rede.', audience: NETWORK },
               {
                 text: '**Ranking** — o pódio de vendas e a corrida de ligações e visitas.',
-                audience: NOT_BACKOFFICE,
+                audience: { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['network.read'] },
               },
               { text: '**Configurações** — a sua conta e, para gestores, a organização.' },
               { text: '**Ajuda** — este manual.' },
@@ -119,12 +130,40 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
+            audience: NETWORK,
+            text: 'No Master e na Diretoria não há patente: o seu cartão mostra o seu papel na rede (ex.: **ADM do Master**).',
+          },
+          {
+            kind: 'paragraph',
             audience: LEADS,
             text: 'O **ADM** e o **Pós-venda** podem ter outro nome na sua organização, e somem do menu quando o Dono desliga o funil.',
           },
           {
             kind: 'tip',
             text: 'Se você participa de mais de uma organização, clique no nome da organização no topo do menu para trocar de uma para outra.',
+          },
+        ],
+      },
+      {
+        id: 'termos',
+        title: 'Termos de Uso e Política de Privacidade',
+        keywords: ['termos', 'privacidade', 'lgpd', 'política', 'dados'],
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: 'Os **Termos de Uso** e a **Política de Privacidade** do SyloCRM ficam abertos para qualquer pessoa, sem precisar entrar: no endereço do SyloCRM com **/termos** e **/privacidade** no final (ex.: app.sylocrm.com.br/termos).',
+          },
+          {
+            kind: 'list',
+            title: 'Onde achar os links:',
+            items: [
+              { text: 'No pé da tela de login.' },
+              { text: 'No fim da página de **Configurações**.' },
+              { text: 'No celular, na aba **Perfil**, embaixo de **Sair**.' },
+              {
+                text: 'Na proposta que o cliente recebe: o pé da página leva à **Política de Privacidade**.',
+              },
+            ],
           },
         ],
       },
@@ -148,7 +187,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'list',
             title: 'Você é **Vendedor**:',
-            audience: { roles: ['SELLER'], organizationTypes: ['REPRESENTACAO', 'INCORPORADORA'] },
+            audience: { roles: ['SELLER'], organizationTypes: ['REPRESENTACAO'] },
             items: [
               {
                 text: 'Vê e trabalha só os **seus** leads; os leads que você cria já nascem seus.',
@@ -170,7 +209,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             title: 'Você é do **Administrativo**:',
             audience: {
               roles: ['BACKOFFICE'],
-              organizationTypes: ['REPRESENTACAO', 'INCORPORADORA'],
+              organizationTypes: ['REPRESENTACAO'],
             },
             items: [
               {
@@ -188,7 +227,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'list',
             title: 'Você é **Supervisor**:',
-            audience: { roles: ['MANAGER'], organizationTypes: ['REPRESENTACAO', 'INCORPORADORA'] },
+            audience: { roles: ['MANAGER'], organizationTypes: ['REPRESENTACAO'] },
             items: [
               { text: 'Acompanha a equipe pelo painel de gestão e distribui leads.' },
               { text: 'Adiciona e desativa Vendedores, e define a meta e a patente deles.' },
@@ -203,7 +242,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'list',
             title: 'Você é **Dono**:',
-            audience: { roles: ['ADMIN'], organizationTypes: ['REPRESENTACAO', 'INCORPORADORA'] },
+            audience: { roles: ['ADMIN'], organizationTypes: ['REPRESENTACAO'] },
             items: [
               { text: 'Pode tudo o que o Supervisor pode, para a representação inteira.' },
               { text: 'Muda o papel e os setores das pessoas e monta os times dos Supervisores.' },
@@ -217,14 +256,52 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             ],
           },
           {
-            kind: 'list',
-            title: 'Você está numa organização **Master**:',
+            kind: 'paragraph',
             audience: { organizationTypes: ['MASTER'] },
+            text: 'Você está num **Master**: ele acompanha várias Representações. Acima dele pode existir uma **Diretoria**, que acompanha vários Masters.',
+          },
+          {
+            kind: 'paragraph',
+            audience: { organizationTypes: ['INCORPORADORA'] },
+            text: 'Você está numa **Diretoria**: o nível acima do Master. Ela acompanha vários Masters e todas as Representações deles.',
+          },
+          {
+            kind: 'list',
+            title: 'Você é **Dono** da rede:',
+            audience: { roles: ['ADMIN'], organizationTypes: NETWORK_ORGS },
             items: [
-              { text: 'Acompanha os números das representações ligadas a você.' },
+              { text: 'Acompanha os números de toda a rede no **Início**.' },
               { text: 'Confirma e marca como pagas as comissões dos vendedores da rede.' },
-              { text: 'Não opera leads, tarefas nem a equipe das representações.' },
+              {
+                text: 'Monta a equipe própria em **Configurações → Equipe**: adiciona, desativa e reativa quem trabalha com você.',
+              },
             ],
+          },
+          {
+            kind: 'list',
+            title: 'Você é **ADM** da rede:',
+            audience: { roles: ['BACKOFFICE'], organizationTypes: NETWORK_ORGS },
+            items: [
+              { text: 'Vê tudo o que o Dono vê: os painéis e as comissões da rede.' },
+              {
+                text: 'Trabalha o **Comercial**, o **ADM** e o **Pós-venda** de todas as Representações pelo menu, num quadro só.',
+              },
+              {
+                text: 'Recebe o aviso **Novo card no ADM** quando chega cliente no ADM de qualquer Representação.',
+              },
+              { text: 'Tudo o que você faz nas Representações fica no histórico com o seu nome.' },
+            ],
+          },
+          {
+            kind: 'list',
+            title: 'Você **acompanha a rede**:',
+            audience: { roles: ['MANAGER', 'SELLER'], organizationTypes: NETWORK_ORGS },
+            items: [{ text: 'Acompanha os painéis e as comissões da rede, sem operar os funis.' }],
+          },
+          {
+            kind: 'paragraph',
+            audience: NETWORK,
+            text: 'Quem é do Master entra nas Representações dele com acesso de **Dono**; quem é da Diretoria entra também nos Masters dela e nas Representações desses Masters. Dentro de uma Representação, o manual passa a mostrar o que o Dono faz.',
           },
         ],
       },
@@ -497,7 +574,17 @@ export const HELP_MANUAL: readonly HelpSection[] = [
       {
         id: 'ficha-lead',
         title: 'A ficha do lead',
-        keywords: ['abas', 'qualificação', 'editar', 'tags', 'histórico', 'comentário'],
+        keywords: [
+          'abas',
+          'qualificação',
+          'editar',
+          'tags',
+          'histórico',
+          'comentário',
+          'cpf',
+          'mostrar',
+          'lgpd',
+        ],
         blocks: [
           {
             kind: 'paragraph',
@@ -514,6 +601,10 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               },
               { text: 'Clique em **Concluir Edição**.' },
             ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'Por segurança (LGPD), o **CPF** aparece mascarado na ficha — ex.: ***.456.789-**. Clique em **mostrar** para ver completo e em **esconder** para mascarar de novo; ao abrir outro lead, ele volta mascarado. No celular é igual. O CPF fica guardado criptografado.',
           },
           {
             kind: 'list',
@@ -661,7 +752,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Clique em **Copiar link** e cole no WhatsApp ou no e-mail do cliente. Ou use **Baixar PDF** para mandar o arquivo.',
               },
               {
-                text: 'O cliente abre o link sem precisar de senha e vê a cota, a entrada, o prazo, as parcelas e o nome do consultor. Dados pessoais, como CPF e renda, não aparecem.',
+                text: 'O cliente abre o link sem precisar de senha e vê a cota, a entrada, o prazo, as parcelas e o nome do consultor. Dados pessoais, como CPF e renda, não aparecem. No pé da página há o link para a **Política de Privacidade**.',
               },
             ],
           },
@@ -1032,6 +1123,9 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             items: [
               {
                 text: 'Busque um cliente em **Buscar por nome ou telefone...**.',
+              },
+              {
+                text: 'O **CPF** do cliente aparece mascarado (ex.: ***.456.789-**): clique em **mostrar** para ver completo e em **esconder** para mascarar de novo.',
               },
               {
                 text: 'Para cadastrar um cliente direto no ADM, clique em **+ Novo Cliente**, preencha **Nome**, **Telefone** (com DDD), **Segmento**, **Valor do crédito (R$)**, **Quantidade de cotas** e **Origem** e clique em **Criar lead**. Ele entra na primeira etapa do ADM. Não dá para ter dois clientes com o mesmo telefone na organização.',
@@ -1551,7 +1645,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         title: 'A sua patente',
         audience: {
           roles: ['SELLER', 'BACKOFFICE', 'MANAGER'],
-          organizationTypes: ['REPRESENTACAO', 'INCORPORADORA'],
+          organizationTypes: ['REPRESENTACAO'],
         },
         keywords: ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'nível'],
         blocks: [
@@ -1612,7 +1706,8 @@ export const HELP_MANUAL: readonly HelpSection[] = [
 
   // ── Comissões ──────────────────────────────────────────────────────────────
   // Todo mundo menos o Administrativo (showsCommissionsTab). Dono e Supervisor
-  // gerenciam a equipe (commission.manage); o Master, a rede (network.read).
+  // gerenciam a equipe (commission.manage); o Master e a Diretoria, a rede
+  // (network.read).
   {
     id: 'comissoes',
     title: 'Comissões',
@@ -1731,9 +1826,9 @@ export const HELP_MANUAL: readonly HelpSection[] = [
       },
       {
         id: 'rede',
-        title: 'Comissões da rede (Master)',
+        title: 'Comissões da rede (Master e Diretoria)',
         audience: NETWORK,
-        keywords: ['rede', 'master', 'representação', 'confirmar', 'marcar paga'],
+        keywords: ['rede', 'master', 'diretoria', 'representação', 'confirmar', 'marcar paga'],
         blocks: [
           {
             kind: 'steps',
@@ -1759,7 +1854,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
-            text: 'Daqui você não abre o lead: ele pertence à representação.',
+            text: 'Daqui você não abre o lead: ele pertence à representação. Na Diretoria, a lista junta as comissões de todos os Masters dela.',
           },
         ],
       },
@@ -1808,7 +1903,16 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: LEADS,
               },
               { text: 'O cliente abre a proposta que você mandou.', audience: LEADS },
+              {
+                text: 'Chega um card no ADM de qualquer Representação da rede (**Novo card no ADM**, com o nome da Representação). Clicar abre o **ADM** da rede com o card aberto.',
+                audience: NETWORK_ADM,
+              },
             ],
+          },
+          {
+            kind: 'paragraph',
+            audience: NETWORK_ADM,
+            text: 'Para desligar esse aviso, em **Configurações → Notificações** use a opção **Novo card no ADM da rede**.',
           },
         ],
       },
@@ -1847,6 +1951,27 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     icon: 'phone',
     topics: [
       {
+        id: 'visual',
+        title: 'O visual do app',
+        keywords: ['visual', 'barra de abas', 'cápsula', 'novo app'],
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              {
+                text: 'O app segue o visual do CRM no computador: cartões brancos, números em destaque e botões na cor da marca.',
+              },
+              {
+                text: 'As abas ficam numa **barra flutuante** em formato de cápsula, no pé da tela; a aba em que você está fica destacada.',
+              },
+              {
+                text: 'As janelas que sobem de baixo (como **Parcelas** ou **Foto de perfil**) ficam soltas das bordas, com cantos arredondados. Toque fora delas para fechar.',
+              },
+            ],
+          },
+        ],
+      },
+      {
         id: 'instalar',
         title: 'Instalar o app',
         keywords: ['celular', 'iphone', 'android', 'instalar', 'tela de início', 'pwa'],
@@ -1884,7 +2009,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             kind: 'steps',
             steps: [
               {
-                text: 'No app, toque em **Ligar avisos** (o cartão aparece no início e na aba **Avisos**).',
+                text: 'No app, toque em **Ligar avisos** (o cartão aparece no início e na tela **Avisos**, que abre pelo sininho).',
               },
               { text: 'Aceite o pedido de permissão do celular.' },
               {
@@ -1920,7 +2045,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: { roles: ['BACKOFFICE'] },
               },
               {
-                text: '**Rede** — os números das representações; toque numa para entrar nela.',
+                text: '**Rede** — o período (**Hoje**, **Semana**, **Mês**, **Mês anterior**), os números da rede, as **Representações** (toque numa para entrar nela) e os **Melhores vendedores da rede**.',
                 audience: { all: ['network.read'] },
               },
               {
@@ -1948,9 +2073,19 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 audience: NETWORK,
               },
               { text: '**Chat** — as suas conversas.', audience: TASKS },
-              { text: '**Avisos** — as notificações.' },
-              { text: '**Perfil** — foto, dados, senha e troca de organização.' },
+              {
+                text: '**Perfil** — foto, dados, senha, troca de organização e, no fim, os links para os **Termos de Uso** e a **Política de Privacidade**.',
+              },
             ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'As notificações ficam no **sininho** no topo do início; a aba de início mostra um ponto quando há avisos não lidos.',
+          },
+          {
+            kind: 'paragraph',
+            audience: NETWORK_ADM,
+            text: 'Os funis da rede (Comercial, ADM e Pós-venda) são só no computador.',
           },
           {
             kind: 'list',
@@ -2060,7 +2195,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
       {
         id: 'equipe',
         title: 'Equipe: adicionar e gerenciar pessoas',
-        audience: { all: ['user.invite'] },
+        audience: { all: ['user.invite'], none: ['network.read'] },
         keywords: [
           'adicionar usuário',
           'convidar',
@@ -2343,37 +2478,138 @@ export const HELP_MANUAL: readonly HelpSection[] = [
     ],
   },
 
-  // ── Rede (Master) ──────────────────────────────────────────────────────────
+  // ── Rede (Master e Diretoria) ──────────────────────────────────────────────
   {
     id: 'rede',
-    title: 'Visão da rede (Master)',
-    summary: 'Acompanhe as representações ligadas ao Master.',
+    title: 'Visão da rede (Master e Diretoria)',
+    summary: 'Acompanhe as Representações da rede e, se você é ADM, trabalhe os funis delas.',
     icon: 'network',
-    audience: { all: ['network.read'] },
+    audience: NETWORK,
     topics: [
       {
         id: 'visao-master',
         title: 'Acompanhar a rede',
-        keywords: ['master', 'representações', 'comparativo', 'rede'],
+        keywords: [
+          'master',
+          'diretoria',
+          'representações',
+          'comparativo',
+          'rede',
+          'filtro',
+          'visão do master',
+          'visão da diretoria',
+        ],
         blocks: [
+          {
+            kind: 'paragraph',
+            text: 'O seu **Início** é a **Visão do Master** ou a **Visão da Diretoria**: os números de toda a rede.',
+          },
           {
             kind: 'steps',
             steps: [
-              { text: 'No **Início**, escolha o período.' },
               {
-                text: 'Leia os cartões da rede: **Vendas da rede**, **Novos leads**, **Taxa de conversão**, **Leads em aberto**, **Parados +7 dias**, **ADM parados** e **Cotas atrasadas**.',
+                text: 'Escolha o período: **Hoje**, **Esta semana**, **Este mês**, **Mês anterior** ou **Personalizado**.',
               },
               {
-                text: 'Em **Comparativo das representações**, clique numa linha para entrar naquela representação.',
+                text: 'Na Diretoria, escolha um Master no filtro (**Todos os Masters** mostra a rede inteira).',
+                audience: { organizationTypes: ['INCORPORADORA'] },
               },
               {
-                text: 'Em **Ranking de vendedores da rede**, veja os melhores vendedores de todas as representações.',
+                text: 'Para ver uma Representação só, escolha-a no filtro (**Todas as representações** volta ao geral). Os filtros só aparecem quando há mais de uma opção.',
+              },
+              {
+                text: 'Leia os cartões: **Vendas da rede** (com a meta e a projeção), **Novos leads**, **Taxa de conversão**, **Quantidade de vendas** e **Ticket médio**.',
+              },
+              {
+                text: 'Em **Saúde da rede**, veja o que precisa de atenção agora: **Leads em aberto**, **Parados +7 dias**, **ADM parados** (há mais de 2 dias na mesma etapa) e **Cotas atrasadas** no pós-venda.',
+              },
+              {
+                text: 'Em **Comparativo das representações**, compare vendas, meta, ticket, conversão e pendências. Clique numa Representação para entrar nela.',
+              },
+              {
+                text: 'Em **Ranking de vendedores da rede**, veja os melhores vendedores de todas as Representações pelo valor vendido.',
               },
             ],
           },
           {
             kind: 'paragraph',
-            text: 'O Master só acompanha: não opera leads, tarefas nem a equipe das representações.',
+            text: 'Ao entrar numa Representação pelo comparativo (ou pela troca de organização no topo do menu), você fica nela com acesso de **Dono**: vê e opera tudo lá. Para voltar, troque de organização no topo do menu.',
+          },
+          {
+            kind: 'tip',
+            text: 'No celular, a aba **Rede** traz os mesmos números, sem os filtros de Master e de Representação.',
+          },
+        ],
+      },
+      {
+        id: 'funis-rede',
+        title: 'Trabalhar os funis da rede',
+        audience: NETWORK_ADM,
+        keywords: [
+          'adm do master',
+          'adm da diretoria',
+          'comercial da rede',
+          'adm da rede',
+          'pós-venda da rede',
+          'kanban',
+          'lista',
+        ],
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: 'No menu, **Comercial**, **ADM** e **Pós-venda** abrem os funis de todas as Representações juntos (**Comercial da rede**, **ADM da rede** e **Pós-venda da rede**). Cada card mostra de qual Representação ele é.',
+          },
+          {
+            kind: 'steps',
+            steps: [
+              {
+                text: 'Use **Representação** para ver só uma (ou **Todas**) e **Buscar por nome ou telefone...** para achar um cliente.',
+              },
+              {
+                text: 'Escolha a situação: **Em aberto** (o padrão), **Ganho**, **Perdido** ou **Todos**.',
+              },
+              {
+                text: 'Troque entre **Kanban** (colunas por etapa, com a quantidade e o valor) e **Lista** (cliente, Representação, etapa, telefone, valor, dias na etapa e situação).',
+              },
+              {
+                text: 'Para mudar a etapa, arraste o card para outra coluna — ou abra o card e mude lá dentro.',
+              },
+              {
+                text: 'Clique num card (ou numa linha da lista) para abrir a ficha completa do cliente, como o Dono daquela Representação.',
+              },
+            ],
+          },
+          {
+            kind: 'warning',
+            text: 'Se a Representação do card não tiver a etapa para onde você arrastou, aparece o aviso **não tem essa etapa nesse funil** e o card não sai do lugar.',
+          },
+          {
+            kind: 'paragraph',
+            text: 'Tudo o que você faz fica no histórico do lead com o seu nome. Quando um card chega no ADM de qualquer Representação, você recebe o aviso **Novo card no ADM**.',
+          },
+        ],
+      },
+      {
+        id: 'equipe-rede',
+        title: 'A equipe do Master ou da Diretoria',
+        audience: NETWORK_OWNER,
+        keywords: ['equipe', 'adicionar usuário', 'desativar', 'reativar', 'adm do master'],
+        blocks: [
+          {
+            kind: 'steps',
+            steps: [
+              { text: 'Vá em **Configurações → Equipe**.' },
+              {
+                text: 'Clique em **Adicionar usuário** e escolha a função: **ADM do Master** / **ADM da Diretoria** (trabalha o ADM de todas as Representações da rede) ou **Acompanha a rede** (vê os painéis e as comissões, sem operar).',
+              },
+              {
+                text: 'Para tirar o acesso de alguém, use **Desativar**; para devolver, **Reativar**.',
+              },
+            ],
+          },
+          {
+            kind: 'paragraph',
+            text: 'No Master e na Diretoria não há patente nem meta de vendas: a tabela mostra só o usuário, a função e a situação.',
           },
         ],
       },
@@ -2391,17 +2627,30 @@ export const HELP_MANUAL: readonly HelpSection[] = [
       {
         id: 'organizacoes',
         title: 'Organizações e usuários',
-        keywords: ['super admin', 'nova organização', 'white label', 'arquivar'],
+        keywords: [
+          'super admin',
+          'nova organização',
+          'white label',
+          'arquivar',
+          'diretoria',
+          'master',
+        ],
         blocks: [
           {
             kind: 'list',
             items: [
               {
-                text: 'Aba **Representações**: **Nova organização** cria uma Representação ou um Master (as credenciais aparecem uma vez).',
+                text: 'Aba **Representações**: **Nova organização** cria uma **Representação**, um **Master** ou uma **Diretoria** (as credenciais aparecem uma vez). Ao criar uma Representação, escolha o Master dela; ao criar um Master, a Diretoria dele (ou **Sem Diretoria**).',
               },
               { text: 'Aba **Usuários**: **Novo Usuário** e **Apagar**.' },
               {
                 text: 'No detalhe da organização: ícone, nome, ligação a um Master, a chave **White Label** e **Arquivar** / **Restaurar** (arquivada, ninguém entra e o webhook para; os dados ficam guardados).',
+              },
+              {
+                text: 'No detalhe de um Master, o campo **Diretoria** liga o Master a uma Diretoria. No detalhe de uma Diretoria aparecem os **Masters ligados**.',
+              },
+              {
+                text: 'Dentro de um Master ou de uma Diretoria, você também gerencia a equipe deles em **Configurações → Equipe**.',
               },
             ],
           },
