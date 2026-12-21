@@ -20,6 +20,7 @@
 //   é o mesmo pra todas — resolvePeriod) e a variação, como no painel do Dono.
 
 import { AuthorizationError, Role } from '@sylocrm/domain'
+import { findNetworkRepresentationIds, findOrganizationNetwork } from '../organizations/network'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
 import { mapWithConcurrency } from '../shared/map-with-concurrency'
@@ -40,6 +41,8 @@ export interface GetMasterDashboardInput {
   userId: string
   /** Só esta Representação da rede (filtro do painel); sem ele, a rede toda. */
   representationId?: string
+  /** Diretoria: só as Representações deste Master. */
+  masterId?: string
   period?: PeriodSelection
   now?: Date
 }
@@ -85,7 +88,9 @@ export interface MasterDashboard {
   /** Vendedores de todas as Representações, pelo valor vendido no período. */
   sellers: NetworkSeller[]
   /** Todas as Representações da rede, por nome — as opções do filtro. */
-  network: { id: string; name: string }[]
+  network: { id: string; name: string; masterId: string }[]
+  /** Masters da rede, por nome — na Diretoria, as opções do filtro por Master. */
+  masters: { id: string; name: string }[]
 }
 
 /**
@@ -178,20 +183,29 @@ export class GetMasterDashboardUseCase
     const now = input.now ?? new Date()
     const period = input.period ?? 'month'
     const resolved = resolvePeriod(period, now)
-    const networkIds = await this.organizationRepository.findChildOrganizationIds(
+    const { masters, representations: networkRepresentations } = await findOrganizationNetwork(
+      this.organizationRepository,
       input.masterOrganizationId,
     )
-    if (input.representationId && !networkIds.includes(input.representationId)) {
-      throw new AuthorizationError('Esta Representação não está ligada ao seu Master.')
+    if (input.masterId && !masters.some((master) => master.id === input.masterId)) {
+      throw new AuthorizationError('Este Master não está ligado à sua Diretoria.')
     }
-    const representationIds = input.representationId ? [input.representationId] : networkIds
-    const network = (
-      await Promise.all(networkIds.map((id) => this.organizationRepository.findById(id)))
-    )
-      .flatMap((organization) =>
-        organization ? [{ id: organization.id, name: organization.name }] : [],
-      )
-      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    if (
+      input.representationId &&
+      !networkRepresentations.some((representation) => representation.id === input.representationId)
+    ) {
+      throw new AuthorizationError('Esta Representação não está na sua rede.')
+    }
+    const representationIds = input.representationId
+      ? [input.representationId]
+      : networkRepresentations
+          .filter((representation) => !input.masterId || representation.masterId === input.masterId)
+          .map((representation) => representation.id)
+    const network = networkRepresentations.map(({ id, name, masterId }) => ({
+      id,
+      name,
+      masterId,
+    }))
     const dashboards = await mapWithConcurrency(
       representationIds,
       MASTER_REPRESENTATION_CONCURRENCY,
@@ -241,6 +255,7 @@ export class GetMasterDashboardUseCase
       representations,
       sellers,
       network,
+      masters,
     }
   }
 }
@@ -264,11 +279,12 @@ export class GetMasterRepresentationDashboardUseCase
   ) {}
 
   async execute(input: GetMasterRepresentationDashboardInput): Promise<ManagementDashboard> {
-    const representationIds = await this.organizationRepository.findChildOrganizationIds(
+    const representationIds = await findNetworkRepresentationIds(
+      this.organizationRepository,
       input.masterOrganizationId,
     )
     if (!representationIds.includes(input.representationId)) {
-      throw new AuthorizationError('Esta Representação não está ligada ao seu Master.')
+      throw new AuthorizationError('Esta Representação não está na sua rede.')
     }
     return this.managementDashboard.execute({
       organizationId: input.representationId,

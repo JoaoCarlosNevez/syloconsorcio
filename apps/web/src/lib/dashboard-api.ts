@@ -402,17 +402,28 @@ export interface MasterDashboard extends PeriodInfo {
   sellers: NetworkSeller[]
   /** Todas as Representações da rede — as opções do filtro. Opcional enquanto
    * a API antiga (sem o campo) ainda responde. */
-  network?: { id: string; name: string }[]
+  network?: { id: string; name: string; masterId?: string }[]
+  /** Masters da rede — na Diretoria, as opções do filtro por Master. */
+  masters?: { id: string; name: string }[]
+}
+
+/** Filtros do painel da rede: uma Representação e/ou (na Diretoria) um Master. */
+export interface NetworkDashboardFilter {
+  representationId?: string | null
+  masterId?: string | null
 }
 
 export function getMasterDashboard(
   organizationId: string,
   period: DashboardPeriod,
-  representationId: string | null = null,
+  filter: NetworkDashboardFilter = {},
 ): Promise<MasterDashboard> {
   const params = periodSearchParams(period)
-  const rep = representationId ? `&representationId=${encodeURIComponent(representationId)}` : ''
-  return apiClient.get<MasterDashboard>(`/dashboard/master?${params}${rep}`, {
+  const rep = filter.representationId
+    ? `&representationId=${encodeURIComponent(filter.representationId)}`
+    : ''
+  const master = filter.masterId ? `&masterId=${encodeURIComponent(filter.masterId)}` : ''
+  return apiClient.get<MasterDashboard>(`/dashboard/master?${params}${rep}${master}`, {
     organizationId,
   })
 }

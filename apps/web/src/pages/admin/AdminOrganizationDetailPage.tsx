@@ -39,7 +39,7 @@ import { AdhesionFieldsSection } from './AdhesionFieldsSection'
 import styles from './AdminPage.module.css'
 
 const TYPE_LABEL: Record<Organization['type'], string> = {
-  INCORPORADORA: 'Incorporadora',
+  INCORPORADORA: 'Diretoria',
   MASTER: 'Master',
   REPRESENTACAO: 'Representação',
 }
@@ -69,6 +69,7 @@ export function AdminOrganizationDetailPage() {
   const organizations = orgsData?.organizations ?? []
   const organization = organizations.find((org) => org.id === id)
   const masters = organizations.filter((org) => org.type === 'MASTER')
+  const diretorias = organizations.filter((org) => org.type === 'INCORPORADORA')
   const linkedRepresentations = organizations.filter((org) => org.parentOrganizationId === id)
 
   async function changeMaster(masterOrganizationId: string) {
@@ -84,6 +85,24 @@ export function AdminOrganizationDetailPage() {
       toast({
         type: 'error',
         title: 'Não foi possível alterar o Master',
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }
+
+  async function changeDiretoria(diretoriaOrganizationId: string) {
+    try {
+      await updateOrganization.mutateAsync({
+        diretoriaOrganizationId: diretoriaOrganizationId || null,
+      })
+      toast({
+        type: 'success',
+        title: diretoriaOrganizationId ? 'Master ligado à Diretoria' : 'Master sem Diretoria',
+      })
+    } catch (error) {
+      toast({
+        type: 'error',
+        title: 'Não foi possível alterar a Diretoria',
         description: error instanceof Error ? error.message : undefined,
       })
     }
@@ -352,11 +371,38 @@ export function AdminOrganizationDetailPage() {
             )}
 
             {organization.type === 'MASTER' && (
+              <div className={styles.masterRow}>
+                <span className={styles.selectLabel}>Diretoria</span>
+                <select
+                  className={styles.select}
+                  value={organization.parentOrganizationId ?? ''}
+                  onChange={(e) => changeDiretoria(e.target.value)}
+                  disabled={updateOrganization.isPending}
+                  aria-label="Diretoria do Master"
+                >
+                  <option value="">Sem Diretoria</option>
+                  {diretorias.map((diretoria) => (
+                    <option key={diretoria.id} value={diretoria.id}>
+                      {diretoria.name}
+                    </option>
+                  ))}
+                </select>
+                <span className={styles.muted}>
+                  A Diretoria acompanha este Master e todas as Representações dele.
+                </span>
+              </div>
+            )}
+
+            {(organization.type === 'MASTER' || organization.type === 'INCORPORADORA') && (
               <>
-                <h2 className={styles.sectionTitle}>Representações ligadas</h2>
+                <h2 className={styles.sectionTitle}>
+                  {organization.type === 'MASTER' ? 'Representações ligadas' : 'Masters ligados'}
+                </h2>
                 {linkedRepresentations.length === 0 ? (
                   <p className={styles.muted}>
-                    Nenhuma ainda. Abra uma Representação e escolha este Master no campo “Master”.
+                    {organization.type === 'MASTER'
+                      ? 'Nenhuma ainda. Abra uma Representação e escolha este Master no campo “Master”.'
+                      : 'Nenhum ainda. Abra um Master e escolha esta Diretoria no campo “Diretoria”.'}
                   </p>
                 ) : (
                   <ul className={styles.linkedList}>
@@ -378,7 +424,7 @@ export function AdminOrganizationDetailPage() {
               </>
             )}
 
-            {organization.type !== 'MASTER' && (
+            {organization.type === 'REPRESENTACAO' && (
               <>
                 <h2 className={styles.sectionTitle}>Ficha de adesão por funil</h2>
                 <AdhesionFieldsSection organizationId={organization.id} />
@@ -418,9 +464,11 @@ export function AdminOrganizationDetailPage() {
               size="sm"
             >
               <p>
-                {organization.type === 'MASTER'
-                  ? 'Ninguém do Master consegue mais entrar. As Representações ligadas continuam funcionando normalmente.'
-                  : 'Ninguém da equipe consegue mais entrar, e o Master (se houver) deixa de ver os números dela.'}{' '}
+                {organization.type === 'INCORPORADORA'
+                  ? 'Ninguém da Diretoria consegue mais entrar. Os Masters e as Representações ligadas continuam funcionando normalmente.'
+                  : organization.type === 'MASTER'
+                    ? 'Ninguém do Master consegue mais entrar. As Representações ligadas continuam funcionando normalmente.'
+                    : 'Ninguém da equipe consegue mais entrar, e o Master (se houver) deixa de ver os números dela.'}{' '}
                 Leads, tarefas, propostas e documentos continuam guardados, e você pode restaurar a
                 qualquer momento.
               </p>

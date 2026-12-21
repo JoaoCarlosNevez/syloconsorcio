@@ -99,6 +99,7 @@ import {
   GetMyStreakUseCase,
   GetMyXpUseCase,
   GetSalesRankingUseCase,
+  findOrganizationNetwork,
 } from '@sylocrm/application'
 import { AuthorizationError, Permission, Role, ValidationError } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
@@ -131,6 +132,8 @@ const periodQuerySchema = z.object({
 // Painel do Master: a rede toda ou só uma Representação dela.
 const masterQuerySchema = periodQuerySchema.extend({
   representationId: z.string().uuid().optional(),
+  /** Diretoria: só as Representações deste Master. */
+  masterId: z.string().uuid().optional(),
 })
 const managementQuerySchema = periodQuerySchema.extend({
   funnelId: z.string().uuid().optional(),
@@ -243,17 +246,17 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
     },
     async (request) => {
       const context = request.authContext as NonNullable<typeof request.authContext>
-      const ids = await options.organizationRepository.findChildOrganizationIds(
+      const network = await findOrganizationNetwork(
+        options.organizationRepository,
         context.currentMembership.organizationId,
       )
-      const organizations = await Promise.all(
-        ids.map((id) => options.organizationRepository.findById(id)),
-      )
-      const representations = organizations
-        .filter((org): org is NonNullable<typeof org> => org !== null)
-        .map((org) => ({ id: org.id, name: org.name }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-      return { representations }
+      const representations = network.representations.map(({ id, name, masterId, masterName }) => ({
+        id,
+        name,
+        masterId,
+        masterName,
+      }))
+      return { representations, masters: network.masters }
     },
   )
 
@@ -274,6 +277,7 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
           masterOrganizationId: context.currentMembership.organizationId,
           userId: context.userId,
           representationId: query.data.representationId,
+          masterId: query.data.masterId,
           period: period.period,
         })
         return serializePeriod(dashboard)

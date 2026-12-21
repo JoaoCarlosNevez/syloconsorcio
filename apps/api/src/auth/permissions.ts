@@ -115,7 +115,7 @@ export function getPermissionsForRole(role: Role): readonly Permission[] {
 }
 
 /**
- * Permissions de uma membership: numa organização MASTER, o tipo prevalece
+ * Permissions de uma membership: numa organização MASTER ou Diretoria, o tipo prevalece
  * sobre o papel (só leitura; o Administrativo só o kanban ADM da rede); nas
  * demais, vale o papel.
  */
@@ -123,7 +123,11 @@ export function getPermissionsForMembership(
   organizationType: OrganizationType,
   role: Role,
 ): readonly Permission[] {
-  if (organizationType === OrganizationType.MASTER) {
+  // A Diretoria (INCORPORADORA) acompanha a rede como o Master, um nível acima.
+  if (
+    organizationType === OrganizationType.MASTER ||
+    organizationType === OrganizationType.INCORPORADORA
+  ) {
     if (role === Role.BACKOFFICE) return MASTER_BACKOFFICE_PERMISSIONS
     return role === Role.ADMIN ? MASTER_OWNER_PERMISSIONS : MASTER_PERMISSIONS
   }

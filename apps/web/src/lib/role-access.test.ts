@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPathBlockedForRole } from './role-access'
+import { isNetworkBackoffice, isPathBlockedForRole } from './role-access'
 
 describe('role access', () => {
   it('keeps the Administrativo out of Comercial, Ranking and Comissões', () => {
@@ -24,5 +24,13 @@ describe('role access', () => {
     for (const path of ['/app/home', '/app/comissoes', '/app/ranking', '/app/adm-rede']) {
       expect(isPathBlockedForRole(masterBackoffice, path)).toBe(false)
     }
+  })
+})
+
+describe('Diretoria', () => {
+  it('the Diretoria backoffice is a network backoffice, with no blocked screen', () => {
+    const membership = { role: 'BACKOFFICE', organizationType: 'INCORPORADORA' }
+    expect(isNetworkBackoffice(membership)).toBe(true)
+    expect(isPathBlockedForRole(membership, '/app/comissoes')).toBe(false)
   })
 })

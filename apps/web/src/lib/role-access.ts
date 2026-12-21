@@ -6,11 +6,13 @@
 // O Administrativo do Master vê o mesmo que o Dono do Master (e ainda os
 // Funis da rede) — nenhuma tela bloqueada.
 
+import { isNetworkOrganization } from './network-level'
+
 type RoleField = { role: string; organizationType?: string } | null | undefined
 
-/** Administrativo de uma organização MASTER (kanban ADM da rede). */
+/** Administrativo de um Master ou de uma Diretoria (kanban ADM da rede). */
 export function isNetworkBackoffice(membership: RoleField): boolean {
-  return membership?.organizationType === 'MASTER' && membership.role === 'BACKOFFICE'
+  return isNetworkOrganization(membership?.organizationType) && membership?.role === 'BACKOFFICE'
 }
 
 const BACKOFFICE_BLOCKED_PATHS = ['/app/comercial', '/app/kanban', '/app/ranking', '/app/comissoes']

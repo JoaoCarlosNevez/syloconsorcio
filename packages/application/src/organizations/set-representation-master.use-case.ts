@@ -5,6 +5,9 @@
 // Invariantes (AGENTS.md §6): só Representação tem Master; o pai precisa ser
 // uma organização MASTER; uma Representação pertence a um Master só (o campo
 // é único, então trocar de Master é só apontar pro novo).
+//
+// Também liga um Master a uma Diretoria (INCORPORADORA) — mesmo campo
+// (parent_organization_id), um nível acima.
 
 import { OrganizationType, ValidationError } from '@sylocrm/domain'
 import type { IOrganizationRepository, OrganizationRecord } from '../ports/organization.repository'
@@ -12,7 +15,7 @@ import type { UseCase } from '../ports/use-case'
 
 export interface SetRepresentationMasterInput {
   organizationId: string
-  /** null = deixa a Representação independente. */
+  /** O pai: Master (pra Representação) ou Diretoria (pra Master); null = sem pai. */
   masterOrganizationId: string | null
 }
 
@@ -25,17 +28,22 @@ export class SetRepresentationMasterUseCase
   async execute(input: SetRepresentationMasterInput): Promise<OrganizationRecord | null> {
     const organization = await this.organizationRepository.findById(input.organizationId)
     if (!organization) return null
-    if (organization.type !== OrganizationType.REPRESENTACAO) {
+    const isMaster = organization.type === OrganizationType.MASTER
+    if (organization.type !== OrganizationType.REPRESENTACAO && !isMaster) {
       throw new ValidationError([
-        { field: 'masterOrganizationId', message: 'Só uma Representação pode ter um Master.' },
+        { field: 'masterOrganizationId', message: 'A Diretoria não fica abaixo de ninguém.' },
       ])
     }
 
     if (input.masterOrganizationId) {
-      const master = await this.organizationRepository.findById(input.masterOrganizationId)
-      if (master?.type !== OrganizationType.MASTER) {
+      const parent = await this.organizationRepository.findById(input.masterOrganizationId)
+      const expected = isMaster ? OrganizationType.INCORPORADORA : OrganizationType.MASTER
+      if (parent?.type !== expected) {
         throw new ValidationError([
-          { field: 'masterOrganizationId', message: 'Master não encontrado.' },
+          {
+            field: 'masterOrganizationId',
+            message: isMaster ? 'Diretoria não encontrada.' : 'Master não encontrado.',
+          },
         ])
       }
     }

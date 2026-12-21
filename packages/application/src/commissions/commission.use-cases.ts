@@ -31,6 +31,7 @@ import {
   ValidationError,
 } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
+import { findNetworkRepresentationIds } from '../organizations/network'
 import type {
   CommissionChanges,
   CommissionKind,
@@ -379,7 +380,7 @@ async function networkOrganizationIds(
   organizationRepository: IOrganizationRepository | null,
 ): Promise<string[]> {
   if (!organizationRepository) return []
-  return organizationRepository.findChildOrganizationIds(membership.organizationId)
+  return findNetworkRepresentationIds(organizationRepository, membership.organizationId)
 }
 
 export class ListCommissionsUseCase implements UseCase<ListCommissionsInput, CommissionList> {

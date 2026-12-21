@@ -291,7 +291,11 @@ describe('commissionsRoute — Master (network.read)', () => {
     )
     const organizationRepository = {
       findChildOrganizationIds: vi.fn().mockResolvedValue(children),
-      findById: vi.fn(async (id: string) => ({ id, name: `Org ${id}` })),
+      findById: vi.fn(async (id: string) => ({
+        id,
+        name: `Org ${id}`,
+        type: id === MASTER_ORG_ID ? OrganizationType.MASTER : OrganizationType.REPRESENTACAO,
+      })),
       create: vi.fn(),
       list: vi.fn().mockResolvedValue([]),
       update: vi.fn(),

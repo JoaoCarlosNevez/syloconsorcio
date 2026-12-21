@@ -99,3 +99,13 @@ describe('Comissões (commission.manage)', () => {
     expect(getPermissionsForRole(Role.BACKOFFICE)).not.toContain(Permission.COMMISSION_MANAGE)
   })
 })
+
+describe('Diretoria', () => {
+  it('works like the Master, one level up', () => {
+    for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+      expect(getPermissionsForMembership(OrganizationType.INCORPORADORA, role)).toEqual(
+        getPermissionsForMembership(OrganizationType.MASTER, role),
+      )
+    }
+  })
+})

@@ -68,8 +68,16 @@ interface OrganizationsRouteOptions {
 const createRepresentationSchema = z
   .object({
     organizationName: z.string().trim().min(1),
-    type: z.enum([OrganizationType.REPRESENTACAO, OrganizationType.MASTER]).optional(),
+    type: z
+      .enum([
+        OrganizationType.REPRESENTACAO,
+        OrganizationType.MASTER,
+        OrganizationType.INCORPORADORA,
+      ])
+      .optional(),
     masterOrganizationId: z.string().uuid().nullable().optional(),
+    /** Master: a Diretoria à qual ele pertence. */
+    diretoriaOrganizationId: z.string().uuid().nullable().optional(),
     ownerName: z.string().trim().min(1).optional(),
     ownerEmail: z.string().trim().email().optional(),
   })
@@ -91,6 +99,8 @@ const updateOrganizationSchema = z.object({
   isBasePlan: z.boolean().optional(),
   /** null = deixa a Representação independente. */
   masterOrganizationId: z.string().uuid().nullable().optional(),
+  /** Master: liga a uma Diretoria (null = tira da Diretoria). */
+  diretoriaOrganizationId: z.string().uuid().nullable().optional(),
 })
 
 const createPlatformUserSchema = z.object({
@@ -242,11 +252,19 @@ export const organizationsRoute: FastifyPluginAsync<OrganizationsRouteOptions> =
       }
 
       try {
-        const { organizationName, type, masterOrganizationId, ownerName, ownerEmail } = parsed.data
+        const {
+          organizationName,
+          type,
+          masterOrganizationId,
+          diretoriaOrganizationId,
+          ownerName,
+          ownerEmail,
+        } = parsed.data
         const result = await createRepresentation.execute({
           organizationName,
           type,
           masterOrganizationId,
+          diretoriaOrganizationId,
           owner:
             ownerName !== undefined && ownerEmail !== undefined
               ? { name: ownerName, email: ownerEmail }
@@ -284,12 +302,15 @@ export const organizationsRoute: FastifyPluginAsync<OrganizationsRouteOptions> =
         return reply.status(400).send(validationErrorResponse(parsed.error.flatten().fieldErrors))
       }
 
-      const { masterOrganizationId, ...fields } = parsed.data
+      const { masterOrganizationId, diretoriaOrganizationId, ...fields } = parsed.data
+      // O mesmo vínculo (o pai): Master da Representação ou Diretoria do Master.
+      const parentId =
+        masterOrganizationId !== undefined ? masterOrganizationId : diretoriaOrganizationId
       try {
-        if (masterOrganizationId !== undefined) {
+        if (parentId !== undefined) {
           const linked = await setRepresentationMaster.execute({
             organizationId: request.params.id,
-            masterOrganizationId,
+            masterOrganizationId: parentId,
           })
           if (!linked) return reply.status(404).send(organizationNotFoundResponse())
         }

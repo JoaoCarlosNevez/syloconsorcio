@@ -2,6 +2,8 @@
 // ou um Master (que acompanha várias Representações). Uma Representação pode
 // já nascer ligada a um Master. O dono é opcional: sem ele, só a organização é
 // criada, e o dono entra depois por "Criar usuário" com o papel Dono.
+// Também cria a Diretoria (INCORPORADORA no banco), que acompanha vários
+// Masters; um Master pode nascer já ligado a uma Diretoria.
 
 import { Button, Input, Modal, useToast } from '@sylocrm/ui'
 import { type FormEvent, useState } from 'react'
@@ -10,11 +12,12 @@ import { useCreateRepresentation, useOrganizationsQuery } from '../../hooks/useO
 import { buildWelcomeMessage, copyLabel } from '../../lib/welcome-message'
 import styles from './AdminPage.module.css'
 
-type OrganizationKind = 'REPRESENTACAO' | 'MASTER'
+type OrganizationKind = 'REPRESENTACAO' | 'MASTER' | 'INCORPORADORA'
 
 const initialForm = {
   type: 'REPRESENTACAO' as OrganizationKind,
   masterOrganizationId: '',
+  diretoriaOrganizationId: '',
   organizationName: '',
   ownerName: '',
   ownerEmail: '',
@@ -23,6 +26,14 @@ const initialForm = {
 const KIND_LABEL: Record<OrganizationKind, string> = {
   REPRESENTACAO: 'Representação',
   MASTER: 'Master',
+  INCORPORADORA: 'Diretoria',
+}
+
+/** "o Master" / "a Representação" / "a Diretoria". */
+const KIND_ARTICLE: Record<OrganizationKind, 'o' | 'a'> = {
+  REPRESENTACAO: 'a',
+  MASTER: 'o',
+  INCORPORADORA: 'a',
 }
 
 export interface CreateRepresentationModalProps {
@@ -43,6 +54,8 @@ export function CreateRepresentationModal({ open, onClose }: CreateRepresentatio
   const createRepresentation = useCreateRepresentation()
   const { data: orgsData } = useOrganizationsQuery()
   const masters = (orgsData?.organizations ?? []).filter((org) => org.type === 'MASTER')
+  const diretorias = (orgsData?.organizations ?? []).filter((org) => org.type === 'INCORPORADORA')
+  const article = KIND_ARTICLE[form.type]
   const { toast } = useToast()
   const kindLabel = KIND_LABEL[form.type]
 
@@ -65,7 +78,7 @@ export function CreateRepresentationModal({ open, onClose }: CreateRepresentatio
     const ownerName = form.ownerName.trim()
     const ownerEmail = form.ownerEmail.trim()
     if (!organizationName) {
-      setFormError(`Informe o nome d${form.type === 'MASTER' ? 'o' : 'a'} ${kindLabel}.`)
+      setFormError(`Informe o nome d${article} ${kindLabel}.`)
       return
     }
     if (Boolean(ownerName) !== Boolean(ownerEmail)) {
@@ -80,6 +93,9 @@ export function CreateRepresentationModal({ open, onClose }: CreateRepresentatio
         ...(form.type === 'REPRESENTACAO' && form.masterOrganizationId
           ? { masterOrganizationId: form.masterOrganizationId }
           : {}),
+        ...(form.type === 'MASTER' && form.diretoriaOrganizationId
+          ? { diretoriaOrganizationId: form.diretoriaOrganizationId }
+          : {}),
         ...(ownerName && ownerEmail ? { ownerName, ownerEmail } : {}),
       })
       if (result.owner) {
@@ -91,16 +107,12 @@ export function CreateRepresentationModal({ open, onClose }: CreateRepresentatio
         })
         toast({
           type: 'success',
-          title:
-            form.type === 'MASTER'
-              ? 'Master criado com sucesso'
-              : 'Representação criada com sucesso',
+          title: `${kindLabel} criad${article} com sucesso`,
         })
       } else {
         toast({
           type: 'success',
-          title:
-            form.type === 'MASTER' ? 'Master criado sem dono' : 'Representação criada sem dono',
+          title: `${kindLabel} criad${article} sem dono`,
           description: 'Adicione o dono depois em "Criar usuário", com o papel Dono.',
         })
         handleClose()
@@ -116,15 +128,9 @@ export function CreateRepresentationModal({ open, onClose }: CreateRepresentatio
 
   if (credentials) {
     return (
-      <Modal
-        open={open}
-        onClose={handleClose}
-        title={form.type === 'MASTER' ? 'Master criado' : 'Representação criada'}
-        size="sm"
-      >
+      <Modal open={open} onClose={handleClose} title={`${kindLabel} criad${article}`} size="sm">
         <p>
-          Compartilhe estas credenciais com o dono d
-          {form.type === 'MASTER' ? 'o Master' : 'a representação'}:
+          Compartilhe estas credenciais com o dono d{article} {kindLabel}:
         </p>
         <div className={styles.credentialsBox}>
           <div className={styles.credentialsRow}>
@@ -177,7 +183,25 @@ export function CreateRepresentationModal({ open, onClose }: CreateRepresentatio
         >
           <option value="REPRESENTACAO">Representação — opera leads, equipe e vendas</option>
           <option value="MASTER">Master — acompanha e compara várias Representações</option>
+          <option value="INCORPORADORA">Diretoria — acompanha vários Masters</option>
         </select>
+        {form.type === 'MASTER' && diretorias.length > 0 && (
+          <>
+            <span className={styles.selectLabel}>Diretoria</span>
+            <select
+              className={styles.select}
+              value={form.diretoriaOrganizationId}
+              onChange={(e) => updateField('diretoriaOrganizationId', e.target.value)}
+            >
+              <option value="">Sem Diretoria</option>
+              {diretorias.map((diretoria) => (
+                <option key={diretoria.id} value={diretoria.id}>
+                  {diretoria.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         {form.type === 'REPRESENTACAO' && masters.length > 0 && (
           <>
             <span className={styles.selectLabel}>Master</span>
@@ -196,7 +220,7 @@ export function CreateRepresentationModal({ open, onClose }: CreateRepresentatio
           </>
         )}
         <Input
-          label={`Nome d${form.type === 'MASTER' ? 'o' : 'a'} ${kindLabel}`}
+          label={`Nome d${article} ${kindLabel}`}
           value={form.organizationName}
           onChange={(e) => updateField('organizationName', e.target.value)}
           required

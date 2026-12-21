@@ -73,8 +73,9 @@ export function MasterHome() {
         </>
       ) : data.representations.length === 0 ? (
         <p className={styles.empty}>
-          Nenhuma representação ligada a este Master ainda. Assim que a Sylo ligar as representações
-          da sua rede, o comparativo aparece aqui.
+          Nenhuma representação ligada{' '}
+          {membership?.organizationType === 'INCORPORADORA' ? 'a esta Diretoria' : 'a este Master'}{' '}
+          ainda. Assim que a Sylo ligar as representações da sua rede, o comparativo aparece aqui.
         </p>
       ) : (
         <>

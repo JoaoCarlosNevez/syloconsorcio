@@ -13,11 +13,13 @@ const CARD = {
   name: 'Maria — Cota 1/2',
 } as LeadRecord
 
-function setup(parentOrganizationId: string | null) {
+function setup(parentOrganizationId: string | null, diretoriaId: string | null = null) {
+  const organizations: Record<string, unknown> = {
+    'rep-1': { id: 'rep-1', name: 'Filial Recife', parentOrganizationId },
+    'master-1': { id: 'master-1', name: 'Master', parentOrganizationId: diretoriaId },
+  }
   const organizationRepository = {
-    findById: vi
-      .fn()
-      .mockResolvedValue({ id: 'rep-1', name: 'Filial Recife', parentOrganizationId }),
+    findById: vi.fn(async (id: string) => organizations[id] ?? null),
   } as unknown as IOrganizationRepository
   const membershipRepository = {
     findActiveByOrganizationId: vi.fn().mockResolvedValue([
@@ -55,6 +57,24 @@ describe('notifyNetworkBackoffice', () => {
         representationName: 'Filial Recife',
       },
     })
+  })
+
+  it('also notifies the backoffice of the Diretoria above the Master', async () => {
+    const { organizationRepository, membershipRepository, notifications } = setup(
+      'master-1',
+      'dir-1',
+    )
+
+    await notifyNetworkBackoffice(CARD, organizationRepository, {
+      membershipRepository,
+      notifications,
+    })
+
+    expect(membershipRepository.findActiveByOrganizationId).toHaveBeenCalledWith('dir-1')
+    expect(notifications.notify).toHaveBeenCalledTimes(2)
+    expect(notifications.notify).toHaveBeenLastCalledWith(
+      expect.objectContaining({ organizationId: 'dir-1', userId: 'adm-1' }),
+    )
   })
 
   it('does nothing for an independent representação', async () => {

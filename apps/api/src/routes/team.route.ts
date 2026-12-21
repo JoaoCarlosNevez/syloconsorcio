@@ -266,12 +266,18 @@ export const teamRoute: FastifyPluginAsync<TeamRouteOptions> = async (fastify, o
       const context = request.authContext as NonNullable<typeof request.authContext>
       // No Master só existe o Administrativo do Master e quem acompanha a rede
       // (Supervisor) — Vendedor não tem o que fazer lá.
+      // Na Diretoria vale o mesmo.
+      const networkType = context.currentMembership.organizationType
       if (
-        context.currentMembership.organizationType === OrganizationType.MASTER &&
+        (networkType === OrganizationType.MASTER ||
+          networkType === OrganizationType.INCORPORADORA) &&
         !MASTER_INVITABLE_ROLES.has(parsed.data.role)
       ) {
         return reply.status(400).send({
-          error: 'No Master só dá pra adicionar o ADM do Master ou quem acompanha a rede.',
+          error:
+            networkType === OrganizationType.MASTER
+              ? 'No Master só dá pra adicionar o ADM do Master ou quem acompanha a rede.'
+              : 'Na Diretoria só dá pra adicionar o ADM da Diretoria ou quem acompanha a rede.',
           code: 'VALIDATION_ERROR',
           status: 400,
         })
