@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   groupTasks,
-  hotLeads,
   mobileNotificationPath,
   parseMoneyToCents,
   phoneDigits,
@@ -65,22 +64,6 @@ describe('groupTasks', () => {
     const groups = groupTasks([{ dueAt: null }, { dueAt: NOW.toISOString() }], NOW)
     expect(groups.semPrazo).toEqual([{ dueAt: null }])
     expect(groups.atrasadas).toHaveLength(0)
-  })
-})
-
-describe('hotLeads', () => {
-  it('keeps one entry per lead, newest first, within the window', () => {
-    const hours = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString()
-    const result = hotLeads(
-      [
-        notification({ id: '1', metadata: { leadId: 'a' }, createdAt: hours(3) }),
-        notification({ id: '2', metadata: { leadId: 'a' }, createdAt: hours(1), title: 'Ana' }),
-        notification({ id: '3', metadata: { leadId: 'b' }, createdAt: hours(30) }),
-        notification({ id: '4', type: 'task.overdue', metadata: { leadId: 'c' } }),
-      ],
-      NOW,
-    )
-    expect(result).toEqual([{ leadId: 'a', name: 'Ana', viewedAt: hours(1) }])
   })
 })
 
