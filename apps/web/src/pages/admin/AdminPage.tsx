@@ -18,7 +18,7 @@ import { CreateRepresentationModal } from './CreateRepresentationModal'
 import { DeletePlatformUserModal } from './DeletePlatformUserModal'
 
 const TYPE_LABEL: Record<Organization['type'], string> = {
-  INCORPORADORA: 'Incorporadora',
+  INCORPORADORA: 'Diretoria',
   MASTER: 'Master',
   REPRESENTACAO: 'Representação',
 }
@@ -78,9 +78,14 @@ function RepresentacoesTab() {
       key: 'master',
       header: 'Master',
       render: (row) => {
+        const count = organizations.filter((o) => o.parentOrganizationId === row.id).length
+        if (row.type === 'INCORPORADORA') {
+          return `${count} ${count === 1 ? 'Master' : 'Masters'}`
+        }
         if (row.type === 'MASTER') {
-          const count = organizations.filter((o) => o.parentOrganizationId === row.id).length
-          return `${count} ${count === 1 ? 'representação' : 'representações'}`
+          const diretoria = organizations.find((o) => o.id === row.parentOrganizationId)
+          const reps = `${count} ${count === 1 ? 'representação' : 'representações'}`
+          return diretoria ? `${reps} · ${diretoria.name}` : reps
         }
         const master = organizations.find((o) => o.id === row.parentOrganizationId)
         return master ? master.name : <span className={styles.muted}>Independente</span>
@@ -91,7 +96,9 @@ function RepresentacoesTab() {
   return (
     <div className={styles.tabContent}>
       <div className={styles.tabHeader}>
-        <p className={styles.subtitle}>Representações e Masters cadastrados na plataforma.</p>
+        <p className={styles.subtitle}>
+          Representações, Masters e Diretorias cadastrados na plataforma.
+        </p>
         <Button type="button" onClick={() => setIsCreateOpen(true)}>
           Nova organização
         </Button>

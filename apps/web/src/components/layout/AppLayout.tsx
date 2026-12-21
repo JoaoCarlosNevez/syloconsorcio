@@ -14,6 +14,7 @@ import { BASE_PLAN_HOME, isBasePlan, isPathOnBasePlan } from '../../lib/base-pla
 import { applyBrandColor } from '../../lib/brand-theme'
 import { canManageNetworkCommissions, showsCommissionsTab } from '../../lib/commissions-api'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
+import { isNetworkOrganization, networkLevelName, ofNetworkLevel } from '../../lib/network-level'
 import { isPathBlockedForRole, roleBlockedRedirect } from '../../lib/role-access'
 import { visibleTier } from '../../lib/tier-art'
 import { NotificationBell } from '../notifications/NotificationBell'
@@ -624,10 +625,10 @@ export function AppLayout({ children }: AppLayoutProps) {
                 {tier
                   ? TIER_LABELS[tier]
                   : membership
-                    ? membership.organizationType === 'MASTER'
+                    ? isNetworkOrganization(membership.organizationType)
                       ? membership.role === 'BACKOFFICE'
-                        ? 'ADM do Master'
-                        : 'Master'
+                        ? `ADM ${ofNetworkLevel(membership.organizationType)}`
+                        : networkLevelName(membership.organizationType)
                       : ROLE_LABEL[membership.role]
                     : ''}
               </p>

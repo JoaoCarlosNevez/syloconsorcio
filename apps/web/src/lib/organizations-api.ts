@@ -47,8 +47,10 @@ export interface Organization {
 export interface CreateRepresentationPayload {
   organizationName: string
   /** Padrão: REPRESENTACAO. */
-  type?: 'REPRESENTACAO' | 'MASTER'
+  type?: 'REPRESENTACAO' | 'MASTER' | 'INCORPORADORA'
   /** Só Representação: o Master dela (ausente/null = independente). */
+  /** Master: a Diretoria à qual ele pertence. */
+  diretoriaOrganizationId?: string | null
   masterOrganizationId?: string | null
   ownerName?: string
   ownerEmail?: string
@@ -100,6 +102,8 @@ export interface UpdateOrganizationPayload {
   isWhiteLabel?: boolean
   isBasePlan?: boolean
   /** Só Representação: o Master dela (null = independente). */
+  /** Master: liga a uma Diretoria (null = tira da Diretoria). */
+  diretoriaOrganizationId?: string | null
   masterOrganizationId?: string | null
 }
 

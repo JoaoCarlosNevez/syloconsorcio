@@ -53,6 +53,7 @@ import type { BrowserNotificationPermission } from '../../lib/browser-notificati
 import { validateIconFile } from '../../lib/icon-validation'
 import { formatBRL } from '../../lib/lead-adapters'
 import { OTHER_LOST_REASON } from '../../lib/lost-reasons'
+import { isNetworkOrganization, ofNetworkLevel } from '../../lib/network-level'
 import { playNotificationSound } from '../../lib/notification-sound'
 import type { NotificationType } from '../../lib/notifications-api'
 import { formatGoalInput, goalInputToCents } from '../../lib/sales-goals'
@@ -358,12 +359,17 @@ const ROLE_LABEL: Record<TeamMember['role'], string> = {
   SELLER: 'Vendedor',
 }
 
-/** Os mesmos papéis, como funcionam dentro de um Master. */
-const MASTER_ROLE_LABEL: Record<TeamMember['role'], string> = {
-  ADMIN: 'Dono do Master',
-  MANAGER: 'Acompanha a rede',
-  BACKOFFICE: 'ADM do Master',
-  SELLER: 'Vendedor',
+/** Os mesmos papéis, como funcionam dentro de um Master ou da Diretoria. */
+function networkRoleLabels(
+  organizationType: string | undefined,
+): Record<TeamMember['role'], string> {
+  const of = ofNetworkLevel(organizationType)
+  return {
+    ADMIN: `Dono ${of}`,
+    MANAGER: 'Acompanha a rede',
+    BACKOFFICE: `ADM ${of}`,
+    SELLER: 'Vendedor',
+  }
 }
 
 /** O que cada papel faz dentro de um Master. */
@@ -741,8 +747,8 @@ function EquipeView() {
   // No Master a equipe é só quem trabalha a rede: sem patente, meta nem
   // detalhe do membro — o Dono do Master (e o Super Admin) adiciona,
   // desativa e reativa.
-  const isMaster = membership?.organizationType === 'MASTER'
-  const roleLabels = isMaster ? MASTER_ROLE_LABEL : ROLE_LABEL
+  const isMaster = isNetworkOrganization(membership?.organizationType)
+  const roleLabels = isMaster ? networkRoleLabels(membership?.organizationType) : ROLE_LABEL
   const invitableRoles = !membership
     ? []
     : isMaster
@@ -3367,12 +3373,13 @@ export function ConfigPage() {
   // monitora as Representações da rede pelo início.
   const canSeeOrganization = membership
     ? (membership.role === 'ADMIN' || membership.role === 'MANAGER') &&
-      membership.organizationType !== 'MASTER'
+      !isNetworkOrganization(membership.organizationType)
     : false
   // Dono do Master (e o Super Admin dentro dele): a Equipe do Master — quem
   // tem user.remove lá. O ADM do Master não tem.
   const canSeeMasterTeam =
-    membership?.organizationType === 'MASTER' && membership.permissions.includes('user.remove')
+    isNetworkOrganization(membership?.organizationType) &&
+    (membership?.permissions.includes('user.remove') ?? false)
   const view =
     canSeeOrganization ||
     ACCOUNT_VIEWS.has(requestedView) ||
