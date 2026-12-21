@@ -91,6 +91,33 @@ describe('Master', () => {
   })
 })
 
+describe('Diretoria owner', () => {
+  it('the Diretoria owner also works the network funnels', () => {
+    expect(getPermissionsForMembership(OrganizationType.INCORPORADORA, Role.ADMIN)).toEqual([
+      Permission.REPORTS_READ,
+      Permission.NETWORK_READ,
+      Permission.USER_INVITE,
+      Permission.USER_REMOVE,
+      Permission.NETWORK_BACKOFFICE,
+    ])
+  })
+
+  it('the Master owner still does not work the network funnels', () => {
+    expect(getPermissionsForMembership(OrganizationType.MASTER, Role.ADMIN)).not.toContain(
+      Permission.NETWORK_BACKOFFICE,
+    )
+  })
+
+  it('whoever only follows the Diretoria network keeps read-only access', () => {
+    for (const role of [Role.MANAGER, Role.SELLER]) {
+      expect(getPermissionsForMembership(OrganizationType.INCORPORADORA, role)).toEqual([
+        Permission.REPORTS_READ,
+        Permission.NETWORK_READ,
+      ])
+    }
+  })
+})
+
 describe('Comissões (commission.manage)', () => {
   it('owner and supervisor manage commissions; seller and backoffice do not', () => {
     expect(getPermissionsForRole(Role.ADMIN)).toContain(Permission.COMMISSION_MANAGE)
@@ -101,8 +128,8 @@ describe('Comissões (commission.manage)', () => {
 })
 
 describe('Diretoria', () => {
-  it('works like the Master, one level up', () => {
-    for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+  it('works like the Master, one level up (the owner also works the network funnels)', () => {
+    for (const role of [Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
       expect(getPermissionsForMembership(OrganizationType.INCORPORADORA, role)).toEqual(
         getPermissionsForMembership(OrganizationType.MASTER, role),
       )

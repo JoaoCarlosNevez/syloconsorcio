@@ -99,6 +99,13 @@ const MASTER_BACKOFFICE_PERMISSIONS: readonly Permission[] = [
   Permission.NETWORK_BACKOFFICE,
 ]
 
+// Dono da Diretoria: o do Dono do Master e, além disso, os funis da rede
+// (como o Administrativo) — com o Master e a Representação em cada card.
+const DIRETORIA_OWNER_PERMISSIONS: readonly Permission[] = [
+  ...MASTER_OWNER_PERMISSIONS,
+  Permission.NETWORK_BACKOFFICE,
+]
+
 const ROLE_PERMISSION_MAP: Record<Role, readonly Permission[]> = {
   [Role.ADMIN]: ADMIN_PERMISSIONS,
   [Role.MANAGER]: MANAGER_PERMISSIONS,
@@ -129,6 +136,9 @@ export function getPermissionsForMembership(
     organizationType === OrganizationType.INCORPORADORA
   ) {
     if (role === Role.BACKOFFICE) return MASTER_BACKOFFICE_PERMISSIONS
+    if (role === Role.ADMIN && organizationType === OrganizationType.INCORPORADORA) {
+      return DIRETORIA_OWNER_PERMISSIONS
+    }
     return role === Role.ADMIN ? MASTER_OWNER_PERMISSIONS : MASTER_PERMISSIONS
   }
   return getPermissionsForRole(role)

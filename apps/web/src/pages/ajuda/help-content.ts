@@ -30,7 +30,7 @@ const MANAGE_COMMISSIONS: HelpAudience = { all: ['commission.manage'] }
 /** Rede — qualquer membro de um Master ou de uma Diretoria (network.read):
  * acompanha os painéis e gerencia as comissões da rede. */
 const NETWORK: HelpAudience = { all: ['network.read'] }
-/** ADM do Master ou da Diretoria (network.backoffice): os funis da rede. */
+/** ADM do Master/Diretoria e Dono da Diretoria (network.backoffice): os funis da rede. */
 const NETWORK_ADM: HelpAudience = { all: ['network.backoffice'] }
 /** Dono do Master ou da Diretoria: a equipe própria (user.remove na rede). */
 const NETWORK_OWNER: HelpAudience = { all: ['network.read', 'user.remove'] }
@@ -2548,6 +2548,8 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         keywords: [
           'adm do master',
           'adm da diretoria',
+          'dono da diretoria',
+          'diretor',
           'comercial da rede',
           'adm da rede',
           'pós-venda da rede',
@@ -2557,19 +2559,19 @@ export const HELP_MANUAL: readonly HelpSection[] = [
         blocks: [
           {
             kind: 'paragraph',
-            text: 'No menu, **Comercial**, **ADM** e **Pós-venda** abrem os funis de todas as Representações juntos (**Comercial da rede**, **ADM da rede** e **Pós-venda da rede**). Cada card mostra de qual Representação ele é.',
+            text: 'No menu, **Comercial**, **ADM** e **Pós-venda** abrem os funis de todas as Representações juntos (**Comercial da rede**, **ADM da rede** e **Pós-venda da rede**). Cada card mostra de qual Representação ele é — e, na Diretoria, também de qual Master.',
           },
           {
             kind: 'steps',
             steps: [
               {
-                text: 'Use **Representação** para ver só uma (ou **Todas**) e **Buscar por nome ou telefone...** para achar um cliente.',
+                text: 'Use **Representação** para ver só uma (ou **Todas**) e **Buscar por nome ou telefone...** para achar um cliente. Na Diretoria há também o filtro **Master**: escolhido um Master, a lista de Representações mostra só as dele.',
               },
               {
                 text: 'Escolha a situação: **Em aberto** (o padrão), **Ganho**, **Perdido** ou **Todos**.',
               },
               {
-                text: 'Troque entre **Kanban** (colunas por etapa, com a quantidade e o valor) e **Lista** (cliente, Representação, etapa, telefone, valor, dias na etapa e situação).',
+                text: 'Troque entre **Kanban** (colunas por etapa, com a quantidade e o valor) e **Lista** (cliente, Representação, etapa, telefone, valor, dias na etapa e situação; na Diretoria, também o Master).',
               },
               {
                 text: 'Para mudar a etapa, arraste o card para outra coluna — ou abra o card e mude lá dentro.',
@@ -2585,7 +2587,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           },
           {
             kind: 'paragraph',
-            text: 'Tudo o que você faz fica no histórico do lead com o seu nome. Quando um card chega no ADM de qualquer Representação, você recebe o aviso **Novo card no ADM**.',
+            text: 'Tudo o que você faz fica no histórico do lead com o seu nome. Quem é ADM do Master ou da Diretoria recebe o aviso **Novo card no ADM** quando um card chega no ADM de qualquer Representação.',
           },
         ],
       },

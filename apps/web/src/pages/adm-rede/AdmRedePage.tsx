@@ -1,5 +1,6 @@
 // AdmRedePage — funis da rede (/app/rede/comercial|adm|pos-venda), do
-// Administrativo do Master (network.backoffice): os cards do funil de todas as
+// Administrativo do Master/Diretoria e do Dono da Diretoria (network.backoffice).
+// Na Diretoria o card mostra o Master e há filtro por Master: os cards do funil de todas as
 // Representações ligadas ao Master, num board só (lib/network-board.ts).
 //
 // Ele só segue o fluxo: abre o card, confere (ficha, documentos, checklist)
@@ -44,6 +45,9 @@ import {
   buildNetworkColumns,
   stageForColumn,
 } from '../../lib/network-board'
+import { hasPhone, whatsappLink } from '../../lib/phone-links'
+import { deriveStageColors } from '../../lib/stage-colors'
+import kanban from '../kanban/KanbanPage.module.css'
 import { LeadModal } from '../kanban/LeadModal'
 import styles from './AdmRedePage.module.css'
 
@@ -69,20 +73,99 @@ interface OpenCard {
   leadId: string
 }
 
-// ── Card ────────────────────────────────────────────────────────────────────
+// ── Card (mesmo visual do card do Kanban) ───────────────────────────────────
 
-function NetworkCardView({ card, onOpen }: { card: NetworkCard; onOpen: () => void }) {
+function PhoneIcon() {
+  return (
+    <svg
+      width="10"
+      height="10"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.41 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.37a16 16 0 0 0 7.72 7.72l.91-.91a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+    </svg>
+  )
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      width="10"
+      height="10"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+  )
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z" />
+    </svg>
+  )
+}
+
+/** De onde é o card: Master (na Diretoria) › Representação. */
+function CardOrigin({ card, showMaster }: { card: NetworkCard; showMaster: boolean }) {
+  const master = showMaster ? card.representation.masterName : null
+  return (
+    <span
+      className={styles.origin}
+      title={[master, card.representation.name].filter(Boolean).join(' › ')}
+    >
+      {master && (
+        <>
+          <span className={styles.originMaster}>{master}</span>
+          <span className={styles.originSep} aria-hidden="true">
+            ›
+          </span>
+        </>
+      )}
+      <span className={styles.originRep}>{card.representation.name}</span>
+    </span>
+  )
+}
+
+function NetworkCardView({
+  card,
+  showMaster,
+  onOpen,
+}: {
+  card: NetworkCard
+  showMaster: boolean
+  onOpen: () => void
+}) {
   const id = `${card.representation.id}:${card.lead.id}`
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id,
     data: card,
   })
-  const days = daysSince(card.lead.stageChangedAt)
+  const data = toCardData(card.lead, card.funnel.stages)
+  const outcome = resolveCardOutcome(card.lead)
+  const outcomeClass =
+    outcome === 'ganho' ? kanban.cardWon : outcome === 'perdido' ? kanban.cardLost : ''
   return (
     <div
       ref={setNodeRef}
-      className={`${styles.card} ${isDragging ? styles.cardDragging : ''}`}
-      style={{ transform: CSS.Translate.toString(transform) }}
+      className={styles.cardWrap}
+      style={{ transform: CSS.Translate.toString(transform), zIndex: isDragging ? 10 : undefined }}
       {...attributes}
       {...listeners}
       onClick={() => {
@@ -92,45 +175,95 @@ function NetworkCardView({ card, onOpen }: { card: NetworkCard; onOpen: () => vo
         if (event.key === 'Enter') onOpen()
       }}
     >
-      <span className={styles.repBadge}>{card.representation.name}</span>
-      <span className={styles.cardName}>{card.lead.name}</span>
-      <span className={styles.cardMeta}>
-        {formatBRL(card.lead.valueCents)} · {days}d na etapa
-      </span>
+      <div className={`${kanban.card} ${outcomeClass} ${isDragging ? kanban.cardDragging : ''}`}>
+        <CardOrigin card={card} showMaster={showMaster} />
+        <div className={kanban.cardTop}>
+          <span className={kanban.cardName}>{data.name}</span>
+          {hasPhone(data.phone) && (
+            <a
+              href={whatsappLink(data.phone)}
+              target="_blank"
+              rel="noreferrer"
+              className={kanban.whatsappBtn}
+              aria-label={`WhatsApp ${data.name}`}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <WhatsAppIcon />
+            </a>
+          )}
+        </div>
+        <div className={kanban.cardPhone}>
+          <span className={kanban.cardMetaIcon}>
+            <PhoneIcon />
+          </span>
+          <span className={kanban.cardPhoneText}>{data.phone}</span>
+        </div>
+        <div className={kanban.cardCota}>
+          <span className={kanban.cardCotaText}>{data.cota}</span>
+        </div>
+        <div className={kanban.cardMeta}>
+          <span className={kanban.cardMetaIcon}>
+            <CalendarIcon />
+          </span>
+          <span className={kanban.cardMetaDate}>{data.date}</span>
+        </div>
+        <div className={kanban.cardFooter}>
+          <span
+            className={kanban.sourceTag}
+            style={{ background: data.sourceBg, color: data.sourceText }}
+          >
+            {data.source}
+          </span>
+          <span className={data.daysUrgent ? kanban.daysTagUrgent : kanban.daysTag}>
+            {data.days}
+          </span>
+        </div>
+      </div>
     </div>
   )
 }
 
-// ── Coluna ──────────────────────────────────────────────────────────────────
+// ── Coluna (mesmo cabeçalho colorido do Kanban) ─────────────────────────────
 
 function NetworkColumnView({
   column,
+  showMaster,
   onOpen,
 }: {
   column: NetworkColumn
+  showMaster: boolean
   onOpen: (card: NetworkCard) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.key })
   const total = column.cards.reduce((sum, card) => sum + card.lead.valueCents, 0)
+  const colors = deriveStageColors(column.color)
   return (
     <section
-      ref={setNodeRef}
-      className={`${styles.column} ${isOver ? styles.columnOver : ''}`}
+      className={`${kanban.column} ${isOver ? kanban.columnOver : ''}`}
       aria-label={column.name}
     >
-      <header className={styles.columnHeader} style={{ borderColor: column.color }}>
-        <span className={styles.columnName}>
-          <span className={styles.columnDot} style={{ background: column.color }} />
-          {column.name}
+      <div
+        className={kanban.columnHeader}
+        style={{ background: colors.headerBg, borderColor: colors.headerBorder }}
+      >
+        <div className={kanban.columnHeaderTop}>
+          <span className={kanban.columnName} style={{ color: colors.headerText }}>
+            {column.name}
+          </span>
+          <span className={kanban.columnCount} style={{ color: colors.countText }}>
+            {column.cards.length}
+          </span>
+        </div>
+        <span className={kanban.columnSum} style={{ color: colors.countText }}>
+          R$ {formatBRL(total)}
         </span>
-        <span className={styles.columnCount}>{column.cards.length}</span>
-        <span className={styles.columnSum}>{formatBRL(total)}</span>
-      </header>
-      <div className={styles.cardList}>
+      </div>
+      <div ref={setNodeRef} className={kanban.cardList}>
         {column.cards.map((card) => (
           <NetworkCardView
             key={`${card.representation.id}:${card.lead.id}`}
             card={card}
+            showMaster={showMaster}
             onOpen={() => onOpen(card)}
           />
         ))}
@@ -159,9 +292,11 @@ function BoardSkeleton() {
 
 function NetworkListView({
   columns,
+  showMaster,
   onOpen,
 }: {
   columns: NetworkColumn[]
+  showMaster: boolean
   onOpen: (card: NetworkCard) => void
 }) {
   const rows = columns
@@ -176,6 +311,7 @@ function NetworkListView({
         <thead>
           <tr>
             <th className={styles.listHeadCell}>Cliente</th>
+            {showMaster && <th className={styles.listHeadCell}>Master</th>}
             <th className={styles.listHeadCell}>Representação</th>
             <th className={styles.listHeadCell}>Etapa</th>
             <th className={styles.listHeadCell}>Telefone</th>
@@ -187,7 +323,7 @@ function NetworkListView({
         <tbody>
           {rows.length === 0 && (
             <tr>
-              <td className={styles.listEmpty} colSpan={7}>
+              <td className={styles.listEmpty} colSpan={showMaster ? 8 : 7}>
                 Nenhum cliente com esses filtros.
               </td>
             </tr>
@@ -205,6 +341,13 @@ function NetworkListView({
                 }}
               >
                 <td className={`${styles.listCell} ${styles.listName}`}>{card.lead.name}</td>
+                {showMaster && (
+                  <td className={styles.listCell}>
+                    {card.representation.masterName && (
+                      <span className={styles.masterBadge}>{card.representation.masterName}</span>
+                    )}
+                  </td>
+                )}
                 <td className={styles.listCell}>
                   <span className={styles.repBadge}>{card.representation.name}</span>
                 </td>
@@ -293,6 +436,22 @@ export function AdmRedePage() {
   const search = useDebouncedValue(searchQuery.trim())
   const board = useNetworkBoard(representations, networkFunnel.kind, { outcome, search })
   const [filter, setFilter] = useState<string>(ALL)
+  const [masterFilter, setMasterFilter] = useState<string>(ALL)
+
+  // Diretoria: filtro por Master, e o de Representação só com as daquele Master.
+  const masters = useMemo(() => {
+    const byId = new Map<string, string>()
+    for (const rep of representations) {
+      if (rep.masterId) byId.set(rep.masterId, rep.masterName ?? 'Master')
+    }
+    return [...byId]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [representations])
+  const repOptions =
+    masterFilter === ALL
+      ? representations
+      : representations.filter((r) => r.masterId === masterFilter)
   const [open, setOpen] = useState<OpenCard | null>(null)
   const moveCard = useMoveNetworkCard()
 
@@ -313,8 +472,13 @@ export function AdmRedePage() {
   }, [membership, canWork, navigate])
 
   const visibleData = useMemo(
-    () => (filter === ALL ? board.data : board.data.filter((d) => d.representation.id === filter)),
-    [board.data, filter],
+    () =>
+      board.data.filter(
+        (d) =>
+          (filter === ALL || d.representation.id === filter) &&
+          (masterFilter === ALL || d.representation.masterId === masterFilter),
+      ),
+    [board.data, filter, masterFilter],
   )
   const columns = useMemo(() => buildNetworkColumns(visibleData), [visibleData])
   const totalCards = columns.reduce((sum, column) => sum + column.cards.length, 0)
@@ -390,21 +554,43 @@ export function AdmRedePage() {
                   }`}
             </p>
           </div>
-          <label className={styles.filter}>
-            <span className={styles.filterLabel}>Representação</span>
-            <select
-              className={styles.filterSelect}
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-            >
-              <option value={ALL}>Todas</option>
-              {representations.map((rep) => (
-                <option key={rep.id} value={rep.id}>
-                  {rep.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={styles.filters}>
+            {isDiretoria && (
+              <label className={styles.filter}>
+                <span className={styles.filterLabel}>Master</span>
+                <select
+                  className={styles.filterSelect}
+                  value={masterFilter}
+                  onChange={(event) => {
+                    setMasterFilter(event.target.value)
+                    setFilter(ALL)
+                  }}
+                >
+                  <option value={ALL}>Todos</option>
+                  {masters.map((master) => (
+                    <option key={master.id} value={master.id}>
+                      {master.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className={styles.filter}>
+              <span className={styles.filterLabel}>Representação</span>
+              <select
+                className={styles.filterSelect}
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+              >
+                <option value={ALL}>Todas</option>
+                {repOptions.map((rep) => (
+                  <option key={rep.id} value={rep.id}>
+                    {rep.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </header>
 
         <div className={styles.toolbar}>
@@ -466,17 +652,19 @@ export function AdmRedePage() {
         ) : viewMode === 'list' ? (
           <NetworkListView
             columns={columns}
+            showMaster={isDiretoria}
             onOpen={(card) =>
               setOpen({ representationId: card.representation.id, leadId: card.lead.id })
             }
           />
         ) : (
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-            <div className={styles.board}>
+            <div className={kanban.board}>
               {columns.map((column) => (
                 <NetworkColumnView
                   key={column.key}
                   column={column}
+                  showMaster={isDiretoria}
                   onOpen={(card) =>
                     setOpen({ representationId: card.representation.id, leadId: card.lead.id })
                   }
