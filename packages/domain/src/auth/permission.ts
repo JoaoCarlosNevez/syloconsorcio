@@ -53,6 +53,10 @@ export const Permission = {
   /** Ver o comparativo das Representações ligadas a um Master (início do
    * Master). Só membros de uma organização MASTER — ver permissions.ts. */
   NETWORK_READ: 'network.read',
+  /** Trabalhar o kanban ADM da rede: os cards do funil ADM de todas as
+   * Representações ligadas ao Master, juntos. Só o Administrativo de uma
+   * organização MASTER — ver permissions.ts. */
+  NETWORK_BACKOFFICE: 'network.backoffice',
   /** Ver as comissões da equipe inteira, ajustar/confirmar o % e marcar como
    * paga — Dono e Supervisor. Sem ela, cada um vê só as próprias (Minhas
    * comissões) e só mexe no % enquanto não foi confirmado. */

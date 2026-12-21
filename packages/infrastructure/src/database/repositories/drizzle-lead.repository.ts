@@ -36,8 +36,9 @@ import {
   or,
   sql,
 } from 'drizzle-orm'
+import type { CpfCipher } from '../../crypto/cpf-cipher'
 import type { Database } from '../client'
-import { type DbLead, funnels, leadAssignmentHistory, leadComments, leads } from '../schema'
+import { funnels, leadAssignmentHistory, leadComments, leads } from '../schema'
 
 const LEAD_COLUMNS = {
   id: leads.id,
@@ -66,6 +67,7 @@ const LEAD_COLUMNS = {
   incomeCents: leads.incomeCents,
   maritalStatus: leads.maritalStatus,
   cpf: leads.cpf,
+  cpfEncrypted: leads.cpfEncrypted,
   createdAt: leads.createdAt,
   updatedAt: leads.updatedAt,
 } as const
@@ -87,9 +89,8 @@ const COMMENT_COLUMNS = {
   createdAt: leadComments.createdAt,
 } as const
 
-function toLeadRecord(row: DbLead): LeadRecord {
-  return { ...row }
-}
+/** Linha do banco: o CPF vem criptografado (e o texto puro legado). */
+type LeadRow = Omit<LeadRecord, 'cpf'> & { cpf: string | null; cpfEncrypted: string | null }
 
 function buildScopeConditions(scope: LeadScopeFilter) {
   const conditions = [inArray(leads.organizationId, scope.organizationIds)]
@@ -130,7 +131,34 @@ function wonInDefaultFunnelConditions(filter: WonValueFilter): SQL[] {
 }
 
 export class DrizzleLeadRepository implements ILeadRepository {
-  constructor(private readonly db: Database) {}
+  /** Sem cipher (dev sem as chaves), o CPF segue em texto puro como antes. */
+  constructor(
+    private readonly db: Database,
+    private readonly cpfCipher: CpfCipher | null = null,
+  ) {}
+
+  /** CPF pro banco: criptografado + HMAC (texto puro só sem as chaves). */
+  private cpfColumns(cpf: string | null | undefined) {
+    if (cpf === undefined) return {}
+    const value = cpf?.trim() || null
+    if (!this.cpfCipher) return { cpf: value, cpfEncrypted: null, cpfHash: null }
+    return {
+      cpf: null,
+      cpfEncrypted: value ? this.cpfCipher.encrypt(value) : null,
+      cpfHash: value ? this.cpfCipher.hash(value) : null,
+    }
+  }
+
+  private toLeadRecord(row: LeadRow): LeadRecord {
+    const { cpfEncrypted, cpf, ...rest } = row
+    return { ...rest, cpf: this.readCpf(cpfEncrypted, cpf) }
+  }
+
+  /** Criptografado primeiro; o texto puro antigo só até o backfill. */
+  private readCpf(encrypted: string | null, legacy: string | null): string | null {
+    if (encrypted && this.cpfCipher) return this.cpfCipher.decrypt(encrypted)
+    return legacy
+  }
 
   async list(filter: LeadListFilter, page: number, pageSize: number): Promise<LeadListPage> {
     if (filter.organizationIds.length === 0) {
@@ -189,7 +217,7 @@ export class DrizzleLeadRepository implements ILeadRepository {
     ])
 
     return {
-      items: rows.map(toLeadRecord),
+      items: rows.map((row) => this.toLeadRecord(row)),
       total: countRows[0]?.count ?? 0,
       page,
       pageSize,
@@ -206,7 +234,7 @@ export class DrizzleLeadRepository implements ILeadRepository {
       .limit(1)
 
     const row = rows[0]
-    return row ? toLeadRecord(row) : null
+    return row ? this.toLeadRecord(row) : null
   }
 
   async create(input: NewLeadInput): Promise<LeadRecord> {
@@ -230,13 +258,13 @@ export class DrizzleLeadRepository implements ILeadRepository {
         profession: input.profession ?? null,
         incomeCents: input.incomeCents ?? null,
         maritalStatus: input.maritalStatus ?? null,
-        cpf: input.cpf ?? null,
+        ...this.cpfColumns(input.cpf ?? null),
       })
       .returning(LEAD_COLUMNS)
 
     const row = rows[0]
     if (!row) throw new Error('Failed to create lead: no row returned')
-    return toLeadRecord(row)
+    return this.toLeadRecord(row)
   }
 
   async update(
@@ -246,12 +274,13 @@ export class DrizzleLeadRepository implements ILeadRepository {
   ): Promise<LeadRecord | null> {
     if (scope.organizationIds.length === 0) return null
 
-    const { lost, won, lostReason, ...rest } = input
+    const { lost, won, lostReason, cpf, ...rest } = input
 
     const rows = await this.db
       .update(leads)
       .set({
         ...rest,
+        ...this.cpfColumns(cpf),
         updatedAt: new Date(),
         ...(input.stageId ? { stageChangedAt: new Date() } : {}),
         // Perder grava a data e o motivo; reabrir limpa. Reenviar won/lost: true
@@ -289,7 +318,7 @@ export class DrizzleLeadRepository implements ILeadRepository {
       .returning(LEAD_COLUMNS)
 
     const row = rows[0]
-    return row ? toLeadRecord(row) : null
+    return row ? this.toLeadRecord(row) : null
   }
 
   async findByPhone(
@@ -313,7 +342,7 @@ export class DrizzleLeadRepository implements ILeadRepository {
       .limit(1)
 
     const row = rows[0]
-    return row ? toLeadRecord(row) : null
+    return row ? this.toLeadRecord(row) : null
   }
 
   async sumWonValueCentsInDefaultFunnel(filter: WonValueFilter): Promise<number> {
@@ -400,6 +429,38 @@ export class DrizzleLeadRepository implements ILeadRepository {
       .update(leads)
       .set({ firstContactAt: at })
       .where(and(eq(leads.id, leadId), isNull(leads.firstContactAt)))
+  }
+
+  /**
+   * Criptografa os CPFs ainda em texto puro (gravados antes das chaves) e
+   * apaga o texto puro. Idempotente: roda na subida da API até não sobrar
+   * nenhum. Devolve quantos criptografou.
+   */
+  async encryptLegacyCpfs(batchSize = 200): Promise<number> {
+    const cipher = this.cpfCipher
+    if (!cipher) return 0
+    let total = 0
+    for (;;) {
+      const rows = await this.db
+        .select({ id: leads.id, cpf: leads.cpf })
+        .from(leads)
+        .where(isNotNull(leads.cpf))
+        .limit(batchSize)
+      if (rows.length === 0) return total
+      for (const row of rows) {
+        const value = row.cpf?.trim() || null
+        await this.db
+          .update(leads)
+          .set({
+            cpf: null,
+            cpfEncrypted: value ? cipher.encrypt(value) : null,
+            cpfHash: value ? cipher.hash(value) : null,
+          })
+          .where(eq(leads.id, row.id))
+      }
+      total += rows.length
+      // Linha com CPF vazio ("  ") vira null e sai do filtro — sem loop infinito.
+    }
   }
 
   async createComment(input: NewLeadCommentInput): Promise<LeadCommentRecord> {

@@ -178,6 +178,16 @@ export function MobileProfilePage() {
         Sair
       </button>
 
+      <p className={styles.note}>
+        <a className={styles.link} href="/termos" target="_blank" rel="noreferrer">
+          Termos de Uso
+        </a>
+        {' · '}
+        <a className={styles.link} href="/privacidade" target="_blank" rel="noreferrer">
+          Política de Privacidade
+        </a>
+      </p>
+
       {sheet === 'dados' && <EditDataSheet onClose={() => setSheet(null)} onDone={done} />}
       {sheet === 'meta' && organizationId && (
         <EditGoalSheet

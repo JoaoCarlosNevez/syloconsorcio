@@ -11,7 +11,11 @@ export function useMobileProfile() {
     canAssign: canAssignLeads(membership),
     /** Membership num Master — pra oferecer "voltar pra rede" de dentro de
      * uma Representação. */
-    masterMembership: memberships.find((m) => m.organizationType === 'MASTER') ?? null,
+    // A Diretoria primeiro: de dentro de um Master dela, "voltar" sobe pra ela.
+    masterMembership:
+      memberships.find((m) => m.organizationType === 'INCORPORADORA') ??
+      memberships.find((m) => m.organizationType === 'MASTER') ??
+      null,
     isLoading,
   }
 }

@@ -5,6 +5,7 @@ import { Dropdown, Modal, Skeleton, useToast } from '@sylocrm/ui'
 import { useEffect, useRef, useState } from 'react'
 import { useCelebration } from '../../components/celebration'
 import { SendAboutClientModal } from '../../components/chat/SendAboutClientModal'
+import { MaskedCpf } from '../../components/cpf/MaskedCpf'
 import { Spinner } from '../../components/spinner/Spinner'
 import type { CardData } from '../../data/kanban-mock'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -2782,7 +2783,9 @@ export function LeadModal({ card, funnel, funnels, onClose, isLoading = false }:
                           />
                         ) : (
                           <div className={styles.attrValue}>
-                            <span className={styles.attrValueText}>{card.cpf ?? '—'}</span>
+                            <span className={styles.attrValueText}>
+                              <MaskedCpf cpf={card.cpf} />
+                            </span>
                           </div>
                         )}
                       </div>

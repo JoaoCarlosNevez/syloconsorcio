@@ -53,6 +53,7 @@ import type { BrowserNotificationPermission } from '../../lib/browser-notificati
 import { validateIconFile } from '../../lib/icon-validation'
 import { formatBRL } from '../../lib/lead-adapters'
 import { OTHER_LOST_REASON } from '../../lib/lost-reasons'
+import { isNetworkOrganization, ofNetworkLevel } from '../../lib/network-level'
 import { playNotificationSound } from '../../lib/notification-sound'
 import type { NotificationType } from '../../lib/notifications-api'
 import { formatGoalInput, goalInputToCents } from '../../lib/sales-goals'
@@ -358,6 +359,30 @@ const ROLE_LABEL: Record<TeamMember['role'], string> = {
   SELLER: 'Vendedor',
 }
 
+/** Os mesmos papéis, como funcionam dentro de um Master ou da Diretoria. */
+function networkRoleLabels(
+  organizationType: string | undefined,
+): Record<TeamMember['role'], string> {
+  const of = ofNetworkLevel(organizationType)
+  return {
+    ADMIN: `Dono ${of}`,
+    MANAGER: 'Acompanha a rede',
+    BACKOFFICE: `ADM ${of}`,
+    SELLER: 'Vendedor',
+  }
+}
+
+/** O que cada papel faz dentro de um Master. */
+const MASTER_ROLE_DESCRIPTION: Record<InvitableRole, string> = {
+  BACKOFFICE: 'Trabalha o ADM de todas as Representações da rede num kanban só',
+  MANAGER: 'Acompanha os painéis e as comissões da rede, sem operar',
+  SELLER: '',
+}
+
+/** No Master o Dono só adiciona o ADM do Master ou quem acompanha a rede
+ * (a API recusa o resto). */
+const MASTER_INVITABLE_ROLES: InvitableRole[] = ['BACKOFFICE', 'MANAGER']
+
 const ROLE_DESCRIPTION: Record<InvitableRole, string> = {
   MANAGER: 'Convida vendedores e gerencia a equipe',
   BACKOFFICE: 'Backoffice: vê todos os leads, distribui e cria tarefas',
@@ -566,10 +591,13 @@ const ACCOUNT_VIEWS: ReadonlySet<View> = new Set<View>([
 function HubView({
   onNavigate,
   showOrganization,
+  showMasterTeam = false,
 }: {
   onNavigate: (v: View) => void
   /** Seções Organização e Plano e Cobrança — escondidas pro Vendedor. */
   showOrganization: boolean
+  /** Dono do Master: só a Equipe do Master na seção Organização. */
+  showMasterTeam?: boolean
 }) {
   const { membership } = useActiveOrganization()
   const canManageIntegrations = membership?.permissions.includes(INTEGRATIONS_PERMISSION) ?? false
@@ -577,6 +605,7 @@ function HubView({
   const basePlan = isBasePlan(membership)
   const orgItems = ORG_ITEMS.filter(
     (item) =>
+      (!showMasterTeam || item.view === 'equipe') &&
       (item.view !== 'integracoes' || canManageIntegrations) &&
       (item.view !== 'fila' || canManageQueue) &&
       (!basePlan || !BASE_PLAN_HIDDEN_CONFIG_VIEWS.includes(item.view)),
@@ -610,7 +639,7 @@ function HubView({
         </div>
       </section>
 
-      {showOrganization && (
+      {(showOrganization || showMasterTeam) && (
         <>
           {/* Organização */}
           <section className={styles.hubSection}>
@@ -639,32 +668,34 @@ function HubView({
           </section>
 
           {/* Plano e Cobrança */}
-          <section className={styles.hubSection}>
-            <div className={styles.hubSectionHeader}>
-              <span className={styles.hubSectionLabel}>Plano e Cobrança</span>
-            </div>
-            <div className={styles.hubCard}>
-              <button
-                type="button"
-                className={styles.hubNavItem}
-                onClick={() => onNavigate('plano')}
-              >
-                <span className={styles.hubNavIcon}>
-                  <CreditCardIcon />
-                </span>
-                <span className={styles.hubNavText}>
-                  <span className={styles.hubNavLabel}>Plano e Cobrança</span>
-                  <span className={styles.hubNavDesc}>
-                    Plano Pro ativo · Próxima cobrança em 01/12/2024
+          {showOrganization && (
+            <section className={styles.hubSection}>
+              <div className={styles.hubSectionHeader}>
+                <span className={styles.hubSectionLabel}>Plano e Cobrança</span>
+              </div>
+              <div className={styles.hubCard}>
+                <button
+                  type="button"
+                  className={styles.hubNavItem}
+                  onClick={() => onNavigate('plano')}
+                >
+                  <span className={styles.hubNavIcon}>
+                    <CreditCardIcon />
                   </span>
-                </span>
-                <span className={styles.hubPlanBadge}>PRO</span>
-                <span className={styles.hubNavChevron}>
-                  <ChevronRightIcon />
-                </span>
-              </button>
-            </div>
-          </section>
+                  <span className={styles.hubNavText}>
+                    <span className={styles.hubNavLabel}>Plano e Cobrança</span>
+                    <span className={styles.hubNavDesc}>
+                      Plano Pro ativo · Próxima cobrança em 01/12/2024
+                    </span>
+                  </span>
+                  <span className={styles.hubPlanBadge}>PRO</span>
+                  <span className={styles.hubNavChevron}>
+                    <ChevronRightIcon />
+                  </span>
+                </button>
+              </div>
+            </section>
+          )}
         </>
       )}
 
@@ -694,6 +725,15 @@ function HubView({
           Suporte
         </a>
       </div>
+      <p className={styles.hubLegal}>
+        <a href="/termos" target="_blank" rel="noreferrer">
+          Termos de Uso
+        </a>
+        {' · '}
+        <a href="/privacidade" target="_blank" rel="noreferrer">
+          Política de Privacidade
+        </a>
+      </p>
     </div>
   )
 }
@@ -712,9 +752,20 @@ function EquipeView() {
   const [detailUserId, setDetailUserId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
 
-  const invitableRoles = membership ? (INVITABLE_ROLES_BY_ROLE[membership.role] ?? []) : []
-  const canInvite = invitableRoles.length > 0
   const isPlatformAdmin = currentUser?.isPlatformAdmin ?? false
+  // No Master a equipe é só quem trabalha a rede: sem patente, meta nem
+  // detalhe do membro — o Dono do Master (e o Super Admin) adiciona,
+  // desativa e reativa.
+  const isMaster = isNetworkOrganization(membership?.organizationType)
+  const roleLabels = isMaster ? networkRoleLabels(membership?.organizationType) : ROLE_LABEL
+  const invitableRoles = !membership
+    ? []
+    : isMaster
+      ? membership.permissions.includes('user.invite')
+        ? MASTER_INVITABLE_ROLES
+        : []
+      : (INVITABLE_ROLES_BY_ROLE[membership.role] ?? [])
+  const canInvite = invitableRoles.length > 0
 
   async function handleConfirmRemove() {
     if (!removeTarget) return
@@ -778,22 +829,22 @@ function EquipeView() {
             <tr className={styles.tableHead}>
               <th className={styles.thUser}>USUÁRIO</th>
               <th className={styles.th}>FUNÇÃO</th>
-              <th className={styles.th}>PATENTE</th>
+              {!isMaster && <th className={styles.th}>PATENTE</th>}
               <th className={styles.th}>STATUS</th>
-              <th className={styles.th}>META DE VENDAS</th>
+              {!isMaster && <th className={styles.th}>META DE VENDAS</th>}
               <th className={styles.th} />
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td className={styles.td} colSpan={6}>
+                <td className={styles.td} colSpan={isMaster ? 4 : 6}>
                   Carregando…
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td className={styles.td} colSpan={6}>
+                <td className={styles.td} colSpan={isMaster ? 4 : 6}>
                   Nenhum membro encontrado.
                 </td>
               </tr>
@@ -807,8 +858,10 @@ function EquipeView() {
                   // biome-ignore lint/a11y/useKeyWithClickEvents: atalho de mouse — pelo teclado o detalhe abre no botão do nome
                   <tr
                     key={member.userId}
-                    className={`${styles.tableRow} ${styles.tableRowClickable}`}
-                    onClick={() => setDetailUserId(member.userId)}
+                    className={`${styles.tableRow} ${isMaster ? '' : styles.tableRowClickable}`}
+                    onClick={() => {
+                      if (!isMaster) setDetailUserId(member.userId)
+                    }}
                   >
                     <td className={styles.tdUser}>
                       <Avatar
@@ -820,6 +873,7 @@ function EquipeView() {
                       <button
                         type="button"
                         className={styles.userInfoBtn}
+                        disabled={isMaster}
                         onClick={(e) => {
                           e.stopPropagation()
                           setDetailUserId(member.userId)
@@ -831,18 +885,20 @@ function EquipeView() {
                     </td>
                     <td className={styles.td}>
                       <span className={`${styles.roleBadge} ${roleBadgeClass(member.role)}`}>
-                        {ROLE_LABEL[member.role]}
+                        {roleLabels[member.role]}
                       </span>
                     </td>
-                    <td className={styles.td}>
-                      {member.tier && visibleTier(member) ? (
-                        <TierBadge tier={member.tier} />
-                      ) : (
-                        <span className={styles.goalEmpty}>
-                          {member.role === 'ADMIN' ? '—' : NO_TIER_LABEL}
-                        </span>
-                      )}
-                    </td>
+                    {!isMaster && (
+                      <td className={styles.td}>
+                        {member.tier && visibleTier(member) ? (
+                          <TierBadge tier={member.tier} />
+                        ) : (
+                          <span className={styles.goalEmpty}>
+                            {member.role === 'ADMIN' ? '—' : NO_TIER_LABEL}
+                          </span>
+                        )}
+                      </td>
+                    )}
                     <td className={styles.td}>
                       <span className={styles.statusCell}>
                         <span className={`${styles.statusDot} ${statusDotClass(member.status)}`} />
@@ -853,15 +909,17 @@ function EquipeView() {
                         </span>
                       </span>
                     </td>
-                    <td className={styles.td}>
-                      {member.salesGoalCents !== null ? (
-                        <span className={styles.goalValue}>
-                          R$ {formatBRL(member.salesGoalCents)}
-                        </span>
-                      ) : (
-                        <span className={styles.goalEmpty}>Sem meta</span>
-                      )}
-                    </td>
+                    {!isMaster && (
+                      <td className={styles.td}>
+                        {member.salesGoalCents !== null ? (
+                          <span className={styles.goalValue}>
+                            R$ {formatBRL(member.salesGoalCents)}
+                          </span>
+                        ) : (
+                          <span className={styles.goalEmpty}>Sem meta</span>
+                        )}
+                      </td>
+                    )}
                     {/* biome-ignore lint/a11y/useKeyWithClickEvents: só impede que o clique nas ações abra o detalhe */}
                     <td className={styles.td} onClick={(e) => e.stopPropagation()}>
                       {manageable && member.status === 'SUSPENDED' && (
@@ -896,11 +954,13 @@ function EquipeView() {
         <InviteModal
           organizationId={organizationId}
           invitableRoles={invitableRoles}
+          roleLabels={roleLabels}
+          roleDescriptions={isMaster ? MASTER_ROLE_DESCRIPTION : ROLE_DESCRIPTION}
           onClose={() => setInviteOpen(false)}
         />
       )}
 
-      {detailMember && organizationId && (
+      {detailMember && organizationId && !isMaster && (
         <MemberDetailModal
           organizationId={organizationId}
           member={detailMember}
@@ -1669,7 +1729,13 @@ function SegurancaView() {
 
 // ── Notificações view ─────────────────────────────────────────────────────────────
 
-const PUSH_EVENTS: { type: NotificationType; label: string; desc: string }[] = [
+const PUSH_EVENTS: {
+  type: NotificationType
+  label: string
+  desc: string
+  /** Só aparece pra quem tem esta permissão na organização ativa. */
+  permission?: string
+}[] = [
   {
     type: 'task.assigned',
     label: 'Tarefa atribuída a você',
@@ -1709,6 +1775,12 @@ const PUSH_EVENTS: { type: NotificationType; label: string; desc: string }[] = [
     type: 'chat.message',
     label: 'Mensagem no chat',
     desc: 'Mensagem nova numa conversa que você acompanha (clientes e diretas)',
+  },
+  {
+    type: 'lead.backoffice_arrived',
+    label: 'Novo card no ADM da rede',
+    desc: 'Quando um card chega no ADM de uma das Representações do seu Master',
+    permission: 'network.backoffice',
   },
 ]
 
@@ -1766,6 +1838,10 @@ function BrowserPermissionStatus({
 
 function NotificacoesView() {
   const { data: currentUser, isLoading } = useCurrentUser()
+  const { membership } = useActiveOrganization()
+  const pushEvents = PUSH_EVENTS.filter(
+    (event) => !event.permission || (membership?.permissions.includes(event.permission) ?? false),
+  )
   const updateProfile = useUpdateMyProfile()
   const { permission, request } = useBrowserNotificationPermission()
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null)
@@ -1835,7 +1911,7 @@ function NotificacoesView() {
           <span className={styles.notifHeaderLabel}>Evento</span>
           <span className={styles.notifHeaderLabel}>Push</span>
         </div>
-        {PUSH_EVENTS.map((event) => (
+        {pushEvents.map((event) => (
           <div key={event.type} className={styles.notifRow}>
             <div>
               <div className={styles.notifRowLabel}>{event.label}</div>
@@ -2711,10 +2787,15 @@ function AtividadeView() {
 function InviteModal({
   organizationId,
   invitableRoles,
+  roleLabels = ROLE_LABEL,
+  roleDescriptions = ROLE_DESCRIPTION,
   onClose,
 }: {
   organizationId: string
   invitableRoles: InvitableRole[]
+  /** Nome e descrição de cada papel (no Master os papéis são outros). */
+  roleLabels?: Record<TeamMember['role'], string>
+  roleDescriptions?: Record<InvitableRole, string>
   onClose: () => void
 }) {
   const [name, setName] = useState('')
@@ -2858,8 +2939,8 @@ function InviteModal({
                     className={`${styles.roleOption} ${role === r ? styles.roleOptionActive : ''}`}
                     onClick={() => setRole(r)}
                   >
-                    <span className={styles.roleOptionLabel}>{ROLE_LABEL[r]}</span>
-                    <span className={styles.roleOptionDesc}>{ROLE_DESCRIPTION[r]}</span>
+                    <span className={styles.roleOptionLabel}>{roleLabels[r]}</span>
+                    <span className={styles.roleOptionDesc}>{roleDescriptions[r]}</span>
                   </button>
                 ))}
               </div>
@@ -3301,9 +3382,19 @@ export function ConfigPage() {
   // monitora as Representações da rede pelo início.
   const canSeeOrganization = membership
     ? (membership.role === 'ADMIN' || membership.role === 'MANAGER') &&
-      membership.organizationType !== 'MASTER'
+      !isNetworkOrganization(membership.organizationType)
     : false
-  const view = canSeeOrganization || ACCOUNT_VIEWS.has(requestedView) ? requestedView : 'hub'
+  // Dono do Master (e o Super Admin dentro dele): a Equipe do Master — quem
+  // tem user.remove lá. O ADM do Master não tem.
+  const canSeeMasterTeam =
+    isNetworkOrganization(membership?.organizationType) &&
+    (membership?.permissions.includes('user.remove') ?? false)
+  const view =
+    canSeeOrganization ||
+    ACCOUNT_VIEWS.has(requestedView) ||
+    (canSeeMasterTeam && requestedView === 'equipe')
+      ? requestedView
+      : 'hub'
 
   const isHub = view === 'hub'
 
@@ -3350,7 +3441,13 @@ export function ConfigPage() {
         </div>
 
         {/* View content */}
-        {view === 'hub' && <HubView onNavigate={setView} showOrganization={canSeeOrganization} />}
+        {view === 'hub' && (
+          <HubView
+            onNavigate={setView}
+            showOrganization={canSeeOrganization}
+            showMasterTeam={canSeeMasterTeam}
+          />
+        )}
         {view === 'equipe' && <EquipeView />}
         {view === 'plano' && <PlanoView />}
         {view === 'preferencias' && <PreferenciasView />}

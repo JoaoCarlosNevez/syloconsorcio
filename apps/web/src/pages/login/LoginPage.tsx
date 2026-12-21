@@ -445,6 +445,15 @@ export function LoginPage() {
                   Fale com o suporte
                 </a>
               </p>
+              <p className={styles.footerHelp}>
+                <a href="/termos" className={styles.footerHelpLink}>
+                  Termos de Uso
+                </a>
+                {' · '}
+                <a href="/privacidade" className={styles.footerHelpLink}>
+                  Política de Privacidade
+                </a>
+              </p>
             </footer>
           </div>
         </div>

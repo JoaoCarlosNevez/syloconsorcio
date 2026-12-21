@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   type DashboardPeriod,
   type ManagementFilters,
+  type NetworkDashboardFilter,
   type SalesRankingPeriod,
   getActivityRanking,
   getBackofficeDashboard,
@@ -105,11 +106,25 @@ export function useMyPerformanceQuery(
 }
 
 /** Início do Master — comparativo das Representações ligadas a ele. */
-export function useMasterDashboardQuery(organizationId: string | null, period: DashboardPeriod) {
+export function useMasterDashboardQuery(
+  organizationId: string | null,
+  period: DashboardPeriod,
+  filter: NetworkDashboardFilter = {},
+) {
   return useQuery({
-    queryKey: ['dashboard', 'master', organizationId, period],
-    queryFn: () => getMasterDashboard(organizationId as string, period),
+    queryKey: [
+      'dashboard',
+      'master',
+      organizationId,
+      period,
+      filter.representationId ?? null,
+      filter.masterId ?? null,
+    ],
+    queryFn: () => getMasterDashboard(organizationId as string, period, filter),
     enabled: Boolean(organizationId),
+    // Pesado (o painel de cada Representação da rede): fresco por 2 min, pra
+    // voltar à aba não recalcular tudo — a atualização vem do intervalo.
+    staleTime: 2 * 60_000,
     refetchInterval: 2 * 60_000,
     placeholderData: (previous) => previous,
   })

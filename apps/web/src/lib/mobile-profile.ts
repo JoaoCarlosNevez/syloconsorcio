@@ -19,7 +19,11 @@ export function mobileProfile(
   membership: Pick<MembershipSummary, 'organizationType' | 'role' | 'permissions'> | null,
 ): MobileProfile {
   if (!membership) return 'vendedor'
-  if (membership.organizationType === 'MASTER' || membership.permissions.includes('network.read')) {
+  if (
+    membership.organizationType === 'MASTER' ||
+    membership.organizationType === 'INCORPORADORA' ||
+    membership.permissions.includes('network.read')
+  ) {
     return 'master'
   }
   if (membership.permissions.includes('reports.read')) return 'gestao'

@@ -801,7 +801,16 @@ describe('GET /dashboard/master', () => {
   function buildMasterApp(membership: UserMembership) {
     const organizationRepository = {
       findChildOrganizationIds: vi.fn().mockResolvedValue(['rep-a']),
-      findById: vi.fn().mockResolvedValue({ id: 'rep-a', name: 'Filial A', salesGoalCents: null }),
+      findById: vi.fn(async (id: string) =>
+        id === 'rep-a'
+          ? {
+              id: 'rep-a',
+              name: 'Filial A',
+              salesGoalCents: null,
+              type: OrganizationType.REPRESENTACAO,
+            }
+          : { id, name: 'Rede Teste', type: OrganizationType.MASTER },
+      ),
     } as unknown as IOrganizationRepository
     return buildApp({
       authProvider: buildAuthProvider(),
@@ -871,6 +880,42 @@ describe('GET /dashboard/master', () => {
       headers: AUTH_HEADERS,
     })
     expect(invalid.statusCode).toBe(400)
+  })
+
+  it('lists the representações of the network to the Master backoffice', async () => {
+    const response = await buildMasterApp({ ...MASTER_MEMBERSHIP, role: Role.BACKOFFICE }).inject({
+      method: 'GET',
+      url: '/dashboard/master/backoffice/representations',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(200)
+    const body = response.json()
+    expect(body.representations).toEqual([
+      { id: 'rep-a', name: 'Filial A', masterId: expect.any(String), masterName: 'Rede Teste' },
+    ])
+    expect(body.masters).toHaveLength(1)
+  })
+
+  it('the Master backoffice sees the network dashboard', async () => {
+    const response = await buildMasterApp({ ...MASTER_MEMBERSHIP, role: Role.BACKOFFICE }).inject({
+      method: 'GET',
+      url: '/dashboard/master',
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).not.toBe(403)
+  })
+
+  it('the network ADM board is only for the Master backoffice', async () => {
+    for (const membership of [MASTER_MEMBERSHIP, OWNER_MEMBERSHIP]) {
+      const response = await buildMasterApp(membership).inject({
+        method: 'GET',
+        url: '/dashboard/master/backoffice/representations',
+        headers: AUTH_HEADERS,
+      })
+      expect(response.statusCode).toBe(403)
+    }
   })
 
   it("refuses the dashboard of a representação outside the Master's network", async () => {

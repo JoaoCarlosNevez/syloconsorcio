@@ -26,6 +26,7 @@ describe('resolveNotificationPreferences', () => {
         'proposal.viewed': true,
         'chat.message': true,
         'commission.due': true,
+        'lead.backoffice_arrived': true,
       },
       sound: false,
     })

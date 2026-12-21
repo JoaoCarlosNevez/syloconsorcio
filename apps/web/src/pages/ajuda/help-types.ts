@@ -33,6 +33,7 @@ export const HELP_PERMISSIONS = [
   'integration.manage',
   'lead_queue.manage',
   'network.read',
+  'network.backoffice',
   'commission.manage',
 ] as const
 

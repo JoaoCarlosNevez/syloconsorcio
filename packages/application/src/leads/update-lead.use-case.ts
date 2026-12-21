@@ -65,6 +65,10 @@ import { copyLeadAdhesion } from './copy-lead-adhesion'
 import { duplicateLeadRecord } from './duplicate-lead-record'
 import { resolveLeadScope } from './lead-scope'
 import { resolveLostReason } from './lost-reasons'
+import {
+  type NetworkBackofficeNotifier,
+  notifyNetworkBackoffice,
+} from './notify-network-backoffice'
 
 export interface UpdateLeadUseCaseInput {
   id: string
@@ -112,6 +116,8 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
     private readonly checklistRepository: ILeadChecklistRepository | null = null,
     /** Pra criar as comissões no Ganho do Comercial (e apagar ao reabrir). */
     private readonly commissionRepository: ICommissionRepository | null = null,
+    /** Pra avisar o Administrativo do Master quando um card chega no ADM. */
+    private readonly networkBackoffice: NetworkBackofficeNotifier | null = null,
   ) {}
 
   async execute(input: UpdateLeadUseCaseInput): Promise<LeadRecord | null> {
@@ -303,6 +309,9 @@ export class UpdateLeadUseCase implements UseCase<UpdateLeadUseCaseInput, LeadRe
               ...(item ? { quota: item.index + 1, quotaTotal: quotas.length } : {}),
             },
           })
+          if (targetFunnel.kind === 'BACKOFFICE' && this.networkBackoffice) {
+            await notifyNetworkBackoffice(copy, this.organizationRepository, this.networkBackoffice)
+          }
         }
       }
     }

@@ -9,7 +9,9 @@
 //                                            (Supervisor ou Vendedor). Exige
 //                                            user.invite; a hierarquia fina
 //                                            é aplicada em
-//                                            InviteTeamMemberUseCase.
+//                                            InviteTeamMemberUseCase. No
+//                                            Master, só Administrativo ou
+//                                            Supervisor (acompanha a rede).
 // DELETE /team/members/:userId            — desativa um membro (status vira
 //                                            SUSPENDED, não apaga). Exige
 //                                            user.remove; a hierarquia fina
@@ -83,6 +85,7 @@ import {
   MEMBER_TIERS,
   type MemberSector,
   type MemberTier,
+  OrganizationType,
   Permission,
   Role,
   ValidationError,
@@ -103,6 +106,7 @@ interface TeamRouteOptions {
 }
 
 const INVITABLE_ROLES = [Role.MANAGER, Role.BACKOFFICE, Role.SELLER] as const
+const MASTER_INVITABLE_ROLES: ReadonlySet<Role> = new Set([Role.MANAGER, Role.BACKOFFICE])
 
 const inviteMemberSchema = z.object({
   name: z.string().min(1),
@@ -260,6 +264,24 @@ export const teamRoute: FastifyPluginAsync<TeamRouteOptions> = async (fastify, o
       }
 
       const context = request.authContext as NonNullable<typeof request.authContext>
+      // No Master só existe o Administrativo do Master e quem acompanha a rede
+      // (Supervisor) — Vendedor não tem o que fazer lá.
+      // Na Diretoria vale o mesmo.
+      const networkType = context.currentMembership.organizationType
+      if (
+        (networkType === OrganizationType.MASTER ||
+          networkType === OrganizationType.INCORPORADORA) &&
+        !MASTER_INVITABLE_ROLES.has(parsed.data.role)
+      ) {
+        return reply.status(400).send({
+          error:
+            networkType === OrganizationType.MASTER
+              ? 'No Master só dá pra adicionar o ADM do Master ou quem acompanha a rede.'
+              : 'Na Diretoria só dá pra adicionar o ADM da Diretoria ou quem acompanha a rede.',
+          code: 'VALIDATION_ERROR',
+          status: 400,
+        })
+      }
 
       try {
         const result = await inviteTeamMember.execute({

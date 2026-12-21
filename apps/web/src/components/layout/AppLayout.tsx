@@ -14,7 +14,8 @@ import { BASE_PLAN_HOME, isBasePlan, isPathOnBasePlan } from '../../lib/base-pla
 import { applyBrandColor } from '../../lib/brand-theme'
 import { canManageNetworkCommissions, showsCommissionsTab } from '../../lib/commissions-api'
 import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-branding'
-import { ROLE_BLOCKED_REDIRECT, isPathBlockedForRole } from '../../lib/role-access'
+import { isNetworkOrganization, networkLevelName, ofNetworkLevel } from '../../lib/network-level'
+import { isPathBlockedForRole, roleBlockedRedirect } from '../../lib/role-access'
 import { visibleTier } from '../../lib/tier-art'
 import { NotificationBell } from '../notifications/NotificationBell'
 import styles from './AppLayout.module.css'
@@ -315,6 +316,20 @@ function tierPaletteVars(tier: Tier | null): Record<string, string> {
 // (ex: o Master não opera leads nem tarefas — só acompanha a rede pelo início).
 const NAV_ITEMS = [
   { label: 'Início', path: '/app/home', icon: InicioIcon },
+  // Administrativo do Master: os funis de todas as Representações da rede.
+  {
+    label: 'Comercial',
+    path: '/app/rede/comercial',
+    icon: KanbanIcon,
+    permission: 'network.backoffice',
+  },
+  { label: 'ADM', path: '/app/rede/adm', icon: AdmIcon, permission: 'network.backoffice' },
+  {
+    label: 'Pós-venda',
+    path: '/app/rede/pos-venda',
+    icon: PosVendaIcon,
+    permission: 'network.backoffice',
+  },
   { label: 'Comercial', path: '/app/comercial', icon: KanbanIcon, permission: 'lead.read' },
   { label: 'ADM', path: '/app/adm', icon: AdmIcon, permission: 'lead.read' },
   { label: 'Pós-venda', path: '/app/pos-venda', icon: PosVendaIcon, permission: 'lead.read' },
@@ -365,7 +380,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       navigate(BASE_PLAN_HOME, { replace: true })
     } else if (isPathBlockedForRole(membership, location.pathname)) {
       // Administrativo: fora de Comercial, Ranking e Comissões.
-      navigate(ROLE_BLOCKED_REDIRECT, { replace: true })
+      navigate(roleBlockedRedirect(membership), { replace: true })
     }
   }, [basePlan, membership, location.pathname, navigate])
 
@@ -387,7 +402,11 @@ export function AppLayout({ children }: AppLayoutProps) {
     (user?.user_metadata?.full_name as string | undefined) ??
     deriveDisplayName(user?.email)
   // O Dono não tem patente — pra ele o cartão mostra o papel.
-  const tier = membership ? visibleTier(membership) : null
+  // No Master e na Diretoria não há patente: o cartão mostra o papel na rede.
+  const tier =
+    membership && !isNetworkOrganization(membership.organizationType)
+      ? visibleTier(membership)
+      : null
 
   async function handleSignOut() {
     await signOut()
@@ -514,10 +533,17 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         {/* Navegação */}
         <nav className={styles.nav} aria-label="Navegação principal">
+          {/* Enquanto a organização carrega, esqueleto: o menu depende do
+              papel (o ADM do Master só tem 3 itens) e mostrar tudo antes
+              piscava itens que ele não tem. */}
+          {!membership &&
+            [0, 1, 2, 3, 4, 5].map((index) => (
+              <span key={index} className={styles.navSkeleton} aria-hidden="true" />
+            ))}
           {NAV_ITEMS.filter(
             (item) =>
+              Boolean(membership) &&
               (!('requiresPlatformAdmin' in item) || currentUser?.isPlatformAdmin === true) &&
-              // Enquanto a organização carrega, mostra tudo — evita o menu piscar.
               (!('permission' in item) ||
                 !membership ||
                 membership.permissions.includes(item.permission)) &&
@@ -534,7 +560,9 @@ export function AppLayout({ children }: AppLayoutProps) {
               location.pathname === path ||
               location.pathname.startsWith(`${path}/`) ||
               // Endereço antigo da aba Comercial.
-              (path === '/app/comercial' && location.pathname === '/app/kanban')
+              (path === '/app/comercial' && location.pathname === '/app/kanban') ||
+              // Endereço antigo do ADM da rede (notificações).
+              (path === '/app/rede/adm' && location.pathname === '/app/adm-rede')
             return (
               <a
                 key={path}
@@ -601,8 +629,10 @@ export function AppLayout({ children }: AppLayoutProps) {
                 {tier
                   ? TIER_LABELS[tier]
                   : membership
-                    ? membership.organizationType === 'MASTER'
-                      ? 'Master'
+                    ? isNetworkOrganization(membership.organizationType)
+                      ? membership.role === 'BACKOFFICE'
+                        ? `ADM ${ofNetworkLevel(membership.organizationType)}`
+                        : networkLevelName(membership.organizationType)
                       : ROLE_LABEL[membership.role]
                     : ''}
               </p>

@@ -14,6 +14,7 @@ import {
   ProcessExpiredLeadOffersUseCase,
 } from '@sylocrm/application'
 import {
+  CpfCipher,
   DrizzleAchievementsRepository,
   DrizzleActivityLogRepository,
   DrizzleAdministratorRepository,
@@ -68,7 +69,15 @@ const database = env.DATABASE_URL
   : undefined
 
 const membershipRepository = database ? new DrizzleMembershipRepository(database) : undefined
-const leadRepository = database ? new DrizzleLeadRepository(database) : undefined
+// LGPD: com as duas chaves, o CPF do cliente vai criptografado pro banco.
+const cpfCipher =
+  env.CPF_ENCRYPTION_KEY && env.CPF_HASH_KEY
+    ? new CpfCipher({ encryptionKey: env.CPF_ENCRYPTION_KEY, hashKey: env.CPF_HASH_KEY })
+    : null
+if (!cpfCipher) {
+  console.warn('[startup] CPF_ENCRYPTION_KEY/CPF_HASH_KEY ausentes: CPF fica em texto puro.')
+}
+const leadRepository = database ? new DrizzleLeadRepository(database, cpfCipher) : undefined
 const organizationRepository = database ? new DrizzleOrganizationRepository(database) : undefined
 const userRepository = database ? new DrizzleUserRepository(database) : undefined
 const funnelRepository = database ? new DrizzleFunnelRepository(database) : undefined
@@ -174,6 +183,16 @@ try {
 } catch (err) {
   app.log.error(err)
   process.exit(1)
+}
+
+// LGPD: CPFs gravados em texto puro antes das chaves viram criptografados.
+if (leadRepository && cpfCipher) {
+  leadRepository
+    .encryptLegacyCpfs()
+    .then((count) => {
+      if (count > 0) app.log.info({ count }, 'CPFs antigos criptografados')
+    })
+    .catch((error: unknown) => app.log.error({ err: error }, 'Falha ao criptografar CPFs antigos'))
 }
 
 if (leadQueueRepository && leadRepository && membershipRepository) {

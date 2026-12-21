@@ -13,15 +13,17 @@
 // Totais da rede:
 // - Somas simples: leads em aberto, novos, vendas, valor, metas (null se
 //   nenhuma Representação tiver meta), projeção (só as que têm).
-// - Conversão = média das conversões ponderada pelos leads novos de cada uma
-//   (= ganhos dos novos ÷ novos, a mesma conta do painel do Dono).
+// - Conversão = ganhos ÷ (ganhos + perdidos) da rede, a mesma conta do painel
+//   do Dono.
 // - Tíquete = valor ÷ vendas.
 // - Comparativo: as mesmas somas no período anterior (o de cada painel, que
 //   é o mesmo pra todas — resolvePeriod) e a variação, como no painel do Dono.
 
 import { AuthorizationError, Role } from '@sylocrm/domain'
+import { findNetworkRepresentationIds, findOrganizationNetwork } from '../organizations/network'
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { UseCase } from '../ports/use-case'
+import { mapWithConcurrency } from '../shared/map-with-concurrency'
 import { type PeriodSelection, resolvePeriod } from '../shared/period'
 import {
   type GetManagementDashboardUseCase,
@@ -37,6 +39,10 @@ import {
 export interface GetMasterDashboardInput {
   masterOrganizationId: string
   userId: string
+  /** Só esta Representação da rede (filtro do painel); sem ele, a rede toda. */
+  representationId?: string
+  /** Diretoria: só as Representações deste Master. */
+  masterId?: string
   period?: PeriodSelection
   now?: Date
 }
@@ -81,7 +87,20 @@ export interface MasterDashboard {
   representations: RepresentationPerformance[]
   /** Vendedores de todas as Representações, pelo valor vendido no período. */
   sellers: NetworkSeller[]
+  /** Todas as Representações da rede, por nome — as opções do filtro. */
+  network: { id: string; name: string; masterId: string }[]
+  /** Masters da rede, por nome — na Diretoria, as opções do filtro por Master. */
+  masters: { id: string; name: string }[]
 }
+
+/**
+ * Quantas Representações o painel do Master calcula ao mesmo tempo. Cada
+ * painel faz ~20 consultas em paralelo; com todas juntas uma rede de 5
+ * Representações pedia ~100 de uma vez a um pool de 10 conexões, e as telas
+ * dos outros usuários ficavam na fila atrás. Com 2, o Master usa no máximo
+ * ~40 por vez e o pool segue atendendo o resto.
+ */
+export const MASTER_REPRESENTATION_CONCURRENCY = 2
 
 function goalPercentOf(wonValueCents: number, goalCents: number | null): number | null {
   return goalCents ? Math.round((wonValueCents / goalCents) * 1000) / 10 : null
@@ -164,11 +183,33 @@ export class GetMasterDashboardUseCase
     const now = input.now ?? new Date()
     const period = input.period ?? 'month'
     const resolved = resolvePeriod(period, now)
-    const representationIds = await this.organizationRepository.findChildOrganizationIds(
+    const { masters, representations: networkRepresentations } = await findOrganizationNetwork(
+      this.organizationRepository,
       input.masterOrganizationId,
     )
-    const dashboards = await Promise.all(
-      representationIds.map(async (id) => ({
+    if (input.masterId && !masters.some((master) => master.id === input.masterId)) {
+      throw new AuthorizationError('Este Master não está ligado à sua Diretoria.')
+    }
+    if (
+      input.representationId &&
+      !networkRepresentations.some((representation) => representation.id === input.representationId)
+    ) {
+      throw new AuthorizationError('Esta Representação não está na sua rede.')
+    }
+    const representationIds = input.representationId
+      ? [input.representationId]
+      : networkRepresentations
+          .filter((representation) => !input.masterId || representation.masterId === input.masterId)
+          .map((representation) => representation.id)
+    const network = networkRepresentations.map(({ id, name, masterId }) => ({
+      id,
+      name,
+      masterId,
+    }))
+    const dashboards = await mapWithConcurrency(
+      representationIds,
+      MASTER_REPRESENTATION_CONCURRENCY,
+      async (id) => ({
         id,
         dashboard: await this.managementDashboard.execute({
           organizationId: id,
@@ -176,7 +217,7 @@ export class GetMasterDashboardUseCase
           viewer: { userId: input.userId, role: Role.ADMIN },
           now,
         }),
-      })),
+      }),
     )
 
     const representations = dashboards
@@ -213,6 +254,8 @@ export class GetMasterDashboardUseCase
       totals,
       representations,
       sellers,
+      network,
+      masters,
     }
   }
 }
@@ -236,11 +279,12 @@ export class GetMasterRepresentationDashboardUseCase
   ) {}
 
   async execute(input: GetMasterRepresentationDashboardInput): Promise<ManagementDashboard> {
-    const representationIds = await this.organizationRepository.findChildOrganizationIds(
+    const representationIds = await findNetworkRepresentationIds(
+      this.organizationRepository,
       input.masterOrganizationId,
     )
     if (!representationIds.includes(input.representationId)) {
-      throw new AuthorizationError('Esta Representação não está ligada ao seu Master.')
+      throw new AuthorizationError('Esta Representação não está na sua rede.')
     }
     return this.managementDashboard.execute({
       organizationId: input.representationId,

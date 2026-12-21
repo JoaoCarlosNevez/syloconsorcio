@@ -8,10 +8,14 @@
 
 import { OrganizationType, Permission, Role } from '@sylocrm/domain'
 
-// Dono recebe toda Permission nova automaticamente — menos a da visão de rede,
-// que só faz sentido numa organização MASTER (ver MASTER_PERMISSIONS).
+// Dono recebe toda Permission nova automaticamente — menos as da rede, que só
+// fazem sentido numa organização MASTER (ver MASTER_PERMISSIONS).
+const NETWORK_ONLY: ReadonlySet<Permission> = new Set([
+  Permission.NETWORK_READ,
+  Permission.NETWORK_BACKOFFICE,
+])
 const ADMIN_PERMISSIONS: readonly Permission[] = (Object.values(Permission) as Permission[]).filter(
-  (permission) => permission !== Permission.NETWORK_READ,
+  (permission) => !NETWORK_ONLY.has(permission),
 )
 
 const MANAGER_PERMISSIONS: readonly Permission[] = [
@@ -77,6 +81,24 @@ const SELLER_PERMISSIONS: readonly Permission[] = [
 // DataScope).
 const MASTER_PERMISSIONS: readonly Permission[] = [Permission.REPORTS_READ, Permission.NETWORK_READ]
 
+// Dono do Master: o mesmo acompanhamento da rede e, além disso, a equipe do
+// próprio Master — convida, desativa e reativa (ex.: o Administrativo do
+// Master). Metas, patentes e papéis não existem no Master.
+const MASTER_OWNER_PERMISSIONS: readonly Permission[] = [
+  ...MASTER_PERMISSIONS,
+  Permission.USER_INVITE,
+  Permission.USER_REMOVE,
+]
+
+// Administrativo do Master: os painéis da rede e os funis da rede (os cards de
+// todas as Representações ligadas num board só). Dentro de cada Representação
+// ele age como Dono (synthetic-membership.ts); a equipe do Master continua só
+// com o Dono do Master.
+const MASTER_BACKOFFICE_PERMISSIONS: readonly Permission[] = [
+  ...MASTER_PERMISSIONS,
+  Permission.NETWORK_BACKOFFICE,
+]
+
 const ROLE_PERMISSION_MAP: Record<Role, readonly Permission[]> = {
   [Role.ADMIN]: ADMIN_PERMISSIONS,
   [Role.MANAGER]: MANAGER_PERMISSIONS,
@@ -93,13 +115,21 @@ export function getPermissionsForRole(role: Role): readonly Permission[] {
 }
 
 /**
- * Permissions de uma membership: numa organização MASTER, o tipo prevalece
- * sobre o papel (só leitura); nas demais, vale o papel.
+ * Permissions de uma membership: numa organização MASTER ou Diretoria, o tipo prevalece
+ * sobre o papel (só leitura; o Administrativo só o kanban ADM da rede); nas
+ * demais, vale o papel.
  */
 export function getPermissionsForMembership(
   organizationType: OrganizationType,
   role: Role,
 ): readonly Permission[] {
-  if (organizationType === OrganizationType.MASTER) return MASTER_PERMISSIONS
+  // A Diretoria (INCORPORADORA) acompanha a rede como o Master, um nível acima.
+  if (
+    organizationType === OrganizationType.MASTER ||
+    organizationType === OrganizationType.INCORPORADORA
+  ) {
+    if (role === Role.BACKOFFICE) return MASTER_BACKOFFICE_PERMISSIONS
+    return role === Role.ADMIN ? MASTER_OWNER_PERMISSIONS : MASTER_PERMISSIONS
+  }
   return getPermissionsForRole(role)
 }

@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useActiveOrganization } from '../../hooks/useOrganization'
+import { isNetworkOrganization, networkLevelName } from '../../lib/network-level'
 import { HELP_MANUAL } from './help-content'
 import { filterManual, searchManual, viewerFromMembership } from './help-filter'
 import type { HelpSection } from './help-types'
@@ -47,8 +48,8 @@ export function useHelpManual(): HelpManualState {
   const results = useMemo(() => searchManual(sections, query), [sections, query])
 
   const roleLabel = membership
-    ? membership.organizationType === 'MASTER'
-      ? 'Master'
+    ? isNetworkOrganization(membership.organizationType)
+      ? networkLevelName(membership.organizationType)
       : ROLE_LABEL[membership.role]
     : null
 

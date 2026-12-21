@@ -13,6 +13,7 @@ import { useMasterDashboardQuery } from '../../hooks/useDashboard'
 import { useDashboardPeriod } from '../../hooks/useDashboardPeriod'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import type { MasterDashboard, RepresentationPerformance } from '../../lib/dashboard-api'
+import { networkLevelName } from '../../lib/network-level'
 import {
   AlertIcon,
   ClockIcon,
@@ -245,20 +246,62 @@ function MasterSkeleton() {
 export function MasterHome() {
   const { organizationId, membership, setActiveOrganizationId } = useActiveOrganization()
   const { value: period, setPeriod } = useDashboardPeriod()
+  const isDiretoria = membership?.organizationType === 'INCORPORADORA'
+  const levelName = networkLevelName(membership?.organizationType)
+  // Filtros: vazio = a rede toda. Na Diretoria, também por Master.
+  const [masterId, setMasterId] = useState<string>('')
+  const [representationId, setRepresentationId] = useState<string>('')
   const { data, isLoading, isError, error, refetch } = useMasterDashboardQuery(
     organizationId,
     period,
+    { representationId: representationId || null, masterId: masterId || null },
   )
+  const masters = data?.masters ?? []
+  // As Representações oferecidas seguem o Master escolhido.
+  const network = (data?.network ?? []).filter((rep) => !masterId || rep.masterId === masterId)
 
   return (
     <AppLayout>
       <div className={styles.page}>
         <header className={styles.header}>
           <div>
-            <h1 className={styles.title}>Visão do Master</h1>
+            <h1 className={styles.title}>Visão {isDiretoria ? 'da Diretoria' : 'do Master'}</h1>
             <p className={styles.subtitle}>{membership?.organizationName}</p>
           </div>
           <div className={styles.headerControls}>
+            {isDiretoria && masters.length > 1 && (
+              <select
+                className={styles.select}
+                value={masterId}
+                onChange={(event) => {
+                  setMasterId(event.target.value)
+                  setRepresentationId('')
+                }}
+                aria-label="Master"
+              >
+                <option value="">Todos os Masters</option>
+                {masters.map((master) => (
+                  <option key={master.id} value={master.id}>
+                    {master.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            {network.length > 1 && (
+              <select
+                className={styles.select}
+                value={representationId}
+                onChange={(event) => setRepresentationId(event.target.value)}
+                aria-label="Representação"
+              >
+                <option value="">Todas as representações</option>
+                {network.map((rep) => (
+                  <option key={rep.id} value={rep.id}>
+                    {rep.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <PeriodPicker value={period} onChange={setPeriod} />
           </div>
         </header>
@@ -278,8 +321,8 @@ export function MasterHome() {
         ) : data.representations.length === 0 ? (
           <section className={styles.panel}>
             <p className={styles.empty}>
-              Nenhuma representação ligada a este Master ainda. Assim que a Sylo ligar as
-              representações da sua rede, o comparativo aparece aqui.
+              Nenhuma representação ligada a {isDiretoria ? 'esta' : 'este'} {levelName} ainda.
+              Assim que a Sylo ligar as representações da sua rede, o comparativo aparece aqui.
             </p>
           </section>
         ) : (

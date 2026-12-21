@@ -50,12 +50,37 @@ describe('Administrativo (BACKOFFICE)', () => {
 })
 
 describe('Master', () => {
+  it('the Master owner also manages the Master team (invite, deactivate, reactivate)', () => {
+    expect(getPermissionsForMembership(OrganizationType.MASTER, Role.ADMIN)).toEqual([
+      Permission.REPORTS_READ,
+      Permission.NETWORK_READ,
+      Permission.USER_INVITE,
+      Permission.USER_REMOVE,
+    ])
+  })
+
   it('only monitors: reads the reports of its network, operates nothing', () => {
-    for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+    for (const role of [Role.MANAGER, Role.SELLER]) {
       expect(getPermissionsForMembership(OrganizationType.MASTER, role)).toEqual([
         Permission.REPORTS_READ,
         Permission.NETWORK_READ,
       ])
+    }
+  })
+
+  it('the Master backoffice sees the network reports and works the network board', () => {
+    expect(getPermissionsForMembership(OrganizationType.MASTER, Role.BACKOFFICE)).toEqual([
+      Permission.REPORTS_READ,
+      Permission.NETWORK_READ,
+      Permission.NETWORK_BACKOFFICE,
+    ])
+  })
+
+  it('network ADM board is exclusive to Master organizations', () => {
+    for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+      expect(getPermissionsForMembership(OrganizationType.REPRESENTACAO, role)).not.toContain(
+        Permission.NETWORK_BACKOFFICE,
+      )
     }
   })
 
@@ -72,5 +97,15 @@ describe('Comissões (commission.manage)', () => {
     expect(getPermissionsForRole(Role.MANAGER)).toContain(Permission.COMMISSION_MANAGE)
     expect(getPermissionsForRole(Role.SELLER)).not.toContain(Permission.COMMISSION_MANAGE)
     expect(getPermissionsForRole(Role.BACKOFFICE)).not.toContain(Permission.COMMISSION_MANAGE)
+  })
+})
+
+describe('Diretoria', () => {
+  it('works like the Master, one level up', () => {
+    for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+      expect(getPermissionsForMembership(OrganizationType.INCORPORADORA, role)).toEqual(
+        getPermissionsForMembership(OrganizationType.MASTER, role),
+      )
+    }
   })
 })

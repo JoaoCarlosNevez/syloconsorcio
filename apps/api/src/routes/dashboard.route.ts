@@ -52,6 +52,12 @@
 //                             Representações do Master, só leitura (mesmos
 //                             filtros do /dashboard/management)
 //                             (GetMasterRepresentationDashboardUseCase).
+// GET /dashboard/master/backoffice/representations — Representações ligadas
+//                             ao Master, pro kanban ADM da rede
+//                             (network.backoffice): [{ id, name }] por nome.
+//                             Os cards o web busca em cada uma, com o
+//                             X-Organization-Id dela (o Administrativo do
+//                             Master entra nelas como Administrativo).
 //
 // Período (management, me/performance, master e master/representations):
 //   ?period=today|week|month|last_month|custom (padrão month) e, no custom,
@@ -93,6 +99,7 @@ import {
   GetMyStreakUseCase,
   GetMyXpUseCase,
   GetSalesRankingUseCase,
+  findOrganizationNetwork,
 } from '@sylocrm/application'
 import { AuthorizationError, Permission, Role, ValidationError } from '@sylocrm/domain'
 import type { FastifyPluginAsync } from 'fastify'
@@ -121,6 +128,12 @@ const periodQuerySchema = z.object({
   period: z.enum(PERIOD_PRESETS).optional(),
   from: localDate.optional(),
   to: localDate.optional(),
+})
+// Painel do Master: a rede toda ou só uma Representação dela.
+const masterQuerySchema = periodQuerySchema.extend({
+  representationId: z.string().uuid().optional(),
+  /** Diretoria: só as Representações deste Master. */
+  masterId: z.string().uuid().optional(),
 })
 const managementQuerySchema = periodQuerySchema.extend({
   funnelId: z.string().uuid().optional(),
@@ -221,6 +234,32 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
     options.organizationRepository,
   )
 
+  // ── GET /dashboard/master/backoffice/representations ──────────────────────
+  fastify.get(
+    '/dashboard/master/backoffice/representations',
+    {
+      preHandler: [
+        authMiddleware,
+        tenantMiddleware,
+        requirePermission(Permission.NETWORK_BACKOFFICE),
+      ],
+    },
+    async (request) => {
+      const context = request.authContext as NonNullable<typeof request.authContext>
+      const network = await findOrganizationNetwork(
+        options.organizationRepository,
+        context.currentMembership.organizationId,
+      )
+      const representations = network.representations.map(({ id, name, masterId, masterName }) => ({
+        id,
+        name,
+        masterId,
+        masterName,
+      }))
+      return { representations, masters: network.masters }
+    },
+  )
+
   // ── GET /dashboard/master ─────────────────────────────────────────────────
   fastify.get(
     '/dashboard/master',
@@ -228,17 +267,26 @@ export const dashboardRoute: FastifyPluginAsync<DashboardRouteOptions> = async (
       preHandler: [authMiddleware, tenantMiddleware, requirePermission(Permission.NETWORK_READ)],
     },
     async (request, reply) => {
-      const query = periodQuerySchema.safeParse(request.query)
+      const query = masterQuerySchema.safeParse(request.query)
       if (!query.success) return reply.status(400).send(invalidPeriod('Período inválido.'))
       const period = periodSelectionOf(query.data)
       if (!period.ok) return reply.status(400).send(invalidPeriod(period.message))
       const context = request.authContext as NonNullable<typeof request.authContext>
-      const dashboard = await getMasterDashboard.execute({
-        masterOrganizationId: context.currentMembership.organizationId,
-        userId: context.userId,
-        period: period.period,
-      })
-      return serializePeriod(dashboard)
+      try {
+        const dashboard = await getMasterDashboard.execute({
+          masterOrganizationId: context.currentMembership.organizationId,
+          userId: context.userId,
+          representationId: query.data.representationId,
+          masterId: query.data.masterId,
+          period: period.period,
+        })
+        return serializePeriod(dashboard)
+      } catch (error) {
+        if (error instanceof AuthorizationError) {
+          return reply.status(403).send({ error: error.message, code: error.code, status: 403 })
+        }
+        throw error
+      }
     },
   )
 

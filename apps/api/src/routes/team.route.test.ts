@@ -221,6 +221,42 @@ describe('POST /team/members', () => {
     expect(response.statusCode).toBe(201)
   })
 
+  it('lets the Master owner add the Master backoffice, but not a seller', async () => {
+    const masterOwner = { ...ADMIN_MEMBERSHIP, organizationType: OrganizationType.MASTER }
+
+    const backoffice = await buildTestApp(masterOwner).inject({
+      method: 'POST',
+      url: '/team/members',
+      headers: AUTH_HEADERS,
+      payload: { name: 'ADM da rede', email: 'adm@empresa.com', role: 'BACKOFFICE' },
+    })
+    expect(backoffice.statusCode).toBe(201)
+
+    const seller = await buildTestApp(masterOwner).inject({
+      method: 'POST',
+      url: '/team/members',
+      headers: AUTH_HEADERS,
+      payload: { name: 'Vendedor', email: 'vendedor@empresa.com', role: 'SELLER' },
+    })
+    expect(seller.statusCode).toBe(400)
+  })
+
+  it('the Master backoffice cannot add anyone to the Master', async () => {
+    const app = buildTestApp({
+      ...ADMIN_MEMBERSHIP,
+      organizationType: OrganizationType.MASTER,
+      role: Role.BACKOFFICE,
+    })
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/team/members',
+      headers: AUTH_HEADERS,
+      payload: { name: 'Outro', email: 'outro@empresa.com', role: 'BACKOFFICE' },
+    })
+    expect(response.statusCode).toBe(403)
+  })
+
   it('returns 400 for an invalid role', async () => {
     const app = buildTestApp(ADMIN_MEMBERSHIP)
 
@@ -397,6 +433,56 @@ describe('DELETE /team/members/:userId', () => {
     })
 
     expect(response.statusCode).toBe(204)
+  })
+
+  it('lets the Master owner deactivate the Master backoffice', async () => {
+    const masterOwner = { ...ADMIN_MEMBERSHIP, organizationType: OrganizationType.MASTER }
+    const masterBackoffice = {
+      ...ADMIN_MEMBERSHIP,
+      organizationType: OrganizationType.MASTER,
+      role: Role.BACKOFFICE,
+    }
+    const membershipRepository = buildDeleteMembershipRepository(masterOwner, masterBackoffice)
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(),
+      membershipRepository,
+    })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/team/members/${TARGET_ID}`,
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(204)
+    expect(membershipRepository.deactivate).toHaveBeenCalledWith(TARGET_ID, ORG_ID)
+  })
+
+  it('the Master backoffice cannot deactivate anyone in the Master', async () => {
+    const masterBackoffice = {
+      ...ADMIN_MEMBERSHIP,
+      organizationType: OrganizationType.MASTER,
+      role: Role.BACKOFFICE,
+    }
+    const membershipRepository = buildDeleteMembershipRepository(masterBackoffice, {
+      ...masterBackoffice,
+      role: Role.MANAGER,
+    })
+    const app = buildApp({
+      authProvider: buildAuthProvider(),
+      userRepository: buildUserRepository(),
+      membershipRepository,
+    })
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/team/members/${TARGET_ID}`,
+      headers: AUTH_HEADERS,
+    })
+
+    expect(response.statusCode).toBe(403)
+    expect(membershipRepository.deactivate).not.toHaveBeenCalled()
   })
 
   it('returns 403 when an ADMIN (not a platform admin) tries to remove another ADMIN', async () => {

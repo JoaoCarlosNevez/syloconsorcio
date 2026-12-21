@@ -12,7 +12,8 @@
 // Super Admin da plataforma (users.isPlatformAdmin) enxerga qualquer
 // organização mesmo sem membership real nela — nesse caso a organização é
 // buscada direto e uma membership ADMIN é sintetizada (nunca persistida).
-// O mesmo vale pro membro de um Master nas Representações ligadas a ele.
+// O mesmo vale pro membro de um Master nas Representações ligadas a ele (o
+// Administrativo do Master entra como Administrativo, não como Dono).
 // Quando há membership real na organização, o Role real prevalece — a
 // sintética é só um fallback pra quando não há vínculo algum.
 //
@@ -31,7 +32,11 @@ import { Role } from '@sylocrm/domain'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AuthErrorCode } from '../auth/errors'
 import { buildMembershipContext } from '../auth/membership-context'
-import { isInMasterNetwork, synthesizeOwnerMembership } from '../auth/synthetic-membership'
+import {
+  networkRole,
+  synthesizeMembership,
+  synthesizeOwnerMembership,
+} from '../auth/synthetic-membership'
 
 /**
  * Quanto tempo o contexto resolvido (membership, permissões, time) vale em
@@ -114,14 +119,15 @@ export function createTenantMiddleware(
         userRepository.findById(identity.id),
         organizationRepository.findById(organizationId),
       ])
-      if (
-        organization &&
-        (user?.isPlatformAdmin ||
-          // Arquivada: só o Super Admin ainda abre (pra conferir/restaurar).
-          (!organization.archivedAt &&
-            isInMasterNetwork(organization, await allMembershipsPromise)))
-      ) {
+      if (organization && user?.isPlatformAdmin) {
         currentMembershipData = synthesizeOwnerMembership(organization)
+      } else if (organization && !organization.archivedAt) {
+        // Arquivada: só o Super Admin ainda abre (pra conferir/restaurar).
+        // Membro do Master ou da Diretoria acima dela entra como Dono.
+        const role = await networkRole(organization, await allMembershipsPromise, (id) =>
+          organizationRepository.findById(id),
+        )
+        if (role) currentMembershipData = synthesizeMembership(organization, role)
       }
     }
 

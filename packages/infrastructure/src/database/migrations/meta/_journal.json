@@ -442,6 +442,13 @@
       "when": 1797300000000,
       "tag": "0062_enable_rls_all_public_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797819447289,
+      "tag": "0063_lead_cpf_encryption",
+      "breakpoints": true
     }
   ]
 }

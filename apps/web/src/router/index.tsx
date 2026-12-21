@@ -47,10 +47,16 @@ const RankingPage = lazy(() =>
 const ComissoesPage = lazy(() =>
   import('../pages/comissoes/ComissoesPage').then((m) => ({ default: m.ComissoesPage })),
 )
+const AdmRedePage = lazy(() =>
+  import('../pages/adm-rede/AdmRedePage').then((m) => ({ default: m.AdmRedePage })),
+)
 const PublicProposalPage = lazy(() =>
   import('../pages/proposta/PublicProposalPage').then((m) => ({
     default: m.PublicProposalPage,
   })),
+)
+const LegalPage = lazy(() =>
+  import('../pages/legal/LegalPage').then((m) => ({ default: m.LegalPage })),
 )
 // App do celular (PWA) — /m
 const MobileLayout = lazy(() =>
@@ -112,6 +118,8 @@ export function AppRouter() {
         {/* Rota pública */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/p/:token" element={<PublicProposalPage />} />
+        <Route path="/termos" element={<LegalPage kind="termos" />} />
+        <Route path="/privacidade" element={<LegalPage kind="privacidade" />} />
 
         {/* Rotas protegidas */}
         <Route path="/app" element={<ProtectedRoute />}>
@@ -129,6 +137,9 @@ export function AppRouter() {
             path="pos-venda"
             element={<KanbanPage key="pos-venda" systemFunnel="POST_SALE" />}
           />
+          {/* Funis da rede — Administrativo do Master (network.backoffice) */}
+          <Route path="rede/:funil" element={<AdmRedePage />} />
+          <Route path="adm-rede" element={<AdmRedePage />} />
           <Route path="tarefas" element={<TarefasPage />} />
           <Route path="chat" element={<ChatPage />} />
           <Route path="chat/:conversationId" element={<ChatPage />} />
