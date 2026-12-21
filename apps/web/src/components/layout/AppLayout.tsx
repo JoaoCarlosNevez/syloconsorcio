@@ -402,7 +402,11 @@ export function AppLayout({ children }: AppLayoutProps) {
     (user?.user_metadata?.full_name as string | undefined) ??
     deriveDisplayName(user?.email)
   // O Dono não tem patente — pra ele o cartão mostra o papel.
-  const tier = membership ? visibleTier(membership) : null
+  // No Master e na Diretoria não há patente: o cartão mostra o papel na rede.
+  const tier =
+    membership && !isNetworkOrganization(membership.organizationType)
+      ? visibleTier(membership)
+      : null
 
   async function handleSignOut() {
     await signOut()
