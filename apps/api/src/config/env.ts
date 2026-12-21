@@ -57,6 +57,13 @@ const envSchema = z.object({
     (value) => value ?? 'fichas@sylocrm.com.br',
   ),
 
+  // LGPD — CPF do cliente criptografado no banco (AES-256-GCM) + HMAC pra
+  // achar duplicado. Cada uma: `openssl rand -base64 32`. Nunca trocar sem
+  // migrar os CPFs (os antigos deixam de abrir). Sem elas, o CPF fica em
+  // texto puro como antes (só aceitável em dev local).
+  CPF_ENCRYPTION_KEY: unsetIfEmpty(z.string().optional()),
+  CPF_HASH_KEY: unsetIfEmpty(z.string().optional()),
+
   // Observability — optional, activates Sentry when present
   SENTRY_DSN: z.string().url().optional(),
 })

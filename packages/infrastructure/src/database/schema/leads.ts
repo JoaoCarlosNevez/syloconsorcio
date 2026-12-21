@@ -75,7 +75,13 @@ export const leads = pgTable(
     profession: text('profession'),
     incomeCents: integer('income_cents'),
     maritalStatus: text('marital_status'),
+    // LEGADO: CPF em texto puro. Só lido como fallback até o backfill
+    // (scripts/encrypt-lead-cpfs.ts) criptografar tudo; depois sai do banco.
     cpf: text('cpf'),
+    // CPF criptografado (AES-256-GCM, ver crypto/cpf-cipher.ts) — pra mostrar.
+    cpfEncrypted: text('cpf_encrypted'),
+    // HMAC-SHA256 dos dígitos (chave secreta) — pra achar o mesmo CPF sem abrir.
+    cpfHash: text('cpf_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -84,6 +90,7 @@ export const leads = pgTable(
     index('leads_org_won_at_idx').on(table.organizationId, table.wonAt),
     index('leads_org_lost_at_idx').on(table.organizationId, table.lostAt),
     index('leads_org_created_at_idx').on(table.organizationId, table.createdAt),
+    index('leads_org_cpf_hash_idx').on(table.organizationId, table.cpfHash),
   ],
 )
 
