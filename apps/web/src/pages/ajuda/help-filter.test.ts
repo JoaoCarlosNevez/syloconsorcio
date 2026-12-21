@@ -26,7 +26,7 @@ import {
 // Espelho de apps/api/src/auth/permissions.ts (a fonte da verdade). O manual é
 // escrito em cima dela:
 //
-// permissão            | Dono | Supervisor | Administrativo | Vendedor | Master*
+// permissão            | Dono | Supervisor | Administrativo | Vendedor | Rede*
 // ---------------------|------|------------|----------------|----------|--------
 // lead.read            |  ✔   |     ✔      |       ✔        |    ✔     |
 // lead.create          |  ✔   |     ✔      |       ✔        |    ✔     |
@@ -34,8 +34,8 @@ import {
 // lead.assign          |  ✔   |     ✔      |       ✔        |          |
 // lead.delete          |  ✔   |     ✔      |                |          |
 // lead.manage_lost     |  ✔   |     ✔      |                |          |
-// user.invite          |  ✔   |     ✔      |                |          |
-// user.remove          |  ✔   |     ✔      |                |          |
+// user.invite          |  ✔   |     ✔      |                |          | Dono
+// user.remove          |  ✔   |     ✔      |                |          | Dono
 // team.goal_update     |  ✔   |     ✔      |                |          |
 // team.tier_update     |  ✔   |     ✔      |                |          |
 // team.role_update     |  ✔   |            |                |          |
@@ -48,14 +48,18 @@ import {
 // integration.manage   |  ✔   |            |                |          |
 // lead_queue.manage    |  ✔   |     ✔      |                |          |
 // network.read         |      |            |                |          |   ✔
+// network.backoffice   |      |            |                |          |  ADM
 // commission.manage    |  ✔   |     ✔      |                |          |
 //
-// * Master: qualquer papel numa organização MASTER recebe só estas duas.
+// * Rede = organização Master ou Diretoria (INCORPORADORA). Todo papel recebe
+//   reports.read + network.read; o Dono do Master/Diretoria também convida e
+//   desativa a equipe (user.invite/remove); o ADM do Master/Diretoria
+//   (BACKOFFICE) também trabalha os funis da rede (network.backoffice).
 
 const TASKS: HelpPermission[] = ['task.read', 'task.create', 'task.update', 'task.delete']
 
 const ROLE_PERMISSIONS: Record<HelpRole, readonly HelpPermission[]> = {
-  ADMIN: HELP_PERMISSIONS.filter((p) => p !== 'network.read'),
+  ADMIN: HELP_PERMISSIONS.filter((p) => p !== 'network.read' && p !== 'network.backoffice'),
   MANAGER: [
     'lead.read',
     'lead.create',
@@ -94,12 +98,41 @@ const SELLER = viewer('SELLER')
 const BACKOFFICE = viewer('BACKOFFICE')
 const MANAGER = viewer('MANAGER')
 const OWNER = viewer('ADMIN')
+const MASTER_OWNER_PERMISSIONS: readonly HelpPermission[] = [
+  ...MASTER_PERMISSIONS,
+  'user.invite',
+  'user.remove',
+]
+const MASTER_BACKOFFICE_PERMISSIONS: readonly HelpPermission[] = [
+  ...MASTER_PERMISSIONS,
+  'network.backoffice',
+]
+
+/** Dono do Master. */
 const MASTER: HelpViewer = {
-  permissions: MASTER_PERMISSIONS,
+  permissions: MASTER_OWNER_PERMISSIONS,
   role: 'ADMIN',
   organizationType: 'MASTER',
   isPlatformAdmin: false,
 }
+/** ADM do Master. */
+const MASTER_ADM: HelpViewer = {
+  permissions: MASTER_BACKOFFICE_PERMISSIONS,
+  role: 'BACKOFFICE',
+  organizationType: 'MASTER',
+  isPlatformAdmin: false,
+}
+/** Quem só acompanha a rede no Master (outro papel). */
+const MASTER_VIEWER: HelpViewer = {
+  permissions: MASTER_PERMISSIONS,
+  role: 'MANAGER',
+  organizationType: 'MASTER',
+  isPlatformAdmin: false,
+}
+/** Dono da Diretoria. */
+const DIRETORIA: HelpViewer = { ...MASTER, organizationType: 'INCORPORADORA' }
+/** ADM da Diretoria. */
+const DIRETORIA_ADM: HelpViewer = { ...MASTER_ADM, organizationType: 'INCORPORADORA' }
 
 function audiencesOf(sections: readonly HelpSection[]): HelpAudience[] {
   const out: HelpAudience[] = []
@@ -416,6 +449,54 @@ describe('HELP_MANUAL por papel', () => {
     expect(sections).not.toContain('patentes')
     for (const s of ['comercial', 'tarefas', 'chat', 'adm', 'pos-venda']) {
       expect(sections).not.toContain(s)
+    }
+  })
+
+  it('rede: o ADM trabalha os funis da rede, o Dono monta a equipe, quem acompanha só vê', () => {
+    const ids = (v: HelpViewer) => topicIds(filterManual(HELP_MANUAL, v))
+    for (const adm of [MASTER_ADM, DIRETORIA_ADM]) {
+      expect(ids(adm)).toContain('rede/funis-rede')
+      expect(ids(adm)).not.toContain('rede/equipe-rede')
+    }
+    for (const owner of [MASTER, DIRETORIA]) {
+      expect(ids(owner)).toContain('rede/equipe-rede')
+      expect(ids(owner)).not.toContain('rede/funis-rede')
+      // A equipe da Representação (patente, meta, papel) não vale na rede.
+      expect(ids(owner)).not.toContain('configuracoes/equipe')
+    }
+    expect(ids(MASTER_VIEWER)).toContain('rede/visao-master')
+    expect(ids(MASTER_VIEWER)).not.toContain('rede/funis-rede')
+    expect(ids(MASTER_VIEWER)).not.toContain('rede/equipe-rede')
+    for (const v of [SELLER, BACKOFFICE, MANAGER, OWNER]) {
+      expect(sectionIds(filterManual(HELP_MANUAL, v))).not.toContain('rede')
+    }
+  })
+
+  it('Diretoria: é rede, não Representação — sem funis, tarefas, patente nem ranking', () => {
+    for (const v of [DIRETORIA, DIRETORIA_ADM]) {
+      const forViewer = filterManual(HELP_MANUAL, v)
+      const sections = sectionIds(forViewer)
+      expect(sections).toEqual(expect.arrayContaining(['rede', 'comissoes']))
+      for (const s of ['comercial', 'adm', 'pos-venda', 'tarefas', 'chat', 'patentes', 'ranking']) {
+        expect(sections).not.toContain(s)
+      }
+      const text = JSON.stringify(forViewer)
+      expect(text).not.toContain('Você é **Vendedor**')
+      expect(text).not.toContain('Você é **Dono**:')
+      expect(text).not.toContain('**Ranking** — o pódio')
+    }
+    expect(JSON.stringify(filterManual(HELP_MANUAL, DIRETORIA))).toContain(
+      'Você está numa **Diretoria**',
+    )
+  })
+
+  it('CPF mascarado e Termos/Privacidade aparecem pra todo mundo que usa', () => {
+    for (const v of [SELLER, BACKOFFICE, MANAGER, OWNER, MASTER, DIRETORIA_ADM]) {
+      expect(topicIds(filterManual(HELP_MANUAL, v))).toContain('primeiros-passos/termos')
+    }
+    for (const v of [SELLER, BACKOFFICE, MANAGER, OWNER]) {
+      const found = searchManual(filterManual(HELP_MANUAL, v), 'cpf mascarado mostrar')
+      expect(topicIds(found).length).toBeGreaterThan(0)
     }
   })
 

@@ -703,21 +703,11 @@ function HubView({
       <div className={styles.hubFooter}>
         <span className={styles.hubVersion}>SyloCRM v2.0.0</span>
         <span className={styles.hubFooterDot}>·</span>
-        <a
-          href="https://sylocrm.com/termos"
-          target="_blank"
-          rel="noreferrer"
-          className={styles.hubFooterLink}
-        >
+        <a href="/termos" target="_blank" rel="noreferrer" className={styles.hubFooterLink}>
           Termos de uso
         </a>
         <span className={styles.hubFooterDot}>·</span>
-        <a
-          href="https://sylocrm.com/privacidade"
-          target="_blank"
-          rel="noreferrer"
-          className={styles.hubFooterLink}
-        >
+        <a href="/privacidade" target="_blank" rel="noreferrer" className={styles.hubFooterLink}>
           Política de privacidade
         </a>
         <span className={styles.hubFooterDot}>·</span>
@@ -725,15 +715,6 @@ function HubView({
           Suporte
         </a>
       </div>
-      <p className={styles.hubLegal}>
-        <a href="/termos" target="_blank" rel="noreferrer">
-          Termos de Uso
-        </a>
-        {' · '}
-        <a href="/privacidade" target="_blank" rel="noreferrer">
-          Política de Privacidade
-        </a>
-      </p>
     </div>
   )
 }
