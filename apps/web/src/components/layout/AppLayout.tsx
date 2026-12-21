@@ -548,6 +548,10 @@ export function AppLayout({ children }: AppLayoutProps) {
                 !membership ||
                 membership.permissions.includes(item.permission)) &&
               (item.path !== '/app/comissoes' || showsCommissionsTab(membership)) &&
+              // Master e Diretoria não têm ranking próprio (a tela fica vazia):
+              // o ranking da rede está no Início.
+              (item.path !== '/app/ranking' ||
+                !isNetworkOrganization(membership?.organizationType)) &&
               (!basePlan || isPathOnBasePlan(item.path)) &&
               !isPathBlockedForRole(membership, item.path) &&
               systemTab(item.path)?.isActive !== false,
