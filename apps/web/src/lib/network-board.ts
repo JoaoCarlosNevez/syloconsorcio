@@ -14,6 +14,9 @@ import type { Lead } from './leads-api'
 export interface NetworkRepresentation {
   id: string
   name: string
+  /** Master da Representação (a API manda; usado na Diretoria). */
+  masterId?: string | null
+  masterName?: string | null
 }
 
 export interface RepresentationBoardData {
