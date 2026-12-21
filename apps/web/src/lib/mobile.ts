@@ -1,6 +1,5 @@
 // Regras puras do app do celular (/m): links de ligação/WhatsApp, agrupamento
-// das tarefas por dia, leads "quentes" (abriram a proposta) e pra onde cada
-// aviso leva. As telas ficam em pages/mobile/.
+// das tarefas por dia e pra onde cada aviso leva. As telas ficam em pages/mobile/.
 
 import type { AppNotification } from './notifications-api'
 import type { Task } from './tasks-api'
@@ -73,34 +72,6 @@ export function taskTimeLabel(dueAt: string | null, now: Date): string {
     return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   }
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-}
-
-export interface HotLead {
-  leadId: string
-  name: string
-  viewedAt: string
-}
-
-/** Leads cujo cliente abriu a proposta nas últimas `windowMs` — o mais
- * recente primeiro, um por lead. */
-export function hotLeads(
-  notifications: readonly AppNotification[],
-  now: Date,
-  windowMs: number = DAY_MS,
-): HotLead[] {
-  const seen = new Set<string>()
-  const result: HotLead[] = []
-  const recent = [...notifications]
-    .filter((n) => n.type === 'proposal.viewed')
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  for (const notification of recent) {
-    const leadId = notification.metadata.leadId
-    if (typeof leadId !== 'string' || seen.has(leadId)) continue
-    if (now.getTime() - new Date(notification.createdAt).getTime() > windowMs) continue
-    seen.add(leadId)
-    result.push({ leadId, name: notification.title, viewedAt: notification.createdAt })
-  }
-  return result
 }
 
 /** Pra onde o toque num aviso leva dentro do app do celular. */

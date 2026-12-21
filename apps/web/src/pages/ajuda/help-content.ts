@@ -2033,7 +2033,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             title: 'As suas abas:',
             items: [
               {
-                text: '**Hoje** — leads da fila esperando você, clientes que acabaram de abrir a proposta e as tarefas do dia.',
+                text: '**Hoje** — leads da fila esperando você e as tarefas do dia.',
                 audience: { roles: ['SELLER'], none: ['reports.read', 'network.read'] },
               },
               {
