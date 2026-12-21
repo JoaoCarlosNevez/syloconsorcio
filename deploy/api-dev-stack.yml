@@ -32,6 +32,9 @@ services:
       VAPID_SUBJECT: ${VAPID_SUBJECT}
       # Envio da ficha pelo CRM (Resend). Vazia = desligado.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # LGPD: CPF criptografado (sem elas, o CPF fica em texto puro).
+      CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-}
+      CPF_HASH_KEY: ${CPF_HASH_KEY:-}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
     networks:
       - NevoNet
