@@ -55,6 +55,9 @@ const PublicProposalPage = lazy(() =>
     default: m.PublicProposalPage,
   })),
 )
+const LegalPage = lazy(() =>
+  import('../pages/legal/LegalPage').then((m) => ({ default: m.LegalPage })),
+)
 // App do celular (PWA) — /m
 const MobileLayout = lazy(() =>
   import('../pages/mobile/MobileLayout').then((m) => ({ default: m.MobileLayout })),
@@ -115,6 +118,8 @@ export function AppRouter() {
         {/* Rota pública */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/p/:token" element={<PublicProposalPage />} />
+        <Route path="/termos" element={<LegalPage kind="termos" />} />
+        <Route path="/privacidade" element={<LegalPage kind="privacidade" />} />
 
         {/* Rotas protegidas */}
         <Route path="/app" element={<ProtectedRoute />}>
