@@ -803,7 +803,12 @@ describe('GET /dashboard/master', () => {
       findChildOrganizationIds: vi.fn().mockResolvedValue(['rep-a']),
       findById: vi.fn(async (id: string) =>
         id === 'rep-a'
-          ? { id: 'rep-a', name: 'Filial A', salesGoalCents: null, type: OrganizationType.REPRESENTACAO }
+          ? {
+              id: 'rep-a',
+              name: 'Filial A',
+              salesGoalCents: null,
+              type: OrganizationType.REPRESENTACAO,
+            }
           : { id, name: 'Rede Teste', type: OrganizationType.MASTER },
       ),
     } as unknown as IOrganizationRepository

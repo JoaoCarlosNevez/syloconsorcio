@@ -101,6 +101,14 @@ export function formatCPF(raw: string): string {
   return result
 }
 
+/** CPF mascarado pra exibir: só os 6 dígitos do meio (***.456.789-**),
+ * como recomendado pra LGPD. Sem 11 dígitos, esconde tudo. */
+export function maskCPF(cpf: string): string {
+  const digits = cpf.replace(/\D/g, '')
+  if (digits.length !== 11) return '***.***.***-**'
+  return `***.${digits.slice(3, 6)}.${digits.slice(6, 9)}-**`
+}
+
 export function formatCota(valueCents: number, segment: string, quotaCount: number): string {
   const prefix = quotaCount > 1 ? `${quotaCount} Cotas` : 'Cota'
   return `${prefix} R$ ${formatBRL(valueCents)} (${segment})`

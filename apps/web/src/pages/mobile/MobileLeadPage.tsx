@@ -11,6 +11,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useCelebration } from '../../components/celebration'
 import { SendAboutClientModal } from '../../components/chat/SendAboutClientModal'
+import { MaskedCpf } from '../../components/cpf/MaskedCpf'
 import { useOpenClientConversation } from '../../hooks/useChat'
 import { type CallResult, useMobileLead } from '../../hooks/useMobileLead'
 import { useActiveOrganization } from '../../hooks/useOrganization'
@@ -202,7 +203,7 @@ export function MobileLeadPage() {
     { label: 'Profissão', value: lead.profession },
     { label: 'Renda', value: lead.incomeCents != null ? formatMoney(lead.incomeCents) : null },
     { label: 'Estado civil', value: lead.maritalStatus },
-    { label: 'CPF', value: lead.cpf },
+    { label: 'CPF', value: lead.cpf ? <MaskedCpf cpf={lead.cpf} /> : null },
   ]
 
   async function run(action: () => Promise<unknown>, success: string) {

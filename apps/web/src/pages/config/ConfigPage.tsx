@@ -725,6 +725,15 @@ function HubView({
           Suporte
         </a>
       </div>
+      <p className={styles.hubLegal}>
+        <a href="/termos" target="_blank" rel="noreferrer">
+          Termos de Uso
+        </a>
+        {' · '}
+        <a href="/privacidade" target="_blank" rel="noreferrer">
+          Política de Privacidade
+        </a>
+      </p>
     </div>
   )
 }

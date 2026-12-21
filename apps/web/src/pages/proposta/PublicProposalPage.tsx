@@ -148,6 +148,13 @@ function ProposalContent({ proposal }: { proposal: PublicProposal }) {
         <div className={styles.footerText}>
           {proposal.consultantName && <span>Consultor responsável: {proposal.consultantName}</span>}
           <span>Proposta pré-aprovada, sujeita à confirmação da administradora do consórcio.</span>
+          <span>
+            Seus dados são tratados conforme a{' '}
+            <a href="/privacidade" target="_blank" rel="noreferrer">
+              Política de Privacidade
+            </a>
+            .
+          </span>
         </div>
         <button type="button" className={styles.downloadBtn} onClick={handleDownload}>
           <DownloadIcon />

@@ -2302,3 +2302,15 @@ button.breadcrumbCurrent:hover {
   font-size: var(--cfg-text-xs);
   color: #64748b;
 }
+
+/* Termos de Uso e Política de Privacidade, no fim do hub. */
+.hubLegal {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.hubLegal a {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
