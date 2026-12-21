@@ -296,15 +296,6 @@
   margin-right: 4px;
 }
 
-.hotDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--color-accent-subtle);
-  flex: none;
-}
-
 .time {
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
@@ -1335,10 +1326,17 @@ select.input,
   font-variant-numeric: tabular-nums;
 }
 
-/* Sete abas (com Comissões): letra menor pra caber no celular estreito. */
+/* Seis abas (com Comissões): as colunas seguem a largura do rótulo e repartem
+   a sobra (ver MobileLayout) — "Comissões" ganha mais espaço que "Hoje" e não
+   estoura a gota da aba ativa no celular estreito (375px). */
+.tabbar.tabbarDense {
+  gap: 0;
+}
+
 .tabbarDense .tab {
   font-size: 10px;
-  letter-spacing: -0.01em;
+  padding-left: 4px;
+  padding-right: 4px;
 }
 
 /* Botão Fechar das folhas (além de tocar fora e do Esc). */
@@ -1701,12 +1699,13 @@ select.input,
   border-radius: 12px;
   padding: 7px 0 6px;
   color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
 .tabActive {
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
   color: var(--mobile-link);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tabActive::before {

@@ -53,11 +53,13 @@ function TabBar() {
   const unread = data?.unreadCount ?? 0
   const chatUnread = useChatUnread(organizationId).data?.count ?? 0
   const tabs = mobileTabs(profile)
+  // Seis abas não cabem em colunas iguais no celular estreito: cada uma segue o rótulo.
+  const dense = tabs.length >= 6
   return (
     <nav
-      className={tabs.length > 6 ? `${styles.tabbar} ${styles.tabbarDense}` : styles.tabbar}
+      className={dense ? `${styles.tabbar} ${styles.tabbarDense}` : styles.tabbar}
       aria-label="Navegação"
-      style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, ${dense ? 'auto' : '1fr'})` }}
     >
       {tabs.map((tab) => (
         <NavLink
