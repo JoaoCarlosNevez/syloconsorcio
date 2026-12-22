@@ -512,6 +512,19 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,
+    // O navegador reaproveita a checagem CORS (OPTIONS) por 10 min em vez de
+    // repeti-la antes de cada GET — o board da rede refaz dezenas por minuto.
+    maxAge: 600,
+  })
+
+  // Respostas da API nunca ficam no cache do navegador: trazem dados de
+  // clientes (LGPD) e o cache do front é o TanStack Query. Sem isso o Chrome
+  // ainda enfileira GETs iguais (ex: /funnels de 20 Representações, que só
+  // mudam o X-Organization-Id) esperando um poder servir o outro do cache.
+  // Rotas que definem Cache-Control (ex: ícones do PWA) mantêm o delas.
+  app.addHook('onSend', async (_request, reply, payload) => {
+    if (!reply.hasHeader('Cache-Control')) reply.header('Cache-Control', 'no-store')
+    return payload
   })
 
   // Limite do plugin fica ACIMA dos limites de negócio (2MB do ícone, ver
