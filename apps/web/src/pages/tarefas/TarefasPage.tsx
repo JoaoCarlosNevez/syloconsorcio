@@ -743,10 +743,16 @@ const STATUS_FILTER_OPTIONS: { value: TaskStatusFilter; label: string }[] = [
 export function TarefasPage() {
   const { organizationId, membership } = useActiveOrganization()
   const canAssign = membership?.permissions.includes('task.assign') ?? false
+  // Diretoria e Master não têm leads próprios: tarefa sempre avulsa, sem busca de leads.
+  const canReadLeads = membership?.permissions.includes('lead.read') ?? false
   const { data: currentUser } = useCurrentUser()
   const { data: teamData } = useTeamMembersQuery(organizationId)
   const members = teamData?.members ?? []
-  const { data: leadsData } = useLeadsQuery(organizationId, { pageSize: 100, outcome: 'todos' })
+  const { data: leadsData } = useLeadsQuery(
+    organizationId,
+    { pageSize: 100, outcome: 'todos' },
+    { enabled: canReadLeads },
+  )
   const leads = leadsData?.items ?? []
   const leadOptions = useMemo(
     () => leads.map((l) => ({ id: l.id, label: `${l.name} · ${l.phone}` })),
@@ -899,6 +905,7 @@ export function TarefasPage() {
         <TaskFormModal
           mode="create"
           leadOptions={leadOptions}
+          showLeadField={canReadLeads}
           members={members}
           currentUserId={currentUser.id}
           canAssign={canAssign}
@@ -912,6 +919,7 @@ export function TarefasPage() {
           mode="edit"
           initialTask={editingTask}
           leadOptions={leadOptions}
+          showLeadField={canReadLeads}
           members={members}
           currentUserId={currentUser.id}
           canAssign={canAssign}

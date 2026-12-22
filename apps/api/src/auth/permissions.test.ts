@@ -54,16 +54,25 @@ describe('Master', () => {
     expect(getPermissionsForMembership(OrganizationType.MASTER, Role.ADMIN)).toEqual([
       Permission.REPORTS_READ,
       Permission.NETWORK_READ,
+      Permission.TASK_READ,
+      Permission.TASK_CREATE,
+      Permission.TASK_UPDATE,
+      Permission.TASK_DELETE,
       Permission.USER_INVITE,
       Permission.USER_REMOVE,
+      Permission.TASK_ASSIGN,
     ])
   })
 
-  it('only monitors: reads the reports of its network, operates nothing', () => {
+  it('only monitors the network: reads its reports, plus own tasks and chat', () => {
     for (const role of [Role.MANAGER, Role.SELLER]) {
       expect(getPermissionsForMembership(OrganizationType.MASTER, role)).toEqual([
         Permission.REPORTS_READ,
         Permission.NETWORK_READ,
+        Permission.TASK_READ,
+        Permission.TASK_CREATE,
+        Permission.TASK_UPDATE,
+        Permission.TASK_DELETE,
       ])
     }
   })
@@ -72,7 +81,12 @@ describe('Master', () => {
     expect(getPermissionsForMembership(OrganizationType.MASTER, Role.BACKOFFICE)).toEqual([
       Permission.REPORTS_READ,
       Permission.NETWORK_READ,
+      Permission.TASK_READ,
+      Permission.TASK_CREATE,
+      Permission.TASK_UPDATE,
+      Permission.TASK_DELETE,
       Permission.NETWORK_BACKOFFICE,
+      Permission.TASK_ASSIGN,
     ])
   })
 
@@ -96,8 +110,13 @@ describe('Diretoria owner', () => {
     expect(getPermissionsForMembership(OrganizationType.INCORPORADORA, Role.ADMIN)).toEqual([
       Permission.REPORTS_READ,
       Permission.NETWORK_READ,
+      Permission.TASK_READ,
+      Permission.TASK_CREATE,
+      Permission.TASK_UPDATE,
+      Permission.TASK_DELETE,
       Permission.USER_INVITE,
       Permission.USER_REMOVE,
+      Permission.TASK_ASSIGN,
       Permission.NETWORK_BACKOFFICE,
     ])
   })
@@ -108,11 +127,15 @@ describe('Diretoria owner', () => {
     )
   })
 
-  it('whoever only follows the Diretoria network keeps read-only access', () => {
+  it('whoever only follows the Diretoria network reads it, plus own tasks and chat', () => {
     for (const role of [Role.MANAGER, Role.SELLER]) {
       expect(getPermissionsForMembership(OrganizationType.INCORPORADORA, role)).toEqual([
         Permission.REPORTS_READ,
         Permission.NETWORK_READ,
+        Permission.TASK_READ,
+        Permission.TASK_CREATE,
+        Permission.TASK_UPDATE,
+        Permission.TASK_DELETE,
       ])
     }
   })
@@ -124,6 +147,22 @@ describe('Comissões (commission.manage)', () => {
     expect(getPermissionsForRole(Role.MANAGER)).toContain(Permission.COMMISSION_MANAGE)
     expect(getPermissionsForRole(Role.SELLER)).not.toContain(Permission.COMMISSION_MANAGE)
     expect(getPermissionsForRole(Role.BACKOFFICE)).not.toContain(Permission.COMMISSION_MANAGE)
+  })
+})
+
+describe('Rede: Tarefas', () => {
+  it('everyone in the Diretoria and the Master works tasks; owner and ADM also assign', () => {
+    for (const type of [OrganizationType.MASTER, OrganizationType.INCORPORADORA]) {
+      for (const role of [Role.ADMIN, Role.MANAGER, Role.BACKOFFICE, Role.SELLER]) {
+        const permissions = getPermissionsForMembership(type, role)
+        expect(permissions).toContain(Permission.TASK_READ)
+        expect(permissions).toContain(Permission.TASK_CREATE)
+        expect(permissions.includes(Permission.TASK_ASSIGN)).toBe(
+          role === Role.ADMIN || role === Role.BACKOFFICE,
+        )
+        expect(permissions).not.toContain(Permission.LEAD_READ)
+      }
+    }
   })
 })
 

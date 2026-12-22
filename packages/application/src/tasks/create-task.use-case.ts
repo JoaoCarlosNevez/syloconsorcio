@@ -26,6 +26,7 @@ import { type INotificationRepository, NO_OP_NOTIFICATIONS } from '../ports/noti
 import type { IOrganizationRepository } from '../ports/organization.repository'
 import type { ITaskRepository, TaskRecord, TaskStatus } from '../ports/task.repository'
 import type { UseCase } from '../ports/use-case'
+import { isNetworkMembership } from './task-scope'
 
 export interface CreateTaskInput {
   userId: string
@@ -64,11 +65,10 @@ export class CreateTaskUseCase implements UseCase<CreateTaskInput, TaskRecord> {
     let leadName: string | null = null
     let leadContacted = false
     if (input.leadId) {
-      const scope = await resolveLeadScope(
-        input.membership,
-        input.userId,
-        this.organizationRepository,
-      )
+      // Diretoria e Master não ligam tarefa a lead das Representações.
+      const scope = isNetworkMembership(input.membership)
+        ? { organizationIds: [input.membership.organizationId] }
+        : await resolveLeadScope(input.membership, input.userId, this.organizationRepository)
       const lead = await this.leadRepository.findById(input.leadId, scope)
       if (!lead) {
         throw new ValidationError([{ field: 'leadId', message: 'Lead não encontrado.' }])

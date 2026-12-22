@@ -79,7 +79,20 @@ const SELLER_PERMISSIONS: readonly Permission[] = [
 // opera leads, equipe nem configurações de ninguém. Vale pra qualquer papel
 // numa organização MASTER (o tipo da organização define o teto, como no
 // DataScope).
-const MASTER_PERMISSIONS: readonly Permission[] = [Permission.REPORTS_READ, Permission.NETWORK_READ]
+// Tarefas e Chat valem pra todos da rede, dentro da própria organização
+// (tarefas pessoais e da equipe da Diretoria/Master; o Chat não pede permissão).
+const NETWORK_TASK_PERMISSIONS: readonly Permission[] = [
+  Permission.TASK_READ,
+  Permission.TASK_CREATE,
+  Permission.TASK_UPDATE,
+  Permission.TASK_DELETE,
+]
+
+const MASTER_PERMISSIONS: readonly Permission[] = [
+  Permission.REPORTS_READ,
+  Permission.NETWORK_READ,
+  ...NETWORK_TASK_PERMISSIONS,
+]
 
 // Dono do Master: o mesmo acompanhamento da rede e, além disso, a equipe do
 // próprio Master — convida, desativa e reativa (ex.: o Administrativo do
@@ -88,6 +101,7 @@ const MASTER_OWNER_PERMISSIONS: readonly Permission[] = [
   ...MASTER_PERMISSIONS,
   Permission.USER_INVITE,
   Permission.USER_REMOVE,
+  Permission.TASK_ASSIGN,
 ]
 
 // Administrativo do Master: os painéis da rede e os funis da rede (os cards de
@@ -97,6 +111,7 @@ const MASTER_OWNER_PERMISSIONS: readonly Permission[] = [
 const MASTER_BACKOFFICE_PERMISSIONS: readonly Permission[] = [
   ...MASTER_PERMISSIONS,
   Permission.NETWORK_BACKOFFICE,
+  Permission.TASK_ASSIGN,
 ]
 
 // Dono da Diretoria: o do Dono do Master e, além disso, os funis da rede
