@@ -8,6 +8,7 @@
 // aparece no funil dele. Cada card guarda a Representação e a etapa reais —
 // mover um card é mudar o stageId dele dentro da Representação dele.
 
+import type { BackofficeSummary } from './dashboard-api'
 import type { Funnel, FunnelStage } from './funnels-api'
 import type { Lead } from './leads-api'
 
@@ -82,4 +83,63 @@ export function buildNetworkColumns(data: readonly RepresentationBoardData[]): N
 /** A etapa desta coluna no funil da Representação do card (null se ela não tem). */
 export function stageForColumn(funnel: Funnel, columnKey: string): FunnelStage | null {
   return funnel.stages.find((stage) => stageKey(stage.name) === columnKey) ?? null
+}
+
+/** Card há mais que isto na mesma etapa = parado (o mesmo ADM_STALE_DAYS da API). */
+const STALE_DAYS = 2
+const OLDEST_LIMIT = 6
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export interface NetworkBackofficeSummary {
+  summary: BackofficeSummary
+  /** Representação de cada card da lista "há mais tempo" — pra abrir no board da rede. */
+  representationByLead: Map<string, string>
+}
+
+/** Resumo do funil ADM da rede inteira, no formato do início do Administrativo
+ * da Representação: colunas = etapas com o mesmo nome; na lista dos mais
+ * antigos, no lugar do vendedor, a Representação do card. */
+export function buildNetworkBackofficeSummary(
+  columns: readonly NetworkColumn[],
+  now: Date,
+): NetworkBackofficeSummary {
+  const days = (card: NetworkCard) =>
+    Math.max(0, (now.getTime() - new Date(card.lead.stageChangedAt).getTime()) / DAY_MS)
+  const average = (values: number[]) =>
+    values.length === 0
+      ? null
+      : Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 10) / 10
+  const all = columns.flatMap((column) => column.cards.map((card) => ({ card, column })))
+  const oldest = [...all]
+    .sort(
+      (a, b) =>
+        new Date(a.card.lead.stageChangedAt).getTime() -
+        new Date(b.card.lead.stageChangedAt).getTime(),
+    )
+    .slice(0, OLDEST_LIMIT)
+  return {
+    summary: {
+      id: 'rede',
+      name: 'ADM da rede',
+      stages: columns.map((column) => ({
+        id: column.key,
+        name: column.name,
+        color: column.color,
+        count: column.cards.length,
+        avgDaysInStage: average(column.cards.map(days)),
+        staleCount: column.cards.filter((card) => days(card) > STALE_DAYS).length,
+      })),
+      staleCount: all.filter(({ card }) => days(card) > STALE_DAYS).length,
+      oldest: oldest.map(({ card, column }) => ({
+        leadId: card.lead.id,
+        name: card.lead.name,
+        stageName: column.name,
+        daysInStage: Math.floor(days(card)),
+        sellerName: card.representation.name,
+      })),
+    },
+    representationByLead: new Map(
+      oldest.map(({ card }) => [card.lead.id, card.representation.id] as const),
+    ),
+  }
 }

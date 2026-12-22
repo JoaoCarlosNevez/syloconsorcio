@@ -682,7 +682,14 @@ function BackofficeCard({ data }: { data: ManagementDashboard }) {
 
 /** Funil ADM por etapa: cards, tempo médio, parados e os mais antigos. Usado
  * também no início do Administrativo (HomePage). */
-export function BackofficePanel({ adm }: { adm: BackofficeSummary }) {
+export function BackofficePanel({
+  adm,
+  onOpenCard,
+}: {
+  adm: BackofficeSummary
+  /** Abre o card em outro lugar (ADM da rede); padrão: o Kanban ADM. */
+  onOpenCard?: (leadId: string) => void
+}) {
   const navigate = useNavigate()
   const total = adm.stages.reduce((sum, stage) => sum + stage.count, 0)
   return (
@@ -730,9 +737,11 @@ export function BackofficePanel({ adm }: { adm: BackofficeSummary }) {
                 type="button"
                 className={styles.oldestRow}
                 onClick={() =>
-                  navigate('/app/adm', {
-                    state: { openLeadId: card.leadId, funnelId: adm.id },
-                  })
+                  onOpenCard
+                    ? onOpenCard(card.leadId)
+                    : navigate('/app/adm', {
+                        state: { openLeadId: card.leadId, funnelId: adm.id },
+                      })
                 }
               >
                 <span className={styles.oldestName}>{card.name}</span>
