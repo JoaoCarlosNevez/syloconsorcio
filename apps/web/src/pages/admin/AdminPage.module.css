@@ -323,3 +323,27 @@
   align-items: center;
   gap: 12px;
 }
+
+.confirmLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.confirmInput {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.confirmInput:focus {
+  outline: 2px solid var(--color-error-border);
+  outline-offset: 1px;
+}

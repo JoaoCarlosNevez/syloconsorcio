@@ -7,6 +7,7 @@ import {
   type UpdateOrganizationPayload,
   createPlatformUser,
   createRepresentation,
+  deleteOrganization,
   deletePlatformUser,
   getOrganizationFunnels,
   getOrganizationMembers,
@@ -109,6 +110,18 @@ export function useDeletePlatformUser() {
     mutationFn: deletePlatformUser,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'platform-members'] })
+    },
+  })
+}
+
+export function useDeleteOrganization() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteOrganization,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin'] })
+      // A troca de empresa do próprio Super Admin pode perder a organização.
+      queryClient.invalidateQueries({ queryKey: ['auth', 'memberships'] })
     },
   })
 }

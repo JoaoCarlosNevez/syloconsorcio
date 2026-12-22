@@ -257,6 +257,15 @@ export type {
 } from './organizations/create-platform-user.use-case'
 
 export { DeletePlatformUserUseCase } from './organizations/delete-platform-user.use-case'
+export { DeleteOrganizationUseCase } from './organizations/delete-organization.use-case'
+export type {
+  DeleteOrganizationInput,
+  DeleteOrganizationOutput,
+} from './organizations/delete-organization.use-case'
+export type {
+  DeletedOrganizationData,
+  IOrganizationDeletionRepository,
+} from './ports/organization-deletion.repository'
 export type { DeletePlatformUserInput } from './organizations/delete-platform-user.use-case'
 
 export { InviteTeamMemberUseCase } from './team/invite-team-member.use-case'

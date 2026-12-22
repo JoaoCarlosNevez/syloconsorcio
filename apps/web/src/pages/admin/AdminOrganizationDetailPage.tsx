@@ -37,6 +37,7 @@ import type { Organization } from '../../lib/organizations-api'
 import type { TeamMember } from '../../lib/team-api'
 import { AdhesionFieldsSection } from './AdhesionFieldsSection'
 import styles from './AdminPage.module.css'
+import { DeleteOrganizationModal } from './DeleteOrganizationModal'
 
 const TYPE_LABEL: Record<Organization['type'], string> = {
   INCORPORADORA: 'Diretoria',
@@ -60,6 +61,7 @@ export function AdminOrganizationDetailPage() {
   const uploadIcon = useUploadOrganizationIcon(id ?? '')
   const setArchived = useSetOrganizationArchived(id ?? '')
   const [confirmArchive, setConfirmArchive] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const { toast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -456,6 +458,25 @@ export function AdminOrganizationDetailPage() {
                 </Button>
               </div>
             )}
+
+            <div className={styles.archiveZone}>
+              <div>
+                <h2 className={styles.sectionTitle}>Apagar instância</h2>
+                <p className={styles.muted}>
+                  Apaga de vez a organização e tudo dela. Diferente de arquivar, não dá pra
+                  restaurar.
+                </p>
+              </div>
+              <Button type="button" variant="danger" onClick={() => setConfirmDelete(true)}>
+                Apagar
+              </Button>
+            </div>
+
+            <DeleteOrganizationModal
+              organization={organization}
+              open={confirmDelete}
+              onClose={() => setConfirmDelete(false)}
+            />
 
             <Modal
               open={confirmArchive}
