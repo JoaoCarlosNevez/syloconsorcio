@@ -128,4 +128,31 @@ describe('ListTasksUseCase', () => {
 
     expect(taskRepository.list).toHaveBeenCalledWith(expect.anything(), 1, 100)
   })
+
+  it('keeps the Diretoria and the Master to their own organization, not the network', async () => {
+    for (const [organizationType, dataScope] of [
+      [OrganizationType.MASTER, DataScope.MASTER],
+      [OrganizationType.INCORPORADORA, DataScope.INCORPORADORA],
+    ] as const) {
+      const membership: MembershipContext = {
+        organizationId: ORG_ID,
+        organizationType,
+        organizationName: 'Rede Teste',
+        organizationIconUrl: null,
+        organizationSecondaryColor: null,
+        tier: 'bronze',
+        role: Role.BACKOFFICE,
+        dataScope,
+        permissions: [],
+      }
+      const organizationRepository = buildOrganizationRepository()
+      vi.mocked(organizationRepository.findChildOrganizationIds).mockResolvedValue(['rep-01'])
+      const taskRepository = buildTaskRepository()
+      const useCase = new ListTasksUseCase(taskRepository, organizationRepository)
+
+      await useCase.execute({ userId: USER_ID, membership })
+
+      expect(taskRepository.list).toHaveBeenCalledWith({ organizationIds: [ORG_ID] }, 1, 25)
+    }
+  })
 })

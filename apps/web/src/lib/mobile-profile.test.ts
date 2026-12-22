@@ -23,8 +23,14 @@ describe('mobileProfile', () => {
     expect(mobileProfile(null)).toBe('vendedor')
   })
 
-  it('gives the Master the network, commissions and profile', () => {
-    expect(mobileTabs('master').map((tab) => tab.label)).toEqual(['Rede', 'Comissões', 'Perfil'])
+  it('gives the Diretoria and the Master the network, tasks, commissions, chat and profile', () => {
+    expect(mobileTabs('master').map((tab) => tab.label)).toEqual([
+      'Rede',
+      'Tarefas',
+      'Comissões',
+      'Chat',
+      'Perfil',
+    ])
     expect(mobileTabs('adm').map((tab) => tab.label)).toEqual([
       'Hoje',
       'Funis',

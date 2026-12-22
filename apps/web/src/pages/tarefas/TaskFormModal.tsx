@@ -52,6 +52,8 @@ export interface TaskFormModalProps {
   fixedLeadId?: string | null
   fixedLeadLabel?: string
   leadOptions: TaskLeadOption[]
+  /** Falso pra quem não vê leads (Diretoria, Master): a tarefa fica avulsa. */
+  showLeadField?: boolean
   members: TeamMember[]
   currentUserId: string
   /** Sem task.assign (Vendedor), o seletor de Responsável nem aparece — toda
@@ -68,6 +70,7 @@ export function TaskFormModal({
   fixedLeadId,
   fixedLeadLabel,
   leadOptions,
+  showLeadField = true,
   members,
   currentUserId,
   canAssign,
@@ -175,32 +178,34 @@ export function TaskFormModal({
             </select>
           </label>
 
-          <div className={styles.ntLabel}>
-            <label htmlFor="task-form-lead">Lead / Cliente</label>
-            {fixedLeadId !== undefined ? (
-              <input
-                id="task-form-lead"
-                className={styles.ntInput}
-                type="text"
-                value={fixedLeadLabel ?? '—'}
-                disabled
-              />
-            ) : (
-              <select
-                id="task-form-lead"
-                className={styles.ntSelect}
-                value={leadId}
-                onChange={(e) => setLeadId(e.target.value)}
-              >
-                <option value="">Nenhum (tarefa avulsa)</option>
-                {leadOptions.map((lead) => (
-                  <option key={lead.id} value={lead.id}>
-                    {lead.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+          {(showLeadField || fixedLeadId !== undefined) && (
+            <div className={styles.ntLabel}>
+              <label htmlFor="task-form-lead">Lead / Cliente</label>
+              {fixedLeadId !== undefined ? (
+                <input
+                  id="task-form-lead"
+                  className={styles.ntInput}
+                  type="text"
+                  value={fixedLeadLabel ?? '—'}
+                  disabled
+                />
+              ) : (
+                <select
+                  id="task-form-lead"
+                  className={styles.ntSelect}
+                  value={leadId}
+                  onChange={(e) => setLeadId(e.target.value)}
+                >
+                  <option value="">Nenhum (tarefa avulsa)</option>
+                  {leadOptions.map((lead) => (
+                    <option key={lead.id} value={lead.id}>
+                      {lead.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
 
           {canAssign && (
             <label className={styles.ntLabel}>
