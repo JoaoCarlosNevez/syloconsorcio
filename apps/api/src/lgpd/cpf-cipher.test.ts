@@ -19,7 +19,11 @@ describe('CpfCipher', () => {
 
   it('refuses a tampered value', () => {
     const value = cipher.encrypt('12345678909')
-    const tampered = `${value.slice(0, -2)}AA`
+    // Troca um caractere do meio por outro diferente (trocar o fim às vezes
+    // não mudava nada: os bits finais do base64 podem ser só preenchimento).
+    const middle = Math.floor(value.length / 2)
+    const swapped = value[middle] === 'A' ? 'B' : 'A'
+    const tampered = `${value.slice(0, middle)}${swapped}${value.slice(middle + 1)}`
     expect(() => cipher.decrypt(tampered)).toThrow()
   })
 
