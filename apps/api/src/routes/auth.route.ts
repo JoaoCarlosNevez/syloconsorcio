@@ -204,7 +204,17 @@ export const authRoute: FastifyPluginAsync<AuthRouteOptions> = async (fastify, o
     const memberships = await options.membershipRepository.findActiveByUserId(identity?.id ?? '')
 
     const user = await options.userRepository.findById(identity?.id ?? '')
-    const isNetworkMember = memberships.some(
+    // O ADM da Diretoria não troca pra dentro da rede pelo seletor: fica só na
+    // Diretoria. Os cards das Representações ele abre pelo quadro ADM da rede
+    // (o acesso continua — tenantMiddleware não muda).
+    const switchingMemberships = memberships.filter(
+      (membership) =>
+        !(
+          membership.organizationType === OrganizationType.INCORPORADORA &&
+          membership.role === Role.BACKOFFICE
+        ),
+    )
+    const isNetworkMember = switchingMemberships.some(
       (membership) =>
         membership.organizationType === OrganizationType.MASTER ||
         membership.organizationType === OrganizationType.INCORPORADORA,
@@ -215,8 +225,8 @@ export const authRoute: FastifyPluginAsync<AuthRouteOptions> = async (fastify, o
 
     const allOrganizations = await options.organizationRepository.list()
     const membershipOrgIds = new Set(memberships.map((m) => m.organizationId))
-    // Todo membro do Master ou da Diretoria (o ADM inclusive) troca pra
-    // dentro da rede abaixo dele como Dono.
+    // Membro do Master (o ADM inclusive) ou da Diretoria (menos o ADM) troca
+    // pra dentro da rede abaixo dele como Dono.
     const organizationsById = new Map(allOrganizations.map((org) => [org.id, org]))
     const findOrganization = (id: string) => organizationsById.get(id) ?? null
     const candidates = allOrganizations.filter(
@@ -226,7 +236,7 @@ export const authRoute: FastifyPluginAsync<AuthRouteOptions> = async (fastify, o
       candidates.map((organization) =>
         user?.isPlatformAdmin
           ? Role.ADMIN
-          : networkRole(organization, memberships, findOrganization),
+          : networkRole(organization, switchingMemberships, findOrganization),
       ),
     )
     const syntheticMemberships = candidates
