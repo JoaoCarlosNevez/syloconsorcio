@@ -32,6 +32,7 @@ import {
   useMoveNetworkCard,
   useNetworkBoard,
   useNetworkRepresentationsQuery,
+  usePrefetchOtherNetworkBoards,
 } from '../../hooks/useNetworkBackoffice'
 import { ActiveOrganizationOverride, useActiveOrganization } from '../../hooks/useOrganization'
 import type { Funnel } from '../../lib/funnels-api'
@@ -435,6 +436,11 @@ export function AdmRedePage() {
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban')
   const search = useDebouncedValue(searchQuery.trim())
   const board = useNetworkBoard(representations, networkFunnel.kind, { outcome, search })
+  usePrefetchOtherNetworkBoards(
+    representations,
+    networkFunnel.kind,
+    representations.length > 0 && !board.isLoading,
+  )
   const [filter, setFilter] = useState<string>(ALL)
   const [masterFilter, setMasterFilter] = useState<string>(ALL)
 
