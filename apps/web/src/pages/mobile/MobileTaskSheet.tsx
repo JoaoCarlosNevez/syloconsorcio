@@ -46,6 +46,8 @@ export function MobileTaskSheet({
 }) {
   const { organizationId, membership } = useActiveOrganization()
   const canAssign = membership?.permissions.includes('task.assign') ?? false
+  // Diretoria e Master não têm leads próprios: tarefa sempre avulsa.
+  const canReadLeads = membership?.permissions.includes('lead.read') ?? false
   const { data: currentUser } = useCurrentUser()
   const team = useTeamMembersQuery(canAssign ? organizationId : null)
   const members = (team.data?.members ?? []).filter((m) => m.status === 'ACTIVE')
@@ -157,7 +159,9 @@ export function MobileTaskSheet({
             <input className={styles.input} value={lead.name} disabled />
           </label>
         ) : (
-          <LeadPicker organizationId={organizationId} picked={shownLead} onPick={pickLead} />
+          canReadLeads && (
+            <LeadPicker organizationId={organizationId} picked={shownLead} onPick={pickLead} />
+          )
         )}
 
         {canAssign && (
