@@ -287,7 +287,7 @@ function SalesCard({ data }: { data: ManagementDashboard }) {
     <StatCard
       label="Vendas"
       value={formatMoneyShort(wonValueCents)}
-      caption={`Valor ganho ${PERIOD_NOUN[data.period]}`}
+      caption={`Valor que entrou no ADM ${PERIOD_NOUN[data.period]}`}
       icon={<TrophyIcon />}
       tone="gold"
       comparison={comparisonOf(data, 'wonValueCentsPercent')}
@@ -572,7 +572,7 @@ function PeriodCards({
       <StatCard
         label="Taxa de conversão"
         value={formatPercent(data.summary.conversionPercent)}
-        caption={`Ganhos ÷ (ganhos + perdidos) ${noun}`}
+        caption={`Vendas ÷ (vendas + perdidos) ${noun}`}
         icon={<TrendIcon />}
         comparison={comparisonOf(data, 'conversionPoints')}
       />

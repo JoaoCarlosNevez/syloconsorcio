@@ -863,7 +863,7 @@ function SellerHome() {
 
                 <div className={styles.kpiCard}>
                   <div className={styles.kpiTopRow}>
-                    <span className={styles.kpiLabel}>Valor Total Ganho</span>
+                    <span className={styles.kpiLabel}>Valor Total Vendido</span>
                     <span className={styles.kpiIconSlot}>
                       <svg
                         width="16"

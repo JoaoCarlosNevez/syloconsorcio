@@ -255,6 +255,63 @@ describe('commission dates (Brasília)', () => {
 })
 
 describe('syncLeadCommissions', () => {
+  it('a card created straight in the ADM is a sale: commissions dated by the ADM entry', async () => {
+    const enteredAt = new Date('2026-12-02T13:00:00Z') // quarta
+    const admCard: LeadRecord = {
+      ...LEAD,
+      wonAt: null,
+      clientId: null,
+      quotaCount: 1,
+      createdAt: enteredAt,
+    }
+    const repository = fakeRepository()
+    await syncLeadCommissions(repository, {
+      lead: admCard,
+      quotas: [],
+      adhesionSellerUserId: null,
+      fallbackSellerUserId: 'actor',
+      mode: 'create',
+      soldAt: enteredAt,
+    })
+    expect(repository.rows.find((row) => row.kind === 'SELLER')).toMatchObject({
+      wonAt: enteredAt,
+      expectedPayDate: '2026-12-04',
+      sellerUserId: SELLER_ID,
+    })
+
+    // A ficha salva depois acerta o vendedor e as cotas da mesma venda.
+    await syncLeadCommissions(repository, {
+      lead: admCard,
+      quotas: [quota({ assetValueCents: 100_000_00 }), quota({ assetValueCents: 200_000_00 })],
+      adhesionSellerUserId: 'seller-ficha',
+      fallbackSellerUserId: 'actor',
+      mode: 'update',
+    })
+    const own = repository.rows.filter((row) => row.kind === 'SELLER')
+    expect(own).toHaveLength(2)
+    expect(own.every((row) => row.sellerUserId === 'seller-ficha')).toBe(true)
+  })
+
+  it('a reopened Comercial lead keeps ignoring ficha saves', async () => {
+    const repository = fakeRepository()
+    await syncLeadCommissions(repository, {
+      lead: { ...LEAD, clientId: null, createdAt: new Date('2026-11-01T12:00:00Z') },
+      quotas: [],
+      adhesionSellerUserId: null,
+      fallbackSellerUserId: 'actor',
+      mode: 'create',
+    })
+    const before = repository.rows.length
+    await syncLeadCommissions(repository, {
+      lead: { ...LEAD, wonAt: null, clientId: null, createdAt: new Date('2026-11-01T12:00:00Z') },
+      quotas: [quota(), quota()],
+      adhesionSellerUserId: 'seller-ficha',
+      fallbackSellerUserId: 'actor',
+      mode: 'update',
+    })
+    expect(repository.rows).toHaveLength(before)
+  })
+
   it('creates one commission per quota on the win, with credit and percent from the ficha', async () => {
     const repository = fakeRepository()
     await syncLeadCommissions(repository, {
