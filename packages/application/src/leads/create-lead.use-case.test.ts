@@ -5,6 +5,7 @@
 
 import { AuthorizationError, Role, ValidationError } from '@sylocrm/domain'
 import { describe, expect, it, vi } from 'vitest'
+import type { ICommissionRepository } from '../ports/commission.repository'
 import type { FunnelRecord, IFunnelRepository } from '../ports/funnel.repository'
 import type { ILeadRepository, LeadRecord } from '../ports/lead.repository'
 import { CreateLeadUseCase } from './create-lead.use-case'
@@ -111,6 +112,55 @@ describe('CreateLeadUseCase', () => {
     await expect(
       useCase.execute({ ...VALID_INPUT, actorRole: Role.BACKOFFICE }),
     ).resolves.toBeDefined()
+  })
+
+  it('a card created straight in the ADM is a sale: its commissions are born', async () => {
+    const created = { ...EXISTING_LEAD, id: 'lead-adm', clientId: null, assignedUserId: null }
+    const leadRepository = buildLeadRepository({ create: vi.fn().mockResolvedValue(created) })
+    const funnelRepository = buildFunnelRepository({
+      findById: vi.fn().mockResolvedValue({ ...SAMPLE_FUNNEL, kind: 'BACKOFFICE' }),
+    })
+    const createMany = vi.fn()
+    const commissionRepository = {
+      listByLead: vi.fn().mockResolvedValue([]),
+      findSupervisorUserId: vi.fn().mockResolvedValue(null),
+      createMany,
+    } as unknown as ICommissionRepository
+    const useCase = new CreateLeadUseCase(
+      leadRepository,
+      funnelRepository,
+      undefined,
+      commissionRepository,
+    )
+
+    await useCase.execute({ ...VALID_INPUT, createdByUserId: 'adm-01', actorRole: Role.BACKOFFICE })
+
+    expect(createMany).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'SELLER',
+          leadId: 'lead-adm',
+          sellerUserId: 'adm-01',
+          wonAt: created.createdAt,
+        }),
+      ]),
+    )
+  })
+
+  it('a lead created in a sales funnel has no commission until it is won', async () => {
+    const createMany = vi.fn()
+    const commissionRepository = {
+      listByLead: vi.fn().mockResolvedValue([]),
+      createMany,
+    } as unknown as ICommissionRepository
+    const useCase = new CreateLeadUseCase(
+      buildLeadRepository(),
+      buildFunnelRepository(),
+      undefined,
+      commissionRepository,
+    )
+    await useCase.execute({ ...VALID_INPUT, createdByUserId: 'seller-01' })
+    expect(createMany).not.toHaveBeenCalled()
   })
 
   it('does not create a lead in a turned-off funnel', async () => {

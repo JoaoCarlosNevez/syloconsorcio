@@ -11,13 +11,12 @@ import type {
 } from '@sylocrm/application'
 import { and, count, eq, gte, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm'
 import type { Database } from '../client'
-import { funnels, leadOffers, leadProposals, leads, tasks } from '../schema'
+import { funnels, leadAdhesions, leadOffers, leadProposals, leads, tasks } from '../schema'
+import { admJoins, admOriginLead, admSellerUserId, admValueCents, enteredAdm } from './adm-entries'
 
-/** Dono da venda: o responsável no momento do Ganho (coalesce só cobre ganhos
- * antigos sem a coluna preenchida). */
+/** Quem marcou como Ganho (o gráfico de cada funil conta os ganhos dele; as
+ * vendas dos relatórios são a entrada no ADM). */
 const wonBy = sql<string | null>`coalesce(${leads.wonByUserId}, ${leads.assignedUserId})`
-/** Valor da venda no momento do Ganho (mesmo fallback). */
-const wonValue = sql<number>`coalesce(${leads.wonValueCents}, ${leads.valueCents})`
 
 /** Instante como parâmetro: dentro de sql`` cru o driver não converte Date. */
 const at = (date: Date) => sql`${date.toISOString()}::timestamptz`
@@ -63,11 +62,10 @@ export class DrizzleManagementDashboardRepository implements IManagementDashboar
     const fromAt = at(from)
     const toAt = at(to)
     const createdInPeriod = enteredSales(from, to)
-    const wonInPeriod = sql`${funnels.isDefault} and ${leads.wonAt} >= ${fromAt} and ${leads.wonAt} < ${toAt}`
     const lostInPeriod = sql`${funnels.isDefault} and ${leads.lostAt} >= ${fromAt} and ${leads.lostAt} < ${toAt}`
-    // Entradas e perdas contam pro responsável atual; a venda conta pra quem
-    // ganhou, pelo valor do momento do Ganho (reatribuir depois não move a
-    // venda) — por isso são duas consultas com agrupamentos diferentes.
+    // Entradas e perdas contam pro responsável atual; a venda é a entrada no
+    // ADM (ver adm-entries.ts), creditada a quem vendeu — por isso são duas
+    // consultas com agrupamentos diferentes.
     const [activityRows, wonRows] = await Promise.all([
       this.db
         .select({
@@ -81,14 +79,16 @@ export class DrizzleManagementDashboardRepository implements IManagementDashboar
         .groupBy(leads.assignedUserId),
       this.db
         .select({
-          wonByUserId: wonBy,
+          wonByUserId: admSellerUserId,
           wonCount: count(),
-          wonValueCents: sql<number>`coalesce(sum(${wonValue}), 0)`.mapWith(Number),
+          wonValueCents: sql<number>`coalesce(sum(${admValueCents}), 0)`.mapWith(Number),
         })
         .from(leads)
-        .innerJoin(funnels, eq(funnels.id, leads.funnelId))
-        .where(and(eq(leads.organizationId, organizationId), wonInPeriod))
-        .groupBy(wonBy),
+        .innerJoin(funnels, admJoins.funnel)
+        .leftJoin(leadAdhesions, admJoins.adhesion)
+        .leftJoin(admOriginLead, admJoins.origin)
+        .where(enteredAdm(organizationId, from, to))
+        .groupBy(admSellerUserId),
     ])
 
     const byUser = new Map<string | null, AssigneePeriodStats>()
@@ -123,7 +123,9 @@ export class DrizzleManagementDashboardRepository implements IManagementDashboar
     // Primeira resposta: nunca negativa (contato registrado antes da entrada,
     // ex: lead importado com data antiga, conta como imediato).
     const responseSeconds = sql`greatest(0, extract(epoch from (${leads.firstContactAt} - ${leads.createdAt})))`
-    const cycleSeconds = sql`greatest(0, extract(epoch from (${leads.wonAt} - ${leads.createdAt})))`
+    // Ciclo de venda: da entrada do lead no Comercial até o card entrar no ADM
+    // (só cópias — card criado direto no ADM não tem ciclo).
+    const cycleSeconds = sql`greatest(0, extract(epoch from (${leads.createdAt} - ${admOriginLead.createdAt})))`
     const [firstResponse, salesCycle, lostReasons, activities, proposals] = await Promise.all([
       this.db
         .select({
@@ -136,23 +138,20 @@ export class DrizzleManagementDashboardRepository implements IManagementDashboar
         .innerJoin(funnels, eq(funnels.id, leads.funnelId))
         .where(and(eq(leads.organizationId, organizationId), enteredSales(from, to)))
         .groupBy(leads.assignedUserId),
-      // Mesmo recorte das vendas (statsByAssignee): Ganho no funil padrão,
-      // creditado a quem ganhou.
+      // Mesmo recorte das vendas (statsByAssignee): entrada no ADM, creditada a
+      // quem vendeu — só as que vieram do Comercial.
       this.db
         .select({
-          assignedUserId: wonBy,
+          assignedUserId: admSellerUserId,
           wonCount: count(),
           totalCycleSeconds: sql<number>`coalesce(sum(${cycleSeconds}), 0)`.mapWith(Number),
         })
         .from(leads)
-        .innerJoin(funnels, eq(funnels.id, leads.funnelId))
-        .where(
-          and(
-            eq(leads.organizationId, organizationId),
-            sql`${funnels.isDefault} and ${leads.wonAt} >= ${fromAt} and ${leads.wonAt} < ${toAt}`,
-          ),
-        )
-        .groupBy(wonBy),
+        .innerJoin(funnels, admJoins.funnel)
+        .leftJoin(leadAdhesions, admJoins.adhesion)
+        .innerJoin(admOriginLead, admJoins.origin)
+        .where(enteredAdm(organizationId, from, to))
+        .groupBy(admSellerUserId),
       // Mesmo recorte das perdas (statsByAssignee): funil padrão, responsável atual.
       this.db
         .select({

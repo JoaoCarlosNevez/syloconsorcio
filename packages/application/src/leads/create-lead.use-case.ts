@@ -9,10 +9,17 @@
 // duplicação "passar o bastão" (ver duplicate-lead-record.ts), que chama
 // leadRepository.create() diretamente: ali não é uma disputa entre vendedores,
 // é o mesmo negócio sendo encaminhado de propósito pra outro setor/funil.
+//
+// Card criado direto no ADM é uma venda (quem não usa o Comercial): nascem as
+// comissões, com a entrada no ADM no lugar do Ganho. Vendedor: o responsável
+// pelo card ou, sem ele, quem criou — a ficha de adesão salva depois acerta o
+// vendedor e as cotas.
 
 import { type Role, ValidationError } from '@sylocrm/domain'
+import { syncLeadCommissions } from '../commissions/commission.use-cases'
 import { INACTIVE_FUNNEL_MESSAGE, assertCanChangeLeadsInFunnel } from '../funnels/system-funnels'
 import { type IActivityLogRepository, NO_OP_ACTIVITY_LOG } from '../ports/activity-log.repository'
+import type { ICommissionRepository } from '../ports/commission.repository'
 import type { IFunnelRepository } from '../ports/funnel.repository'
 import type { ILeadRepository, LeadRecord } from '../ports/lead.repository'
 import type { UseCase } from '../ports/use-case'
@@ -41,6 +48,7 @@ export class CreateLeadUseCase implements UseCase<CreateLeadInput, LeadRecord> {
     private readonly leadRepository: ILeadRepository,
     private readonly funnelRepository: IFunnelRepository,
     private readonly activityLog: IActivityLogRepository = NO_OP_ACTIVITY_LOG,
+    private readonly commissionRepository: ICommissionRepository | null = null,
   ) {}
 
   async execute(input: CreateLeadInput): Promise<LeadRecord> {
@@ -82,6 +90,18 @@ export class CreateLeadUseCase implements UseCase<CreateLeadInput, LeadRecord> {
         source: lead.source,
       },
     })
+
+    const seller = lead.assignedUserId ?? createdByUserId
+    if (this.commissionRepository && funnel.kind === 'BACKOFFICE' && seller) {
+      await syncLeadCommissions(this.commissionRepository, {
+        lead,
+        quotas: [],
+        adhesionSellerUserId: null,
+        fallbackSellerUserId: seller,
+        mode: 'create',
+        soldAt: lead.createdAt,
+      })
+    }
 
     return lead
   }

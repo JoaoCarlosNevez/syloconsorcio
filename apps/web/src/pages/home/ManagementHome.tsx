@@ -287,7 +287,7 @@ function SalesCard({ data }: { data: ManagementDashboard }) {
     <StatCard
       label="Vendas"
       value={formatMoneyShort(wonValueCents)}
-      caption={`Valor ganho ${PERIOD_NOUN[data.period]}`}
+      caption={`Valor que entrou no ADM ${PERIOD_NOUN[data.period]}`}
       icon={<TrophyIcon />}
       tone="gold"
       comparison={comparisonOf(data, 'wonValueCentsPercent')}
@@ -572,7 +572,7 @@ function PeriodCards({
       <StatCard
         label="Taxa de conversão"
         value={formatPercent(data.summary.conversionPercent)}
-        caption={`Ganhos ÷ (ganhos + perdidos) ${noun}`}
+        caption={`Vendas ÷ (vendas + perdidos) ${noun}`}
         icon={<TrendIcon />}
         comparison={comparisonOf(data, 'conversionPoints')}
       />
@@ -682,7 +682,14 @@ function BackofficeCard({ data }: { data: ManagementDashboard }) {
 
 /** Funil ADM por etapa: cards, tempo médio, parados e os mais antigos. Usado
  * também no início do Administrativo (HomePage). */
-export function BackofficePanel({ adm }: { adm: BackofficeSummary }) {
+export function BackofficePanel({
+  adm,
+  onOpenCard,
+}: {
+  adm: BackofficeSummary
+  /** Abre o card em outro lugar (ADM da rede); padrão: o Kanban ADM. */
+  onOpenCard?: (leadId: string) => void
+}) {
   const navigate = useNavigate()
   const total = adm.stages.reduce((sum, stage) => sum + stage.count, 0)
   return (
@@ -730,9 +737,11 @@ export function BackofficePanel({ adm }: { adm: BackofficeSummary }) {
                 type="button"
                 className={styles.oldestRow}
                 onClick={() =>
-                  navigate('/app/adm', {
-                    state: { openLeadId: card.leadId, funnelId: adm.id },
-                  })
+                  onOpenCard
+                    ? onOpenCard(card.leadId)
+                    : navigate('/app/adm', {
+                        state: { openLeadId: card.leadId, funnelId: adm.id },
+                      })
                 }
               >
                 <span className={styles.oldestName}>{card.name}</span>

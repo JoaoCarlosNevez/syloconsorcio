@@ -14,10 +14,12 @@ import { useAuth } from '../../hooks/useAuth'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useBackofficeDashboardQuery, useMyMonthlyStatsQuery } from '../../hooks/useDashboard'
 import { useLeadsQuery } from '../../hooks/useLeads'
+import { useNetworkBoard, useNetworkRepresentationsQuery } from '../../hooks/useNetworkBackoffice'
 import { useActiveOrganization } from '../../hooks/useOrganization'
 import { useTasksQuery } from '../../hooks/useTasks'
 import { useSalesGoalsSummaryQuery } from '../../hooks/useTeam'
 import { formatCota } from '../../lib/lead-adapters'
+import { buildNetworkBackofficeSummary, buildNetworkColumns } from '../../lib/network-board'
 import { hasPhone, whatsappLink } from '../../lib/phone-links'
 import { businessDaysRemaining, formatGoalBRL, toGoalProgressView } from '../../lib/sales-goals'
 import type { Task, TaskType } from '../../lib/tasks-api'
@@ -241,6 +243,9 @@ function heroBackground(tier: Tier | null): string {
  * do vendedor. */
 export function HomePage() {
   const { membership } = useActiveOrganization()
+  // O ADM da Diretoria e o do Master têm o mesmo início do ADM da
+  // Representação, com o funil ADM da rede inteira.
+  if (isNetworkAdm(membership)) return <SellerHome />
   if (membership?.permissions.includes('network.read')) return <MasterHome />
   if (membership?.permissions.includes('reports.read')) return <ManagementHome />
   return <SellerHome />
@@ -301,16 +306,26 @@ function SellerHome() {
         ] satisfies DropdownEntry[])
       : []),
   ]
-  const { data: leadsPage } = useLeadsQuery(organizationId, { pageSize: 100, outcome: 'todos' })
+  const networkAdm = isNetworkAdm(membership)
+  // Diretoria e Master não têm leads nem metas próprias: nada disso é buscado.
+  const ownOrganizationId = networkAdm ? null : organizationId
+  const { data: leadsPage } = useLeadsQuery(
+    organizationId,
+    { pageSize: 100, outcome: 'todos' },
+    { enabled: !networkAdm },
+  )
   const { user } = useAuth()
   const { data: currentUser } = useCurrentUser()
   const { data: goalsSummary, isLoading: isGoalsLoading } =
-    useSalesGoalsSummaryQuery(organizationId)
+    useSalesGoalsSummaryQuery(ownOrganizationId)
   const { data: monthlyStats, isLoading: isMonthlyStatsLoading } =
-    useMyMonthlyStatsQuery(organizationId)
+    useMyMonthlyStatsQuery(ownOrganizationId)
   // Administrativo: no lugar das metas e dos números de venda, o funil ADM.
   const isBackofficeUser = membership?.role === 'BACKOFFICE'
-  const backofficeQuery = useBackofficeDashboardQuery(isBackofficeUser ? organizationId : null)
+  const backofficeQuery = useBackofficeDashboardQuery(
+    isBackofficeUser && !networkAdm ? organizationId : null,
+  )
+  const networkBackoffice = useNetworkBackofficeSummary(networkAdm ? organizationId : null)
 
   const personalGoal = toGoalProgressView(
     goalsSummary?.personal ?? { goalCents: null, achievedCents: 0 },
@@ -431,7 +446,23 @@ function SellerHome() {
         {/* ── Conteúdo ──────────────────────────────────────────────────── */}
         <div className={styles.content}>
           {/* ── Administrativo: o funil ADM por etapa (no lugar das metas) ── */}
-          {isBackofficeUser ? (
+          {networkAdm ? (
+            networkBackoffice.isLoading ? (
+              <Skeleton variant="rect" width="100%" height="220px" style={{ borderRadius: 16 }} />
+            ) : (
+              <BackofficePanel
+                adm={networkBackoffice.summary}
+                onOpenCard={(leadId) =>
+                  navigate('/app/rede/adm', {
+                    state: {
+                      openLeadId: leadId,
+                      representationId: networkBackoffice.representationByLead.get(leadId),
+                    },
+                  })
+                }
+              />
+            )
+          ) : isBackofficeUser ? (
             backofficeQuery.isLoading ? (
               <Skeleton variant="rect" width="100%" height="220px" style={{ borderRadius: 16 }} />
             ) : backofficeQuery.data?.backoffice ? (
@@ -832,7 +863,7 @@ function SellerHome() {
 
                 <div className={styles.kpiCard}>
                   <div className={styles.kpiTopRow}>
-                    <span className={styles.kpiLabel}>Valor Total Ganho</span>
+                    <span className={styles.kpiLabel}>Valor Total Vendido</span>
                     <span className={styles.kpiIconSlot}>
                       <svg
                         width="16"
@@ -902,4 +933,26 @@ function SellerHome() {
       </div>
     </AppLayout>
   )
+}
+
+/** ADM (Administrativo) de uma Diretoria ou de um Master. */
+function isNetworkAdm(
+  membership: { role: string; organizationType?: string | null } | null | undefined,
+): boolean {
+  return (
+    membership?.role === 'BACKOFFICE' &&
+    (membership.organizationType === 'MASTER' || membership.organizationType === 'INCORPORADORA')
+  )
+}
+
+/** Funil ADM da rede inteira, a partir do mesmo board da tela ADM da rede. */
+function useNetworkBackofficeSummary(organizationId: string | null) {
+  const { data: representations = [], isLoading: isLoadingReps } =
+    useNetworkRepresentationsQuery(organizationId)
+  const board = useNetworkBoard(representations, 'BACKOFFICE')
+  const built = useMemo(
+    () => buildNetworkBackofficeSummary(buildNetworkColumns(board.data), new Date()),
+    [board.data],
+  )
+  return { ...built, isLoading: isLoadingReps || board.isLoading }
 }

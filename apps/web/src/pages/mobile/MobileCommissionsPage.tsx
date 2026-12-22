@@ -435,7 +435,7 @@ export function MobileCommissionsPage() {
                   ? 'Nenhuma comissão neste período. Cada cota que o seu time ganhar vira uma comissão de Supervisor aqui.'
                   : c.isReceivable
                     ? 'Nenhuma comissão neste período. Cada cota ganha vira uma comissão da Representação aqui.'
-                    : 'Nenhuma comissão neste período. Ao marcar um lead como Ganho, cada cota da ficha vira uma comissão aqui.'}
+                    : 'Nenhuma comissão neste período. Cada venda que entra no ADM (lead ganho ou card criado direto no ADM) vira uma comissão por cota aqui.'}
           </p>
         )
       ) : (

@@ -28,6 +28,7 @@ import type {
   IManagementDashboardRepository,
   IMembershipRepository,
   INotificationRepository,
+  IOrganizationDeletionRepository,
   IOrganizationRepository,
   IPostSalePaymentRepository,
   IPushActionTokens,
@@ -76,6 +77,7 @@ export interface BuildAppDeps {
   membershipRepository: IMembershipRepository
   leadRepository: ILeadRepository
   organizationRepository: IOrganizationRepository
+  organizationDeletionRepository: IOrganizationDeletionRepository
   userRepository: IUserRepository
   storageProvider: IStorageProvider
   funnelRepository: IFunnelRepository
@@ -366,6 +368,9 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     membershipRepository: deps?.membershipRepository ?? createNoOpMembershipRepository(),
     leadRepository: deps?.leadRepository ?? createNoOpLeadRepository(),
     organizationRepository: deps?.organizationRepository ?? createNoOpOrganizationRepository(),
+    organizationDeletionRepository: deps?.organizationDeletionRepository ?? {
+      deleteWithData: async () => null,
+    },
     userRepository: deps?.userRepository ?? createNoOpUserRepository(),
     storageProvider: deps?.storageProvider ?? createNoOpStorageProvider(),
     funnelRepository: deps?.funnelRepository ?? createNoOpFunnelRepository(),
@@ -649,6 +654,7 @@ export function buildApp(deps?: Partial<BuildAppDeps>) {
     membershipRepository: resolvedDeps.membershipRepository,
     funnelRepository: resolvedDeps.funnelRepository,
     storageProvider: resolvedDeps.storageProvider,
+    organizationDeletionRepository: resolvedDeps.organizationDeletionRepository,
   })
 
   app.register(dashboardRoute, {

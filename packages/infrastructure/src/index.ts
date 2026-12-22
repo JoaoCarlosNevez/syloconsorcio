@@ -29,6 +29,7 @@ export * from './database/schema'
 // Repositories
 export { DrizzleMembershipRepository } from './database/repositories/drizzle-membership.repository'
 export { DrizzleOrganizationRepository } from './database/repositories/drizzle-organization.repository'
+export { DrizzleOrganizationDeletionRepository } from './database/repositories/drizzle-organization-deletion.repository'
 export { DrizzleLeadRepository } from './database/repositories/drizzle-lead.repository'
 export { DrizzleLeadProposalRepository } from './database/repositories/drizzle-lead-proposal.repository'
 export { DrizzleUserRepository } from './database/repositories/drizzle-user.repository'

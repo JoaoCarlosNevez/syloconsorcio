@@ -42,7 +42,7 @@ function NetworkSalesCard({ data }: { data: MasterDashboard }) {
     <StatCard
       label="Vendas da rede"
       value={formatMoneyShort(wonValueCents)}
-      caption={`Valor ganho ${PERIOD_NOUN[data.period]}`}
+      caption={`Valor que entrou no ADM ${PERIOD_NOUN[data.period]}`}
       icon={<TrophyIcon />}
       tone="gold"
       comparison={comparisonOf(data, 'wonValueCentsPercent')}
@@ -344,7 +344,7 @@ export function MasterHome() {
               <StatCard
                 label="Taxa de conversão"
                 value={formatPercent(data.totals.conversionPercent)}
-                caption={`Ganhos ÷ (ganhos + perdidos) ${PERIOD_NOUN[data.period]}`}
+                caption={`Vendas ÷ (vendas + perdidos) ${PERIOD_NOUN[data.period]}`}
                 icon={<TrendIcon />}
                 comparison={comparisonOf(data, 'conversionPoints')}
               />
