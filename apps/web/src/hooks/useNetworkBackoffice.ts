@@ -5,8 +5,15 @@
 // mexer num card (dentro da Representação) já atualiza o board da rede.
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type FunnelKind, listFunnels } from '../lib/funnels-api'
-import { type ListLeadsParams, type OutcomeFilter, listLeads, updateLead } from '../lib/leads-api'
+import { useEffect } from 'react'
+import { type Funnel, type FunnelKind, listFunnels } from '../lib/funnels-api'
+import {
+  type LeadListPage,
+  type ListLeadsParams,
+  type OutcomeFilter,
+  listLeads,
+  updateLead,
+} from '../lib/leads-api'
 import { getMembershipIn, listNetworkRepresentations } from '../lib/network-backoffice-api'
 import type { RepresentationBoardData } from '../lib/network-board'
 
@@ -77,6 +84,40 @@ export function useNetworkBoard(
   return { data, isLoading, failedNames }
 }
 
+const NETWORK_KINDS: FunnelKind[] = ['COMMERCIAL', 'BACKOFFICE', 'POST_SALE']
+
+/** Depois que o quadro aberto carrega, busca em segundo plano os cards dos
+ * outros funis da rede (Comercial/ADM/Pós-venda, filtro padrão) — trocar de
+ * aba mostra o quadro na hora em vez de refazer dezenas de pedidos. */
+export function usePrefetchOtherNetworkBoards(
+  representations: readonly { id: string }[],
+  currentKind: FunnelKind,
+  ready: boolean,
+) {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    if (!ready) return
+    for (const kind of NETWORK_KINDS) {
+      if (kind === currentKind) continue
+      for (const rep of representations) {
+        const funnels = queryClient.getQueryData<{ funnels: Funnel[] }>(['funnels', rep.id])
+        const funnelId = funnels?.funnels.find((f) => f.kind === kind && f.isActive !== false)?.id
+        if (!funnelId) continue
+        const params: ListLeadsParams = {
+          pageSize: NETWORK_BOARD_PAGE_SIZE,
+          funnelId,
+          outcome: 'aberto',
+        }
+        void queryClient.prefetchQuery({
+          queryKey: ['leads', rep.id, params],
+          queryFn: () => listLeads(rep.id, params),
+          staleTime: BOARD_REFETCH_MS,
+        })
+      }
+    }
+  }, [ready, currentKind, representations, queryClient])
+}
+
 /** Papel/permissões dentro da Representação — pra abrir o card nela. */
 export function useMembershipInQuery(organizationId: string | null) {
   return useQuery({
@@ -100,6 +141,27 @@ export function useMoveNetworkCard() {
       leadId: string
       stageId: string
     }) => updateLead(organizationId, leadId, { stageId }),
+    // O card muda de coluna na hora; o servidor confirma por trás. Sem isso ele
+    // ficava na coluna antiga até o PATCH e o refetch da Representação.
+    onMutate: async ({ organizationId, leadId, stageId }) => {
+      const key = ['leads', organizationId]
+      await queryClient.cancelQueries({ queryKey: key })
+      const previous = queryClient.getQueriesData<LeadListPage>({ queryKey: key })
+      queryClient.setQueriesData<LeadListPage>({ queryKey: key }, (page) =>
+        page && Array.isArray(page.items)
+          ? {
+              ...page,
+              items: page.items.map((lead) => (lead.id === leadId ? { ...lead, stageId } : lead)),
+            }
+          : page,
+      )
+      return { previous }
+    },
+    onError: (_error, _variables, context) => {
+      for (const [queryKey, data] of context?.previous ?? []) {
+        queryClient.setQueryData(queryKey, data)
+      }
+    },
     onSettled: (_data, _error, { organizationId }) => {
       queryClient.invalidateQueries({ queryKey: ['leads', organizationId] })
       queryClient.invalidateQueries({ queryKey: ['funnels', organizationId] })
