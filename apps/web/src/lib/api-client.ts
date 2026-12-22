@@ -66,6 +66,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   const response = await fetch(`${API_URL}${path}`, {
+    // Fora do cache HTTP do navegador (quem guarda é o TanStack Query): sem
+    // isso o Chrome enfileira GETs pra mesma URL que só mudam de
+    // X-Organization-Id — o board ADM da rede carregava uma Representação
+    // por vez.
+    cache: 'no-store',
     ...fetchOptions,
     headers,
     body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
