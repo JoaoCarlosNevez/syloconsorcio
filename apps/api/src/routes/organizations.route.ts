@@ -26,6 +26,7 @@ import type {
   IAuthProvider,
   IFunnelRepository,
   IMembershipRepository,
+  IOrganizationDeletionRepository,
   IOrganizationRepository,
   IStorageProvider,
   IUserRepository,
@@ -38,6 +39,7 @@ import {
 import {
   CreatePlatformUserUseCase,
   CreateRepresentationUseCase,
+  DeleteOrganizationUseCase,
   DeletePlatformUserUseCase,
   SetRepresentationMasterUseCase,
 } from '@sylocrm/application'
@@ -62,6 +64,7 @@ interface OrganizationsRouteOptions {
   membershipRepository: IMembershipRepository
   funnelRepository: IFunnelRepository
   storageProvider: IStorageProvider
+  organizationDeletionRepository: IOrganizationDeletionRepository
 }
 
 // Dono opcional: manda nome e e-mail juntos, ou nenhum dos dois.
@@ -152,6 +155,12 @@ export const organizationsRoute: FastifyPluginAsync<OrganizationsRouteOptions> =
     options.storageProvider,
   )
 
+  const deleteOrganization = new DeleteOrganizationUseCase(
+    options.organizationDeletionRepository,
+    options.storageProvider,
+    deletePlatformUser,
+  )
+
   // ── GET /organizations ────────────────────────────────────────────────────
   fastify.get(
     '/organizations',
@@ -204,6 +213,33 @@ export const organizationsRoute: FastifyPluginAsync<OrganizationsRouteOptions> =
         }
         throw error
       }
+    },
+  )
+
+  // ── DELETE /organizations/:id ─────────────────────────────────────────────
+  // Super Admin apaga uma organização inteira, de qualquer tipo (ver
+  // DeleteOrganizationUseCase). Quem ficou sem organização perde o login.
+  fastify.delete<{ Params: { id: string } }>(
+    '/organizations/:id',
+    { preHandler: [authMiddleware, platformAdminMiddleware] },
+    async (request, reply) => {
+      const params = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!params.success) {
+        return reply
+          .status(404)
+          .send({ error: 'Organização não encontrada.', code: 'NOT_FOUND', status: 404 })
+      }
+      const identity = request.authIdentity as NonNullable<typeof request.authIdentity>
+      const result = await deleteOrganization.execute({
+        actorUserId: identity.id,
+        organizationId: params.data.id,
+      })
+      if (!result) {
+        return reply
+          .status(404)
+          .send({ error: 'Organização não encontrada.', code: 'NOT_FOUND', status: 404 })
+      }
+      return result
     },
   )
 

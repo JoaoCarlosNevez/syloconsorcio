@@ -12,11 +12,11 @@
 // Contas:
 // - Período (hoje, semana, mês, mês anterior ou personalizado — fuso de
 //   Recife, ver shared/period.ts) vale pro resumo e pro desempenho: leads
-//   novos, vendas, conversão, tíquete. Vendas = Ganho
-//   no funil padrão, o mesmo recorte das metas e do ranking (o "Efetivado" do
-//   ADM não é venda).
-// - Conversão do período = ganhos ÷ (ganhos + perdidos), contados pela data
-//   de fechamento (do Ganho ou da Perda) no período, no funil das vendas.
+//   novos, vendas, conversão, tíquete. Vendas = cards que entraram no ADM
+//   (cópia do Ganho no Comercial ou card criado direto no ADM), o mesmo
+//   recorte das metas e do ranking — ver adm-entries.ts na infraestrutura.
+// - Conversão do período = vendas ÷ (vendas + perdidos), pela data da entrada
+//   no ADM e da Perda no funil das vendas.
 // - Saúde, funis e ADM são retrato de agora (leads em aberto).
 // - Parado = há X dias sem mudar de etapa (stageChangedAt).
 // - Conversão da etapa = quantos dos que chegaram nela seguiram adiante:

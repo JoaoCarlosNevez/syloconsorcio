@@ -463,15 +463,15 @@ export function RankingPage() {
         <section className={styles.panel}>
           <h2 className={styles.tableTitle}>Classificação geral (4º em diante)</h2>
           <p className={styles.tableSub}>
-            Clientes ganhos {period === 'week' ? 'na semana' : 'no mês'}, ofensiva e meta individual
-            do mês
+            Vendas (entradas no ADM) {period === 'week' ? 'na semana' : 'no mês'}, ofensiva e meta
+            individual do mês
           </p>
           <table className={styles.table}>
             <thead>
               <tr>
                 <th className={styles.colPos}>Pos.</th>
                 <th>Vendedor</th>
-                <th className={styles.center}>Clientes ganhos</th>
+                <th className={styles.center}>Vendas</th>
                 <th className={styles.center}>Ofensiva</th>
                 <th className={styles.right}>Volume (meta)</th>
               </tr>

@@ -183,8 +183,11 @@ export function summarizeCommissions(
 // ── Nascimento e sincronização com a ficha ──────────────────────────────────
 
 export interface SyncLeadCommissionsInput {
-  /** Lead do Comercial, já ganho (wonAt preenchido). */
+  /** Lead do Comercial já ganho (wonAt preenchido) ou card criado direto no
+   * ADM (soldAt = a entrada no ADM). */
   lead: LeadRecord
+  /** Data da venda de um card criado direto no ADM (quem não usa o Comercial). */
+  soldAt?: Date
   /** Cotas da ficha, na ordem (vazio = sem ficha). */
   quotas: readonly AdhesionQuotaFields[]
   /** Vendedor da ficha (null = cai no responsável do lead). */
@@ -196,6 +199,19 @@ export interface SyncLeadCommissionsInput {
 }
 
 const UPLINE_KINDS = ['SUPERVISOR', 'REPRESENTATION'] as const
+
+/** Card criado direto no ADM: as comissões dele nasceram com a data de
+ * entrada (createdAt) no lugar do Ganho — é por ela que a ficha salva depois
+ * reconhece a venda. Lead do Comercial reaberto (comissões com a data do
+ * Ganho antigo) não entra aqui. */
+function admEntrySaleDate(lead: LeadRecord, existing: readonly CommissionRecord[]): Date | null {
+  if (lead.clientId !== null) return null
+  const sold = existing.some(
+    (commission) =>
+      commission.kind === 'SELLER' && commission.wonAt.getTime() === lead.createdAt.getTime(),
+  )
+  return sold ? lead.createdAt : null
+}
 
 function commissionKey(kind: CommissionKind, position: number): string {
   return `${kind}:${position}`
@@ -211,9 +227,10 @@ export async function syncLeadCommissions(
   input: SyncLeadCommissionsInput,
 ): Promise<void> {
   const { lead } = input
-  if (!lead.wonAt) return
-  const wonAt = lead.wonAt
+  if (!lead.wonAt && !input.soldAt && input.mode === 'create') return
   const existing = await repository.listByLead(lead.id)
+  const wonAt = lead.wonAt ?? input.soldAt ?? admEntrySaleDate(lead, existing)
+  if (!wonAt) return
   // Ficha salva num lead ganho antes da feature (ou num card do ADM): nada.
   if (input.mode === 'update' && !existing.some((commission) => commission.kind === 'SELLER')) {
     return

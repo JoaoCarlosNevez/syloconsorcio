@@ -184,6 +184,11 @@ export function deletePlatformUser(userId: string): Promise<void> {
   return apiClient.delete<void>(`/organizations/members/${userId}`)
 }
 
+/** Apaga a organização inteira e tudo dela — só Super Admin. Irreversível. */
+export function deleteOrganization(id: string): Promise<{ deletedUserCount: number }> {
+  return apiClient.delete<{ deletedUserCount: number }>(`/organizations/${id}`)
+}
+
 /** Arquiva (archived=true) ou restaura a organização — só Super Admin. */
 export function setOrganizationArchived(
   id: string,

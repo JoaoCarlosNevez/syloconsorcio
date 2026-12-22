@@ -31,6 +31,7 @@ import {
   DrizzleManagementDashboardRepository,
   DrizzleMembershipRepository,
   DrizzleNotificationRepository,
+  DrizzleOrganizationDeletionRepository,
   DrizzleOrganizationRepository,
   DrizzlePostSalePaymentRepository,
   DrizzlePushOutboxRepository,
@@ -79,6 +80,9 @@ if (!cpfCipher) {
 }
 const leadRepository = database ? new DrizzleLeadRepository(database, cpfCipher) : undefined
 const organizationRepository = database ? new DrizzleOrganizationRepository(database) : undefined
+const organizationDeletionRepository = database
+  ? new DrizzleOrganizationDeletionRepository(database)
+  : undefined
 const userRepository = database ? new DrizzleUserRepository(database) : undefined
 const funnelRepository = database ? new DrizzleFunnelRepository(database) : undefined
 const leadProposalRepository = database ? new DrizzleLeadProposalRepository(database) : undefined
@@ -138,6 +142,7 @@ const app = buildApp({
   membershipRepository,
   leadRepository,
   organizationRepository,
+  organizationDeletionRepository,
   userRepository,
   storageProvider,
   funnelRepository,

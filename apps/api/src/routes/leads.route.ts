@@ -346,6 +346,7 @@ export const leadsRoute: FastifyPluginAsync<LeadsRouteOptions> = async (fastify,
     options.leadRepository,
     options.funnelRepository,
     options.activityLogRepository,
+    options.commissionRepository,
   )
   const createLeadComment = new CreateLeadCommentUseCase(
     options.leadRepository,

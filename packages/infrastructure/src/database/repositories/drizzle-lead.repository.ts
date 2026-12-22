@@ -27,18 +27,23 @@ import {
   count,
   desc,
   eq,
-  gte,
   ilike,
   inArray,
   isNotNull,
   isNull,
-  lt,
   or,
   sql,
 } from 'drizzle-orm'
 import type { CpfCipher } from '../../crypto/cpf-cipher'
 import type { Database } from '../client'
-import { funnels, leadAssignmentHistory, leadComments, leads } from '../schema'
+import { funnels, leadAdhesions, leadAssignmentHistory, leadComments, leads } from '../schema'
+import {
+  admJoins,
+  admOriginLead,
+  admSellerUserId,
+  admValueCents,
+  enteredAdmConditions,
+} from './adm-entries'
 
 const LEAD_COLUMNS = {
   id: leads.id,
@@ -110,23 +115,12 @@ function buildScopeConditions(scope: LeadScopeFilter) {
   return conditions
 }
 
-/** Dono da venda: quem era o responsável no momento do Ganho. O coalesce
- * cobre só ganhos sem won_by_user_id (gravados antes da coluna existir e não
- * cobertos pelo backfill) — a regra é sempre won_by_user_id. */
-const wonByUserId = sql<string | null>`coalesce(${leads.wonByUserId}, ${leads.assignedUserId})`
-/** Valor da venda: o valueCents no momento do Ganho (mesmo fallback). */
-const wonValueCents = sql<number>`coalesce(${leads.wonValueCents}, ${leads.valueCents})`
-
-/** Leads do funil padrão marcados como Ganho no intervalo (e de quem ganhou,
- * se informado) — recorte das metas de vendas e dos cards do início. */
-function wonInDefaultFunnelConditions(filter: WonValueFilter): SQL[] {
-  const conditions = [
-    eq(leads.organizationId, filter.organizationId),
-    eq(funnels.isDefault, true),
-    gte(leads.wonAt, filter.wonFrom),
-    lt(leads.wonAt, filter.wonTo),
-  ]
-  if (filter.assignedUserId) conditions.push(sql`${wonByUserId} = ${filter.assignedUserId}`)
+/** Vendas do intervalo = cards que entraram no ADM (ver adm-entries.ts), e
+ * de quem vendeu, se informado — recorte das metas de vendas, do ranking e
+ * dos cards do início. */
+function soldConditions(filter: WonValueFilter): SQL[] {
+  const conditions = enteredAdmConditions(filter.organizationId, filter.wonFrom, filter.wonTo)
+  if (filter.assignedUserId) conditions.push(sql`${admSellerUserId} = ${filter.assignedUserId}`)
   return conditions
 }
 
@@ -348,10 +342,12 @@ export class DrizzleLeadRepository implements ILeadRepository {
   async sumWonValueCentsInDefaultFunnel(filter: WonValueFilter): Promise<number> {
     // sum() de integer vira bigint no Postgres, que o driver devolve como string.
     const rows = await this.db
-      .select({ total: sql<string>`coalesce(sum(${wonValueCents}), 0)` })
+      .select({ total: sql<string>`coalesce(sum(${admValueCents}), 0)` })
       .from(leads)
-      .innerJoin(funnels, eq(leads.funnelId, funnels.id))
-      .where(and(...wonInDefaultFunnelConditions(filter)))
+      .innerJoin(funnels, admJoins.funnel)
+      .leftJoin(leadAdhesions, admJoins.adhesion)
+      .leftJoin(admOriginLead, admJoins.origin)
+      .where(and(...soldConditions(filter)))
 
     return Number(rows[0]?.total ?? 0)
   }
@@ -360,8 +356,10 @@ export class DrizzleLeadRepository implements ILeadRepository {
     const rows = await this.db
       .select({ total: count() })
       .from(leads)
-      .innerJoin(funnels, eq(leads.funnelId, funnels.id))
-      .where(and(...wonInDefaultFunnelConditions(filter)))
+      .innerJoin(funnels, admJoins.funnel)
+      .leftJoin(leadAdhesions, admJoins.adhesion)
+      .leftJoin(admOriginLead, admJoins.origin)
+      .where(and(...soldConditions(filter)))
 
     return rows[0]?.total ?? 0
   }
@@ -371,14 +369,16 @@ export class DrizzleLeadRepository implements ILeadRepository {
   ): Promise<Map<string, WonTotals>> {
     const rows = await this.db
       .select({
-        userId: wonByUserId,
-        total: sql<string>`coalesce(sum(${wonValueCents}), 0)`,
+        userId: admSellerUserId,
+        total: sql<string>`coalesce(sum(${admValueCents}), 0)`,
         won: count(),
       })
       .from(leads)
-      .innerJoin(funnels, eq(leads.funnelId, funnels.id))
-      .where(and(...wonInDefaultFunnelConditions(filter), sql`${wonByUserId} is not null`))
-      .groupBy(wonByUserId)
+      .innerJoin(funnels, admJoins.funnel)
+      .leftJoin(leadAdhesions, admJoins.adhesion)
+      .leftJoin(admOriginLead, admJoins.origin)
+      .where(and(...soldConditions(filter), sql`${admSellerUserId} is not null`))
+      .groupBy(admSellerUserId)
 
     const totals = new Map<string, WonTotals>()
     for (const row of rows) {
