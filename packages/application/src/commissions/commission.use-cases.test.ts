@@ -1111,7 +1111,7 @@ describe('Master (network.read)', () => {
     ).toBeNull()
   })
 
-  it('the Friday notice also goes to master members with the network total', async () => {
+  it('the Friday notice no longer goes to the Master (no commissions tab there)', async () => {
     const repository = rows()
     const membershipRepository = {
       findActiveByOrganizationId: vi.fn(async (id: string) =>
@@ -1126,20 +1126,11 @@ describe('Master (network.read)', () => {
         sent.push(notification)
       }),
     } as unknown as INotificationRepository
-    await new NotifyCommissionsDueUseCase(
-      repository,
-      membershipRepository,
-      notifications,
-      organizationRepository,
-    ).execute({ now: new Date('2026-11-27T11:00:00Z') })
-
-    const master = sent.find((notification) => notification.userId === 'master-user')
-    expect(master).toMatchObject({
-      organizationId: MASTER_ID,
-      title: 'Comissões a pagar hoje: R$ 3.500,00 de 2 pessoas',
-      metadata: expect.objectContaining({ audience: 'team' }),
-      dedupeKey: `commission.due:network:${MASTER_ID}:2026-11-27`,
+    await new NotifyCommissionsDueUseCase(repository, membershipRepository, notifications).execute({
+      now: new Date('2026-11-27T11:00:00Z'),
     })
+
+    expect(sent.some((notification) => notification.userId === 'master-user')).toBe(false)
   })
 })
 

@@ -23,13 +23,7 @@
 // número de cotas). A data de pagamento é sempre uma PREVISÃO: a primeira
 // sexta depois do Ganho (ver commission-dates.ts).
 
-import {
-  AuthorizationError,
-  OrganizationType,
-  Permission,
-  Role,
-  ValidationError,
-} from '@sylocrm/domain'
+import { AuthorizationError, Permission, Role, ValidationError } from '@sylocrm/domain'
 import type { MembershipContext } from '../auth/auth-context'
 import { findNetworkRepresentationIds } from '../organizations/network'
 import type {
@@ -678,27 +672,7 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
     private readonly repository: ICommissionRepository,
     private readonly membershipRepository: IMembershipRepository,
     private readonly notifications: INotificationRepository,
-    /** Pra avisar também o Master (network.read) das Representações dele. */
-    private readonly organizationRepository: IOrganizationRepository | null = null,
   ) {}
-
-  /** Master: a organização MASTER pai de cada Representação com comissão
-   * pra hoje → as comissões dela, somadas na rede. */
-  private async byMaster(
-    byOrganization: Map<string, CommissionRecord[]>,
-  ): Promise<Map<string, CommissionRecord[]>> {
-    const result = new Map<string, CommissionRecord[]>()
-    if (!this.organizationRepository) return result
-    for (const [organizationId, commissions] of byOrganization) {
-      const organization = await this.organizationRepository.findById(organizationId)
-      const parentId = organization?.parentOrganizationId
-      if (!parentId) continue
-      const parent = await this.organizationRepository.findById(parentId)
-      if (parent?.type !== OrganizationType.MASTER) continue
-      result.set(parentId, [...(result.get(parentId) ?? []), ...commissions])
-    }
-    return result
-  }
 
   async execute(input: { now: Date }): Promise<{ notified: number }> {
     const clock = brasiliaClock(input.now)
@@ -789,31 +763,6 @@ export class NotifyCommissionsDueUseCase implements UseCase<{ now: Date }, { not
           title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'pessoa', 'pessoas')}`,
           metadata: { audience: 'team', totalCents: total, count: visible.length, payDate: today },
           dedupeKey: `${COMMISSION_DUE_DEDUPE_PREFIX}team:${organizationId}:${today}`,
-        })
-        notified++
-      }
-    }
-    // Master: todo membro ativo da organização MASTER tem network.read (ver
-    // apps/api/src/auth/permissions.ts) — recebe o total da rede.
-    for (const [masterId, commissions] of await this.byMaster(byOrganization)) {
-      const total = commissions.reduce((sum, commission) => sum + amount(commission), 0)
-      const sellers = new Set(commissions.map((commission) => commission.beneficiaryUserId)).size
-      const members = await this.membershipRepository.findActiveByOrganizationId(masterId)
-      for (const member of members.filter((candidate) => candidate.status === 'ACTIVE')) {
-        await this.notifications.notify({
-          organizationId: masterId,
-          userId: member.userId,
-          actorUserId: null,
-          type: 'commission.due',
-          taskId: null,
-          title: `Comissões a pagar hoje: ${formatBrl(total)} de ${plural(sellers, 'pessoa', 'pessoas')}`,
-          metadata: {
-            audience: 'team',
-            totalCents: total,
-            count: commissions.length,
-            payDate: today,
-          },
-          dedupeKey: `${COMMISSION_DUE_DEDUPE_PREFIX}network:${masterId}:${today}`,
         })
         notified++
       }

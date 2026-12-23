@@ -29,7 +29,7 @@ describe('commissions helpers', () => {
 describe('who has the commissions tab', () => {
   const rep = { organizationType: 'REPRESENTACAO' as const, permissions: [] as string[] }
 
-  it('shows it to sellers, owners, supervisors and the Master, never to the back office', () => {
+  it('shows it to sellers, owners and supervisors, never to the back office or the network', () => {
     expect(showsCommissionsTab({ ...rep, role: 'SELLER' })).toBe(true)
     expect(showsCommissionsTab({ ...rep, role: 'ADMIN', permissions: ['reports.read'] })).toBe(true)
     expect(showsCommissionsTab({ ...rep, role: 'MANAGER', permissions: ['reports.read'] })).toBe(
@@ -37,7 +37,10 @@ describe('who has the commissions tab', () => {
     )
     expect(
       showsCommissionsTab({ organizationType: 'MASTER', role: 'ADMIN', permissions: [] }),
-    ).toBe(true)
+    ).toBe(false)
+    expect(
+      showsCommissionsTab({ organizationType: 'INCORPORADORA', role: 'ADMIN', permissions: [] }),
+    ).toBe(false)
     expect(showsCommissionsTab({ ...rep, role: 'BACKOFFICE' })).toBe(false)
     expect(showsCommissionsTab(null)).toBe(true)
   })
