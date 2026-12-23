@@ -335,9 +335,8 @@ const NAV_ITEMS = [
   { label: 'Pós-venda', path: '/app/pos-venda', icon: PosVendaIcon, permission: 'lead.read' },
   { label: 'Tarefas', path: '/app/tarefas', icon: TarefasIcon, permission: 'task.read' },
   { label: 'Chat', path: '/app/chat', icon: ChatIcon, permission: 'task.read' },
-  // Comissões de cada um (o Dono e o Supervisor também veem a equipe; o Master,
-  // a rede — e pra ele o item se chama "Comissões"). O Administrativo não
-  // tem: ver showsCommissionsTab.
+  // Comissões de cada um (o Dono e o Supervisor também veem a equipe). O
+  // Administrativo, o Master e a Diretoria não têm: ver showsCommissionsTab.
   { label: 'Minhas comissões', path: '/app/comissoes', icon: ComissoesIcon },
   // Ranking/corrida aberto a qualquer papel (a API não restringe por papel).
   { label: 'Ranking', path: '/app/ranking', icon: RankingIcon },
