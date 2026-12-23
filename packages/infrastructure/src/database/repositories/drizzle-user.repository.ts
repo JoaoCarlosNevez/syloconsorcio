@@ -8,9 +8,15 @@ import type {
   UpsertUserInput,
   UserRecord,
 } from '@sylocrm/application'
-import { asc, eq, sql } from 'drizzle-orm'
+import { type SQL, and, asc, eq, ne, sql } from 'drizzle-orm'
 import type { Database } from '../client'
 import { users } from '../schema'
+
+/** E-mail de um registro antigo depois de liberado: único por id e num domínio
+ * que nunca recebe e-mail (.invalid), pra deixar claro que é de alguém apagado. */
+function releasedEmail(id: SQL): SQL {
+  return sql`'apagado+' || ${id} || '@sylocrm.invalid'`
+}
 
 const USER_COLUMNS = {
   id: users.id,
@@ -41,6 +47,15 @@ export class DrizzleUserRepository implements IUserRepository {
   }
 
   async upsert(input: UpsertUserInput): Promise<UserRecord> {
+    // E-mail preso num registro antigo (pessoa apagada da plataforma: o
+    // registro fica pelo histórico, sem login) é liberado pro registro novo.
+    // Seguro porque upsert só roda com um e-mail que o Supabase Auth acabou
+    // de validar pra este id — nenhum outro login usa esse e-mail.
+    await this.db
+      .update(users)
+      .set({ email: releasedEmail(sql`${users.id}`), updatedAt: new Date() })
+      .where(and(eq(users.email, input.email), ne(users.id, input.id)))
+
     const rows = await this.db
       .insert(users)
       .values({ id: input.id, email: input.email, name: input.name ?? null })

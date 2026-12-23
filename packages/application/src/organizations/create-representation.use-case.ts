@@ -34,6 +34,7 @@ import {
   POST_SALE_FUNNEL_NAME,
   POST_SALE_FUNNEL_STAGES,
 } from '../funnels/system-funnels'
+import { createUserAccount } from '../shared/create-user-account'
 export interface CreateRepresentationInput {
   organizationName: string
   /** Padrão: REPRESENTACAO. */
@@ -144,11 +145,10 @@ export class CreateRepresentationUseCase
     email: string
   }): Promise<AuthIdentity & { temporaryPassword: string }> {
     const temporaryPassword = generateTemporaryPassword()
-    const identity = await this.authProvider.createUser({
-      email: owner.email,
-      password: temporaryPassword,
-    })
-    await this.userRepository.upsert({ id: identity.id, email: identity.email, name: owner.name })
+    const identity = await createUserAccount(
+      { authProvider: this.authProvider, userRepository: this.userRepository },
+      { email: owner.email, password: temporaryPassword, name: owner.name },
+    )
     return { ...identity, temporaryPassword }
   }
 }
