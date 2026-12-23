@@ -23,11 +23,10 @@ describe('mobileProfile', () => {
     expect(mobileProfile(null)).toBe('vendedor')
   })
 
-  it('gives the Diretoria and the Master the network, tasks, commissions, chat and profile', () => {
+  it('gives the Diretoria and the Master the network, tasks, chat and profile', () => {
     expect(mobileTabs('master').map((tab) => tab.label)).toEqual([
       'Rede',
       'Tarefas',
-      'Comissões',
       'Chat',
       'Perfil',
     ])
@@ -40,7 +39,7 @@ describe('mobileProfile', () => {
     ])
   })
 
-  it('gives Comissões to everyone but the ADM', () => {
+  it('gives Comissões to everyone but the ADM, the Master and the Diretoria', () => {
     expect(mobileTabs('vendedor').map((tab) => tab.label)).toEqual([
       'Hoje',
       'Leads',
@@ -51,7 +50,7 @@ describe('mobileProfile', () => {
     ])
     expect(mobileTabs('gestao').some((tab) => tab.to === '/m/comissoes')).toBe(true)
     expect(mobileTabs('adm').some((tab) => tab.key === 'comissoes')).toBe(false)
-    expect(mobileTabs('master').some((tab) => tab.key === 'comissoes')).toBe(true)
+    expect(mobileTabs('master').some((tab) => tab.key === 'comissoes')).toBe(false)
   })
 
   it('keeps Avisos out of the tab bar (it is the bell on the home screen)', () => {

@@ -224,7 +224,6 @@ if (commissionRepository && membershipRepository && notificationRepository) {
       commissionRepository,
       membershipRepository,
       notificationRepository,
-      organizationRepository,
     ),
     app.log,
   )

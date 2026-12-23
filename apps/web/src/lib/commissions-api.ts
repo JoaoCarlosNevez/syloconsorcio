@@ -142,10 +142,11 @@ export function commissionStatusLabel(item: Pick<CommissionItem, 'kind' | 'statu
 type ProfileFields = Pick<MembershipSummary, 'organizationType' | 'role' | 'permissions'>
 
 /** Quem tem a aba de comissões (web e /m), pelo perfil do app do celular:
- * Vendedor, Dono, Supervisor e Master sim; só o Administrativo não.
+ * Vendedor, Dono e Supervisor sim; Administrativo, Master e Diretoria não.
  * Sem membership (carregando) mostra, pra o menu não piscar. */
 export function showsCommissionsTab(membership: ProfileFields | null | undefined): boolean {
-  return mobileProfile(membership ?? null) !== 'adm'
+  const profile = mobileProfile(membership ?? null)
+  return profile !== 'adm' && profile !== 'master'
 }
 
 /** Master (organização MASTER / network.read): vê e gerencia as comissões das

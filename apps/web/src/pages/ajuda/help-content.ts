@@ -28,7 +28,7 @@ const ADM_OPERATORS: HelpAudience = {
 }
 const MANAGE_COMMISSIONS: HelpAudience = { all: ['commission.manage'] }
 /** Rede — qualquer membro de um Master ou de uma Diretoria (network.read):
- * acompanha os painéis e gerencia as comissões da rede. */
+ * acompanha os painéis da rede. */
 const NETWORK: HelpAudience = { all: ['network.read'] }
 /** ADM do Master/Diretoria e Dono da Diretoria (network.backoffice): os funis da rede. */
 const NETWORK_ADM: HelpAudience = { all: ['network.backoffice'] }
@@ -38,8 +38,8 @@ const NETWORK_OWNER: HelpAudience = { all: ['network.read', 'user.remove'] }
 const NETWORK_ORGS = ['MASTER', 'INCORPORADORA'] as const
 /** Quem vende numa Representação: Vendedor, Supervisor e Dono. */
 const SELLS: HelpAudience = { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['network.read'] }
-/** Comissões: todo mundo menos o Administrativo (regra de showsCommissionsTab). */
-const COMMISSIONS: HelpAudience = { anyOf: [SELLS, NETWORK] }
+/** Comissões: só quem vende na Representação (regra de showsCommissionsTab). */
+const COMMISSIONS: HelpAudience = SELLS
 const OWNER_SETTINGS: HelpAudience = { all: ['organization.update'] }
 /** Todos menos o Administrativo, que fica no ADM e no Pós-venda (role-access.ts +
  * lead-scope.ts): sem Comercial, Ranking e Comissões. */
@@ -115,7 +115,6 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: '**Minhas comissões** — a previsão do que você tem a receber.',
                 audience: SELLS,
               },
-              { text: '**Comissões** — as comissões da rede.', audience: NETWORK },
               {
                 text: '**Ranking** — o pódio de vendas e a corrida de ligações e visitas.',
                 audience: { roles: ['SELLER', 'MANAGER', 'ADMIN'], none: ['network.read'] },
@@ -271,7 +270,6 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             audience: { roles: ['ADMIN'], organizationTypes: NETWORK_ORGS },
             items: [
               { text: 'Acompanha os números de toda a rede no **Início**.' },
-              { text: 'Confirma e marca como pagas as comissões dos vendedores da rede.' },
               {
                 text: 'Monta a equipe própria em **Configurações → Equipe**: adiciona, desativa e reativa quem trabalha com você.',
               },
@@ -282,7 +280,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             title: 'Você é **ADM** da rede:',
             audience: { roles: ['BACKOFFICE'], organizationTypes: NETWORK_ORGS },
             items: [
-              { text: 'Vê tudo o que o Dono vê: os painéis e as comissões da rede.' },
+              { text: 'Vê tudo o que o Dono vê: os painéis da rede.' },
               {
                 text: 'Trabalha o **Comercial**, o **ADM** e o **Pós-venda** de todas as Representações pelo menu, num quadro só.',
               },
@@ -296,7 +294,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             kind: 'list',
             title: 'Você **acompanha a rede**:',
             audience: { roles: ['MANAGER', 'SELLER'], organizationTypes: NETWORK_ORGS },
-            items: [{ text: 'Acompanha os painéis e as comissões da rede, sem operar os funis.' }],
+            items: [{ text: 'Acompanha os painéis da rede, sem operar os funis.' }],
           },
           {
             kind: 'paragraph',
@@ -800,7 +798,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
                 text: 'Se já tiver o contrato, preencha também os dados dele (todos opcionais): **Nº do contrato/proposta**, **Data do contrato**, **Data do pagamento**, **Valor pago**, **Lance**, **Embutido (%)** e **Recursos próprios**.',
               },
               {
-                text: 'Em **Comissão (%)**, informe o percentual de comissão da cota (ex.: 1,5). É uma previsão — a gestão (o Dono, o Supervisor ou o Master da rede) confirma depois.',
+                text: 'Em **Comissão (%)**, informe o percentual de comissão da cota (ex.: 1,5). É uma previsão — a gestão (o Dono ou o Supervisor) confirma depois.',
               },
               {
                 text: 'Em **Dados pessoais**, preencha os dados do cliente. Digitando o **CEP atualizado**, o endereço é completado sozinho.',
@@ -1705,9 +1703,8 @@ export const HELP_MANUAL: readonly HelpSection[] = [
   },
 
   // ── Comissões ──────────────────────────────────────────────────────────────
-  // Todo mundo menos o Administrativo (showsCommissionsTab). Dono e Supervisor
-  // gerenciam a equipe (commission.manage); o Master e a Diretoria, a rede
-  // (network.read).
+  // Vendedor, Supervisor e Dono (showsCommissionsTab); Dono e Supervisor
+  // gerenciam a equipe (commission.manage).
   {
     id: 'comissoes',
     title: 'Comissões',
@@ -1749,11 +1746,6 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             kind: 'tip',
             audience: MANAGE_COMMISSIONS,
             text: 'Toda sexta de manhã chega o aviso **Comissões a pagar hoje**, com o total da equipe. No celular, tocar no aviso abre as comissões já na visão **Equipe**.',
-          },
-          {
-            kind: 'tip',
-            audience: NETWORK,
-            text: 'Toda sexta de manhã chega o aviso **Comissões a pagar hoje**, com o total de todas as representações da rede.',
           },
         ],
       },
@@ -1821,40 +1813,6 @@ export const HELP_MANUAL: readonly HelpSection[] = [
           {
             kind: 'tip',
             text: 'No celular é igual: na aba **Comissões**, troque para **Equipe** e toque numa comissão para confirmar, ajustar o % e a data ou marcar como paga.',
-          },
-        ],
-      },
-      {
-        id: 'rede',
-        title: 'Comissões da rede (Master e Diretoria)',
-        audience: NETWORK,
-        keywords: ['rede', 'master', 'diretoria', 'representação', 'confirmar', 'marcar paga'],
-        blocks: [
-          {
-            kind: 'steps',
-            steps: [
-              { text: 'Clique em **Comissões** no menu. A tela abre em **Comissões da rede**.' },
-              {
-                text: 'Filtre por **Representação**, **Vendedor**, **Status** e **Período**. A tabela mostra de qual representação é cada cota.',
-              },
-              {
-                text: 'Confira o % de cada cota e clique em **Confirmar**. (Sem o %, não dá para confirmar — use **Editar**.)',
-              },
-              {
-                text: 'Em **Editar**, ajuste a **Comissão (%)** e o **Pagamento previsto**.',
-              },
-              {
-                text: 'Depois de pagar, clique em **Marcar paga**. Errou? Use **Desfazer pagamento**.',
-              },
-            ],
-          },
-          {
-            kind: 'tip',
-            text: 'No celular, a aba **Comissões** abre direto na visão da rede, com os mesmos filtros. Toque numa comissão para confirmar, ajustar o % e a data ou marcar como paga.',
-          },
-          {
-            kind: 'paragraph',
-            text: 'Daqui você não abre o lead: ele pertence à representação. Na Diretoria, a lista junta as comissões de todos os Masters dela.',
           },
         ],
       },
@@ -2067,10 +2025,6 @@ export const HELP_MANUAL: readonly HelpSection[] = [
               {
                 text: '**Comissões** — a previsão da próxima sexta e a lista por cota.',
                 audience: SELLS,
-              },
-              {
-                text: '**Comissões** — as comissões da rede, com filtro por representação, vendedor e situação.',
-                audience: NETWORK,
               },
               { text: '**Chat** — as suas conversas.', audience: TASKS },
               {
@@ -2602,7 +2556,7 @@ export const HELP_MANUAL: readonly HelpSection[] = [
             steps: [
               { text: 'Vá em **Configurações → Equipe**.' },
               {
-                text: 'Clique em **Adicionar usuário** e escolha a função: **ADM do Master** / **ADM da Diretoria** (trabalha o ADM de todas as Representações da rede) ou **Acompanha a rede** (vê os painéis e as comissões, sem operar).',
+                text: 'Clique em **Adicionar usuário** e escolha a função: **ADM do Master** / **ADM da Diretoria** (trabalha o ADM de todas as Representações da rede) ou **Acompanha a rede** (vê os painéis, sem operar).',
               },
               {
                 text: 'Para tirar o acesso de alguém, use **Desativar**; para devolver, **Reativar**.',

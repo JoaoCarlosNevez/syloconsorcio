@@ -327,7 +327,6 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).not.toContain('comercial/distribuir')
     expect(ids).not.toContain('ganho-perdido/reabrir')
     expect(ids).not.toContain('comissoes/equipe')
-    expect(ids).not.toContain('comissoes/rede')
     expect(ids).toContain('comissoes/minhas')
   })
 
@@ -422,7 +421,6 @@ describe('HELP_MANUAL por papel', () => {
       ]),
     )
     expect(ids).not.toContain('configuracoes/integracoes')
-    expect(ids).not.toContain('comissoes/rede')
     expect(ids).toEqual(
       expect.arrayContaining(['patentes/sua-patente', 'patentes/definir-patente']),
     )
@@ -439,13 +437,10 @@ describe('HELP_MANUAL por papel', () => {
     expect(ids).not.toContain('patentes/sua-patente')
   })
 
-  it('Master: acompanha a rede e as comissões dela — não vê funil, tarefas nem chat', () => {
+  it('Master: acompanha a rede — não vê comissões, funil, tarefas nem chat', () => {
     const sections = sectionIds(filterManual(HELP_MANUAL, MASTER))
-    const ids = topicIds(filterManual(HELP_MANUAL, MASTER))
     expect(sections).toContain('rede')
-    expect(ids).toEqual(expect.arrayContaining(['comissoes/como-funciona', 'comissoes/rede']))
-    expect(ids).not.toContain('comissoes/minhas')
-    expect(ids).not.toContain('comissoes/equipe')
+    expect(sections).not.toContain('comissoes')
     expect(sections).not.toContain('patentes')
     for (const s of ['comercial', 'tarefas', 'chat', 'adm', 'pos-venda']) {
       expect(sections).not.toContain(s)
@@ -476,8 +471,17 @@ describe('HELP_MANUAL por papel', () => {
     for (const v of [DIRETORIA, DIRETORIA_ADM]) {
       const forViewer = filterManual(HELP_MANUAL, v)
       const sections = sectionIds(forViewer)
-      expect(sections).toEqual(expect.arrayContaining(['rede', 'comissoes']))
-      for (const s of ['comercial', 'adm', 'pos-venda', 'tarefas', 'chat', 'patentes', 'ranking']) {
+      expect(sections).toContain('rede')
+      for (const s of [
+        'comissoes',
+        'comercial',
+        'adm',
+        'pos-venda',
+        'tarefas',
+        'chat',
+        'patentes',
+        'ranking',
+      ]) {
         expect(sections).not.toContain(s)
       }
       const text = JSON.stringify(forViewer)
