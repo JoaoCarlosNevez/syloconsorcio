@@ -17,6 +17,7 @@ import type { AuthIdentity, IAuthProvider } from '../ports/auth.provider'
 import type { IMembershipRepository } from '../ports/membership.repository'
 import type { UseCase } from '../ports/use-case'
 import type { IUserRepository } from '../ports/user.repository'
+import { createUserAccount } from '../shared/create-user-account'
 
 export interface CreatePlatformUserInput {
   organizationId: string
@@ -50,18 +51,17 @@ export class CreatePlatformUserUseCase
 
     const temporaryPassword = generateTemporaryPassword()
 
-    const identity = await this.authProvider.createUser({
-      email: input.email,
-      password: temporaryPassword,
-    })
-
-    await this.userRepository.upsert({ id: identity.id, email: identity.email, name: input.name })
-
-    await this.membershipRepository.create({
-      userId: identity.id,
-      organizationId: input.organizationId,
-      role: input.role,
-    })
+    const identity = await createUserAccount(
+      { authProvider: this.authProvider, userRepository: this.userRepository },
+      { email: input.email, password: temporaryPassword, name: input.name },
+      async (created) => {
+        await this.membershipRepository.create({
+          userId: created.id,
+          organizationId: input.organizationId,
+          role: input.role,
+        })
+      },
+    )
 
     return { member: { ...identity, temporaryPassword, role: input.role } }
   }
