@@ -162,8 +162,10 @@
 .headerActions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .btnSecondary {
@@ -387,13 +389,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding-bottom: 13px;
   border-bottom: 1px solid rgba(216, 195, 173, 0.2);
 }
 
 .tabs {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
 }
 
 .tab {
@@ -406,6 +412,7 @@
   color: #565e74;
   cursor: pointer;
   font-family: var(--font-family-base);
+  white-space: nowrap;
   transition: background-color var(--duration-normal);
 }
 
@@ -456,6 +463,7 @@
   cursor: pointer;
   font-family: var(--font-family-base);
   padding: 4px 0;
+  white-space: nowrap;
 }
 
 .editBtn:hover {
@@ -1531,6 +1539,7 @@
 
 .commentField {
   flex: 1;
+  min-width: 0;
   border: 1px solid rgba(216, 195, 173, 0.3);
   border-radius: 8px;
   padding: 8px 12px;
@@ -2123,4 +2132,76 @@
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   cursor: pointer;
+}
+
+/* ── Notebooks ────────────────────────────────────────────────────────────────
+   Telas comuns: 1280×720/800, 1366×768, 1440×900, 1536×864 (o navegador tira
+   ~100px da altura). Abaixo de 1440 de largura aperta os espaços; abaixo de
+   1180 o histórico desce pra baixo da ficha; com pouca altura o cabeçalho
+   encolhe pra sobrar espaço pro conteúdo. */
+@media (max-width: 1439px) {
+  .headerActions {
+    gap: 6px;
+  }
+
+  .btnSecondary,
+  .btnGanho,
+  .btnDanger {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .workspace {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .leftCol {
+    flex-basis: calc(64% - 8px);
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .tab {
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 1179px) {
+  .workspace {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .leftCol {
+    flex: 0 0 auto;
+  }
+
+  .rightCol {
+    position: static;
+  }
+
+  .historyCard {
+    height: 520px;
+  }
+}
+
+@media (max-height: 760px) {
+  .header {
+    padding-top: 10px;
+  }
+
+  .headerTop {
+    padding-bottom: 10px;
+  }
+
+  .leadName {
+    font-size: 20px;
+  }
+
+  .historyCard {
+    height: calc(100vh - 150px);
+  }
 }

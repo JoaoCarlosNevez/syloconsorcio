@@ -859,7 +859,12 @@ export function AdhesionTab({
         </div>
         <div className={styles.grid}>
           {shownQuotaItems(hiddenFields).map((item) => (
-            <div key={item.key} className={styles.field}>
+            <div
+              key={item.key}
+              className={
+                item.key === 'installments' ? `${styles.field} ${styles.fieldWide}` : styles.field
+              }
+            >
               {fieldLabel(
                 `adhesion-quota-${item.key}`,
                 item.label,

@@ -437,3 +437,37 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Notebooks com pouca altura (1366×768 e 1280×720/800, ou Windows com zoom
+   de 125–150%): o menu inteiro cabe sem rolar e o perfil não some embaixo. */
+@media (max-height: 800px) {
+  .sidebar {
+    padding-top: 14px;
+    padding-bottom: 10px;
+  }
+
+  .logo {
+    margin-bottom: 10px;
+  }
+
+  .logoImgWhiteLabel {
+    height: 40px;
+    width: 40px;
+  }
+
+  .navItem {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .vendedorOnline {
+    display: none;
+  }
+}
+
+@media (max-height: 680px) {
+  .navItem {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}
