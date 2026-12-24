@@ -7,10 +7,11 @@
 // um card no ADM. Lógica do checklist em lib/adhesion-checklist.ts.
 
 import { Modal, Skeleton, useToast } from '@sylocrm/ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CardData } from '../../data/kanban-mock'
 import { useAdhesionEmailStatus, useSendAdhesionEmail } from '../../hooks/useAdhesionEmail'
 import { useAdministratorsQuery } from '../../hooks/useAdministrators'
+import { useAutosave } from '../../hooks/useAutosave'
 import { useAdhesionHiddenFields } from '../../hooks/useFunnels'
 import {
   useAdhesionDocumentsQuery,
@@ -53,6 +54,7 @@ import {
   withTierChanged,
   withTierRemoved,
 } from '../../lib/adhesion-checklist'
+import { clearAdhesionDraft, readAdhesionDraft, writeAdhesionDraft } from '../../lib/adhesion-draft'
 import { adhesionEmailContent, buildAdhesionEmail } from '../../lib/adhesion-email'
 import { type Administrator, findAdministrator } from '../../lib/administrators-api'
 import { canManageCommissions } from '../../lib/commissions-api'
@@ -197,6 +199,17 @@ export function AdhesionTab({
   const canManageCommission = canManageCommissions(membership)
   const [form, setForm] = useState<AdhesionForm | null>(null)
   const [dirty, setDirty] = useState(false)
+  // Sobe a cada edição do usuário: dispara o autosave e o rascunho local.
+  const [editVersion, setEditVersion] = useState(0)
+  const versionRef = useRef(0)
+  const dirtyRef = useRef(false)
+  dirtyRef.current = dirty
+  const savingRef = useRef(false)
+  const queuedRef = useRef(false)
+  const autosaveErrorShownRef = useRef(false)
+  const initializedForRef = useRef<string | null>(null)
+  const autosaveRef = useRef<() => void>(() => {})
+  useAutosave(editVersion, () => autosaveRef.current())
   const [activeQuota, setActiveQuota] = useState(0)
   // Campos que o Super Admin escondeu neste funil: somem da ficha e do texto.
   const hiddenFields = useAdhesionHiddenFields(organizationId, card.funnelId)
@@ -212,12 +225,37 @@ export function AdhesionTab({
   // biome-ignore lint/correctness/useExhaustiveDependencies: ver comentário acima
   useEffect(() => {
     if (!data) return
-    setForm(buildAdhesionForm(card, data.adhesion, latestProposal))
+    if (initializedForRef.current === card.id) {
+      // Refetch depois de salvar: só remonta se não tem nada por salvar
+      // (senão apagaria o que a pessoa digitou durante o autosave).
+      if (!dirtyRef.current && !savingRef.current) {
+        setForm(buildAdhesionForm(card, data.adhesion, latestProposal))
+      }
+      return
+    }
+    initializedForRef.current = card.id
     setActiveQuota(0)
+    // Recarregou a página no meio da edição: volta o rascunho e salva.
+    const draft = organizationId ? readAdhesionDraft(organizationId, card.id) : null
+    if (draft) {
+      setForm(draft)
+      setDirty(true)
+      versionRef.current += 1
+      setEditVersion(versionRef.current)
+      return
+    }
+    setForm(buildAdhesionForm(card, data.adhesion, latestProposal))
     // Sem ficha salva, as sugestões (vendedor, valor, tabela…) ainda não
-    // estão gravadas — o botão já começa liberado.
+    // estão gravadas — o botão já começa liberado (o autosave só salva
+    // depois que a pessoa mexer em algo).
     setDirty(data.adhesion === null)
   }, [data, card.id])
+
+  // Rascunho local a cada edição: recarregar a página não perde nada.
+  useEffect(() => {
+    if (editVersion === 0 || !dirty || !form || !organizationId) return
+    writeAdhesionDraft(organizationId, card.id, form)
+  }, [editVersion, dirty, form, organizationId, card.id])
 
   if (isLoading || !form) {
     return (
@@ -240,13 +278,19 @@ export function AdhesionTab({
   const typeOptions = [...new Set([...segments, quota.assetType].filter(Boolean))]
   const isSaving = saveAdhesion.isPending || updateLead.isPending
 
+  function markEdited() {
+    setDirty(true)
+    versionRef.current += 1
+    setEditVersion(versionRef.current)
+  }
+
   function update(key: AdhesionFieldKey, raw: string) {
     let value = raw
     if (MONEY_KEYS.has(key)) value = formatMoneyInput(raw)
     else if (PHONE_KEYS.has(key)) value = formatPhoneBR(raw)
     else if (key === 'zipCode') value = formatZipCode(raw)
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev))
-    setDirty(true)
+    markEdited()
     if (key === 'zipCode' && value.replace(/\D/g, '').length === 8) void fillAddress(value)
   }
 
@@ -256,7 +300,7 @@ export function AdhesionTab({
         ? { ...prev, quotas: prev.quotas.map((q, i) => (i === activeQuota ? change(q) : q)) }
         : prev,
     )
-    setDirty(true)
+    markEdited()
   }
 
   function updateQuota(key: Exclude<keyof QuotaForm, 'installments'>, raw: string) {
@@ -281,7 +325,7 @@ export function AdhesionTab({
           }
         : prev,
     )
-    setDirty(true)
+    markEdited()
   }
 
   function addQuota() {
@@ -290,13 +334,13 @@ export function AdhesionTab({
       setActiveQuota(prev.quotas.length)
       return withQuotaAdded(prev)
     })
-    setDirty(true)
+    markEdited()
   }
 
   function removeQuota(index: number) {
     setForm((prev) => (prev ? withQuotaRemoved(prev, index) : prev))
     setActiveQuota((current) => Math.max(0, current >= index ? current - 1 : current))
-    setDirty(true)
+    markEdited()
   }
 
   async function fillAddress(zipCode: string) {
@@ -317,12 +361,19 @@ export function AdhesionTab({
     }
   }
 
-  async function handleSave() {
+  /** Salva a ficha. `silent` = autosave: sem toast de sucesso, e um % de
+   * comissão inválido só espera a pessoa corrigir. */
+  async function persist(silent: boolean) {
     if (!form) return
+    if (savingRef.current) {
+      queuedRef.current = true
+      return
+    }
     const badPercent = form.quotas.findIndex(
       (q) => q.commissionPercent.trim() !== '' && parsePercent(q.commissionPercent) === null,
     )
     if (badPercent >= 0) {
+      if (silent) return
       setActiveQuota(badPercent)
       toast({
         type: 'error',
@@ -331,13 +382,20 @@ export function AdhesionTab({
       })
       return
     }
+    const startVersion = versionRef.current
+    savingRef.current = true
     try {
       const changes = leadChanges(form, card)
       if (Object.keys(changes).length > 0) {
         await updateLead.mutateAsync({ id: card.id, payload: changes })
       }
       await saveAdhesion.mutateAsync(adhesionFields(form))
-      setDirty(false)
+      autosaveErrorShownRef.current = false
+      if (versionRef.current === startVersion) {
+        setDirty(false)
+        if (organizationId) clearAdhesionDraft(organizationId, card.id)
+      }
+      if (silent) return
       toast({
         type: 'success',
         title: 'Ficha de adesão salva',
@@ -347,13 +405,29 @@ export function AdhesionTab({
             : `Faltam ${progress.missing.length} item(ns) obrigatório(s).`,
       })
     } catch (error) {
+      // No autosave avisa uma vez só (o rascunho local continua guardado).
+      if (silent && autosaveErrorShownRef.current) return
+      if (silent) autosaveErrorShownRef.current = true
       toast({
         type: 'error',
         title: 'Não foi possível salvar a ficha',
         description: error instanceof Error ? error.message : undefined,
       })
+    } finally {
+      savingRef.current = false
+      // Mudou algo enquanto salvava: agenda outro autosave.
+      if (queuedRef.current || versionRef.current !== startVersion) {
+        queuedRef.current = false
+        versionRef.current += 1
+        setEditVersion(versionRef.current)
+      }
     }
   }
+
+  function handleSave() {
+    void persist(false)
+  }
+  autosaveRef.current = () => void persist(true)
 
   /** A administradora cadastrada da cota (a primeira que bater); avisa se
    * não tem nenhuma. */
@@ -956,7 +1030,7 @@ export function AdhesionTab({
           onClick={handleSave}
           disabled={isSaving || !dirty}
         >
-          {isSaving ? 'Salvando…' : dirty ? 'Salvar ficha' : 'Ficha salva'}
+          {isSaving ? 'Salvando…' : dirty ? 'Salvar agora' : 'Salvo automaticamente'}
         </button>
       </div>
 

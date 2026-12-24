@@ -186,6 +186,23 @@ describe('lead adhesion', () => {
     )
   })
 
+  it('logs one history entry per editing session (autosave saves on every pause)', async () => {
+    const { save, leadAdhesionRepository, activityLog } = setup()
+    vi.mocked(leadAdhesionRepository.findByLead).mockResolvedValue({
+      ...EMPTY_FIELDS,
+      leadId: 'lead-01',
+      organizationId: 'org-01',
+      updatedByUserId: 'user-01',
+      createdAt: new Date(Date.now() - 60 * 60_000),
+      updatedAt: new Date(Date.now() - 2 * 60_000),
+    })
+
+    await save.execute({ ...access, fields: EMPTY_FIELDS })
+
+    expect(leadAdhesionRepository.upsert).toHaveBeenCalled()
+    expect(activityLog.record).not.toHaveBeenCalled()
+  })
+
   it('rejects a seller who is not an active member', async () => {
     const { save, leadAdhesionRepository } = setup()
 
