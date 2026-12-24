@@ -112,6 +112,10 @@ export interface SaveLeadAdhesionInput extends LeadAccessInput {
   fields: LeadAdhesionFields
 }
 
+/** Salvamentos da mesma pessoa dentro desta janela contam como uma edição
+ * só no histórico do lead (o autosave da ficha salva a cada pausa). */
+export const ADHESION_EDIT_WINDOW_MS = 10 * 60_000
+
 export class SaveLeadAdhesionUseCase
   implements UseCase<SaveLeadAdhesionInput, LeadAdhesionView | null>
 {
@@ -122,6 +126,7 @@ export class SaveLeadAdhesionUseCase
     private readonly leadAdhesionRepository: ILeadAdhesionRepository,
     private readonly activityLog: IActivityLogRepository = NO_OP_ACTIVITY_LOG,
     private readonly commissionRepository: ICommissionRepository | null = null,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   /** null quando o lead não existe ou está fora do escopo. */
@@ -158,8 +163,7 @@ export class SaveLeadAdhesionUseCase
     const commissions = this.commissionRepository
       ? await this.commissionRepository.listByLead(lead.id)
       : []
-    const previous =
-      commissions.length > 0 ? await this.leadAdhesionRepository.findByLead(lead.id) : null
+    const previous = await this.leadAdhesionRepository.findByLead(lead.id)
     const fields = {
       ...input.fields,
       quotas: applyCommissionPercentRule(
@@ -186,6 +190,15 @@ export class SaveLeadAdhesionUseCase
         mode: 'update',
       })
     }
+
+    // A ficha salva sozinha enquanto a pessoa digita: a mesma pessoa salvando
+    // de novo em pouco tempo é a mesma edição, e vira uma linha só no
+    // histórico (a primeira).
+    const sameEdit =
+      previous !== null &&
+      previous.updatedByUserId === input.userId &&
+      this.now().getTime() - previous.updatedAt.getTime() < ADHESION_EDIT_WINDOW_MS
+    if (sameEdit) return withCommissionConfirmation(adhesion, this.commissionRepository)
 
     const { quotas, ...personal } = input.fields
     const filled =
