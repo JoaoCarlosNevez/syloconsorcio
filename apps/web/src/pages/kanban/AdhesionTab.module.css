@@ -111,8 +111,15 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Até 3 colunas; em notebook (ficha estreita) cai pra 2 sem espremer. */
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 14px 16px;
+}
+
+/* Parcelas ocupam a linha toda: "Da [1] até [200] R$ [valor]" não cabe numa
+   coluna estreita, e o campo do valor sumia embaixo do vizinho. */
+.fieldWide {
+  grid-column: 1 / -1;
 }
 
 .field {
@@ -472,12 +479,6 @@
   cursor: default;
 }
 
-@media (max-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* ── Aba Anexos (só os já anexados) ───────────────────────────────────── */
 
 .attachmentIcon {
@@ -608,7 +609,8 @@
 
 .tierValue {
   flex: 1;
-  min-width: 0;
+  min-width: 140px;
+  max-width: 260px;
 }
 
 .tierRemove {

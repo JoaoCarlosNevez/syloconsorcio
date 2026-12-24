@@ -387,3 +387,26 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Notebooks (1280–1440): a tabela tem 7 colunas e os botões de ação sumiam
+   pra fora da área visível. Aperta os espaços, segura a coluna do cliente
+   e deixa os botões quebrarem em duas linhas. */
+@media (max-width: 1439px) {
+  .page {
+    padding: var(--space-6);
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-2-5) var(--space-3);
+  }
+
+  .table td:first-child {
+    min-width: 180px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}

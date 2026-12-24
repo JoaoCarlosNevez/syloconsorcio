@@ -38,12 +38,12 @@ import {
   emptyQuota,
   formatPercentInput,
   formatZipCode,
-  installmentTiers,
   isCommissionLocked,
   isFilled,
   isQuotaFilled,
   leadChanges,
   parsePercent,
+  quotaInstallmentTiers,
   shownAdhesionItems,
   shownQuotaItems,
   withQuotaAdded,
@@ -548,7 +548,7 @@ export function AdhesionTab({
   /** Parcelas em faixas: "da 1ª à 12ª R$ 800" + "da 13ª à 200ª R$ 534,92".
    * Parcela fixa = uma faixa só. */
   function renderInstallmentsInput(id: string) {
-    const invalid = installmentTiers(quota.installments) === null
+    const invalid = quotaInstallmentTiers(quota) === null
     return (
       <>
         <div className={styles.tiers} id={id}>
@@ -859,7 +859,12 @@ export function AdhesionTab({
         </div>
         <div className={styles.grid}>
           {shownQuotaItems(hiddenFields).map((item) => (
-            <div key={item.key} className={styles.field}>
+            <div
+              key={item.key}
+              className={
+                item.key === 'installments' ? `${styles.field} ${styles.fieldWide}` : styles.field
+              }
+            >
               {fieldLabel(
                 `adhesion-quota-${item.key}`,
                 item.label,
