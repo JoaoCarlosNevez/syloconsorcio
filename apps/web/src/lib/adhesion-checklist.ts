@@ -245,7 +245,7 @@ export function isQuotaFilled(quota: QuotaForm, key: keyof QuotaForm): boolean {
   // % fora de 0–100 não salva, então não conta como preenchido.
   if (key === 'commissionPercent') return parsePercent(quota.commissionPercent) !== null
   if (key === 'installments') {
-    const tiers = installmentTiers(quota.installments)
+    const tiers = quotaInstallmentTiers(quota)
     return tiers !== null && tiers.length > 0
   }
   if (key === 'termMonths') return termMonthsOrNull(quota.termMonths) !== null
@@ -353,6 +353,33 @@ export function installmentTiers(tiers: readonly InstallmentTierForm[]): Install
     result.push({ from, to, valueCents })
   }
   return result
+}
+
+/** Faixas de uma cota. A última faixa com o "até" em branco vai até o fim do
+ * prazo — senão o valor digitado numa parcela fixa (prazo preenchido, "até"
+ * vazio) era descartado ao salvar. */
+export function quotaInstallmentTiers(
+  quota: Pick<QuotaForm, 'installments' | 'termMonths'>,
+): InstallmentTier[] | null {
+  const term = termMonthsOrNull(quota.termMonths)
+  const lastIndex = quota.installments.length - 1
+  const tiers = quota.installments.map((tier, i) =>
+    i === lastIndex && term !== null && !tier.to.trim() && tier.value.trim()
+      ? { ...tier, to: String(term) }
+      : tier,
+  )
+  return installmentTiers(tiers)
+}
+
+/** Faixas da proposta → faixas da ficha (com máscara de dinheiro). */
+function proposalTiers(proposal: LeadProposal | null): InstallmentTierForm[] | null {
+  const ranges = proposal?.installments ?? []
+  if (ranges.length === 0) return null
+  return ranges.map((range) => ({
+    from: String(range.from),
+    to: String(range.to),
+    value: centsToMoneyInput(range.amountCents),
+  }))
 }
 
 /** "R$ 534,92" (parcela fixa) ou "1ª a 12ª: R$ 800,00 · 13ª a 200ª: R$ 534,92". */
@@ -567,9 +594,24 @@ export function buildAdhesionForm(
     planTable: latestProposal?.tableName ?? '',
     assetType: card.segment,
     downPayment: moneyOrEmpty(latestProposal?.downPaymentCents ?? null),
+    termMonths: numberOrEmpty(latestProposal?.termMonths ?? null),
+    installments: proposalTiers(latestProposal) ?? [
+      { from: '1', to: numberOrEmpty(latestProposal?.termMonths ?? null), value: '' },
+    ],
   }
+  // Ficha salva sem parcelas: puxa prazo e parcelas da última proposta.
+  const fromProposal = (quota: QuotaForm): QuotaForm =>
+    quota.installments.some((tier) => tier.value.trim()) || !proposalTiers(latestProposal)
+      ? quota
+      : {
+          ...quota,
+          termMonths: quota.termMonths || suggested.termMonths,
+          installments: suggested.installments.map((tier) => ({ ...tier })),
+        }
   const quotas =
-    adhesion && adhesion.quotas.length > 0 ? adhesion.quotas.map(quotaToForm) : [suggested]
+    adhesion && adhesion.quotas.length > 0
+      ? adhesion.quotas.map((quota) => fromProposal(quotaToForm(quota)))
+      : [suggested]
   return {
     sellerUserId: adhesion ? (adhesion.sellerUserId ?? '') : (card.assignedUserId ?? ''),
     name: card.name,
@@ -637,7 +679,7 @@ function quotaFields(quota: QuotaForm): AdhesionQuotaFields {
     installmentDueDay: dueDayOrNull(quota.installmentDueDay),
     termMonths: termMonthsOrNull(quota.termMonths),
     // Faixa incompleta não salva: a API recusaria a lista inteira.
-    installments: installmentTiers(quota.installments) ?? [],
+    installments: quotaInstallmentTiers(quota) ?? [],
     contractNumber: textOrNull(quota.contractNumber),
     contractDate: isoDateOrNull(quota.contractDate),
     paymentDate: isoDateOrNull(quota.paymentDate),
@@ -715,7 +757,7 @@ function quotaValueText(
   key: keyof QuotaForm,
   money: (raw: string) => string,
 ): string {
-  if (key === 'installments') return installmentsText(installmentTiers(quota.installments) ?? [])
+  if (key === 'installments') return installmentsText(quotaInstallmentTiers(quota) ?? [])
   if (key === 'termMonths') {
     const months = termMonthsOrNull(quota.termMonths)
     return months === null ? '' : String(months)
@@ -805,7 +847,7 @@ export function adhesionEmailText(
       [
         'quota.installments',
         'Parcelas aproximadas',
-        installmentsText(installmentTiers(quota.installments) ?? []),
+        installmentsText(quotaInstallmentTiers(quota) ?? []),
       ],
       ['', '', null],
       ['quota.contractDate', 'Data do contrato', isoToBrDate(quota.contractDate)],
