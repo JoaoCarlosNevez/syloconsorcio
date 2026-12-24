@@ -24,7 +24,6 @@ import {
   documentBaseName,
   formatPercentInput,
   formatZipCode,
-  installmentTiers,
   installmentsText,
   isCommissionLocked,
   isFilled,
@@ -32,6 +31,7 @@ import {
   isoToBrDate,
   needsSpouse,
   parsePercent,
+  quotaInstallmentTiers,
   shownAdhesionItems,
   shownQuotaItems,
   withQuotaAdded,
@@ -322,7 +322,7 @@ export function MobileAdhesionPage() {
   async function saveInstallments(event: FormEvent) {
     event.preventDefault()
     if (!form || !tierDraft || target?.kind !== 'installments') return
-    if (installmentTiers(tierDraft.installments) === null) {
+    if (quotaInstallmentTiers(tierDraft) === null) {
       toast.show('Confira as faixas: em ordem, sem pular nem repetir parcela, com valor.')
       return
     }
@@ -610,7 +610,7 @@ export function MobileAdhesionPage() {
                         className={`${styles.rowSub} ${!done && item.required ? styles.rowMissing : ''}`}
                       >
                         {done
-                          ? installmentsText(installmentTiers(quota.installments) ?? [])
+                          ? installmentsText(quotaInstallmentTiers(quota) ?? [])
                           : item.required
                             ? 'Falta preencher'
                             : 'Opcional'}

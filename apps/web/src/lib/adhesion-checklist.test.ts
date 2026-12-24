@@ -20,6 +20,7 @@ import {
   leadChanges,
   needsSpouse,
   parsePercent,
+  quotaInstallmentTiers,
   withQuotaAdded,
   withQuotaRemoved,
   withTermMonths,
@@ -478,5 +479,41 @@ describe('campos escondidos no funil', () => {
     expect(keys).not.toContain('sellerUserId')
     expect(keys).not.toContain('name')
     expect(keys).toContain('quota.commissionPercent')
+  })
+})
+
+describe('valor das parcelas da ficha', () => {
+  it('saves a fixed installment typed with the "até" blank, up to the term', () => {
+    const quota = {
+      ...emptyQuota(),
+      termMonths: '200',
+      installments: [{ from: '1', to: '', value: '534,92' }],
+    }
+    expect(quotaInstallmentTiers(quota)).toEqual([{ from: 1, to: 200, valueCents: 53492 }])
+  })
+
+  it('fills the installments from the latest proposal', () => {
+    const proposal = {
+      id: 'p1',
+      leadId: 'l1',
+      downPaymentCents: 0,
+      termMonths: 200,
+      tableName: null,
+      installments: [
+        { from: 1, to: 12, amountCents: 80000 },
+        { from: 13, to: 200, amountCents: 53492 },
+      ],
+      createdByUserId: null,
+      shareToken: null,
+      viewCount: 0,
+      lastViewedAt: null,
+      createdAt: '2026-12-01T00:00:00Z',
+    }
+    const form = buildAdhesionForm(CARD, null, proposal)
+    expect(form.quotas[0]?.termMonths).toBe('200')
+    expect(form.quotas[0]?.installments).toEqual([
+      { from: '1', to: '12', value: '800,00' },
+      { from: '13', to: '200', value: '534,92' },
+    ])
   })
 })
