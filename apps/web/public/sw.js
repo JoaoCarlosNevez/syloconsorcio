@@ -29,19 +29,32 @@ self.addEventListener('push', (event) => {
   }
   const offer = message.offerActions && API_URL ? message.offerActions : null
   event.waitUntil(
-    self.registration.showNotification(message.title, {
-      body: message.body,
-      tag: message.tag,
-      icon: '/pwa-icon-192.png',
-      badge: '/pwa-icon-192.png',
-      requireInteraction: message.requireInteraction === true,
-      renotify: Boolean(message.tag && message.requireInteraction),
-      vibrate: message.requireInteraction ? [300, 150, 300, 150, 300] : undefined,
-      actions: offer ? offer.actions : [],
-      data: { url: message.url, offerToken: offer ? offer.token : null },
-    }),
+    Promise.all([
+      showBadge(),
+      self.registration.showNotification(message.title, {
+        body: message.body,
+        tag: message.tag,
+        icon: '/pwa-icon-192.png',
+        badge: '/pwa-icon-192.png',
+        requireInteraction: message.requireInteraction === true,
+        renotify: Boolean(message.tag && message.requireInteraction),
+        vibrate: message.requireInteraction ? [300, 150, 300, 150, 300] : undefined,
+        actions: offer ? offer.actions : [],
+        data: { url: message.url, offerToken: offer ? offer.token : null },
+      }),
+    ]),
   )
 })
+
+// Bolinha vermelha no ícone com o app fechado. Daqui não dá pra saber quantos
+// não lidos são; quando o app abre, ele troca pelo número certo (ou apaga).
+async function showBadge() {
+  try {
+    if (self.navigator.setAppBadge) await self.navigator.setAppBadge()
+  } catch (error) {
+    console.warn('[sw] não deu pra mostrar o selo do ícone', error)
+  }
+}
 
 async function openApp(url) {
   const target = new URL(url || '/m', self.location.origin).href
