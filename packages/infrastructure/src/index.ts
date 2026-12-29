@@ -12,6 +12,7 @@
 export { CpfCipher, cpfDigits } from './crypto/cpf-cipher'
 export type { CpfCipherKeys } from './crypto/cpf-cipher'
 export { createDatabase, pingDatabase } from './database/client'
+export { createSelfHealingPool, trackLazyQuery } from './database/self-healing-pool'
 export type { Database, DatabaseConfig } from './database/client'
 export type { ErrorTracker, Logger, ObservabilityConfig } from './observability/ports'
 

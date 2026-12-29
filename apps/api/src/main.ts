@@ -66,7 +66,18 @@ const authProvider =
 // Supabase's certificate chain fails strict SSL verification — 'require' encrypts
 // the connection without validating the chain, which is Supabase's documented setup.
 const database = env.DATABASE_URL
-  ? createDatabase({ url: env.DATABASE_URL, ssl: 'require', maxConnections: env.DATABASE_POOL_MAX })
+  ? createDatabase({
+      url: env.DATABASE_URL,
+      ssl: 'require',
+      maxConnections: env.DATABASE_POOL_MAX,
+      // Consulta sem resposta há 30s = conexão presa no pooler: troca o pool
+      // em vez de esperar ele entupir e o Swarm reiniciar a API.
+      stuckQueryMs: 30_000,
+      onPoolRecycled: (stuck) =>
+        console.warn(
+          `[database] consulta presa há ${Math.round(stuck.stuckForMs / 1000)}s, pool trocado: ${stuck.label}`,
+        ),
+    })
   : undefined
 
 const membershipRepository = database ? new DrizzleMembershipRepository(database) : undefined
