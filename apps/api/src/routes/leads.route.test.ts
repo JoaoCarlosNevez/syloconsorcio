@@ -1584,7 +1584,7 @@ describe('PUT /leads/:id/adhesion', () => {
       membershipRepository: buildMembershipRepository(MANAGER_MEMBERSHIP),
       leadRepository: buildLeadRepository(),
       organizationRepository: buildOrganizationRepository(),
-      leadAdhesionRepository: { findByLead: vi.fn(), upsert } as never,
+      leadAdhesionRepository: { findByLead: vi.fn(async () => null), upsert } as never,
     })
 
     const response = await app.inject({
