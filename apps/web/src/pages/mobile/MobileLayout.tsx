@@ -8,6 +8,7 @@
 
 import { type ReactNode, useEffect, useLayoutEffect } from 'react'
 import { NavLink, Navigate, Outlet, useSearchParams } from 'react-router-dom'
+import { useAppBadge } from '../../hooks/useAppBadge'
 import { useAuth } from '../../hooks/useAuth'
 import { useChatUnread } from '../../hooks/useChat'
 import { useMobileColorScheme } from '../../hooks/useMobileColorScheme'
@@ -51,7 +52,10 @@ function TabBar() {
   const { profile } = useMobileProfile()
   const { data } = useNotificationsQuery(organizationId)
   const unread = data?.unreadCount ?? 0
-  const chatUnread = useChatUnread(organizationId).data?.count ?? 0
+  const chatUnreadQuery = useChatUnread(organizationId)
+  const chatUnread = chatUnreadQuery.data?.count ?? 0
+  // Só mexe no selo depois de saber os dois números, pra não apagá-lo à toa.
+  useAppBadge(unread + chatUnread, data !== undefined && chatUnreadQuery.data !== undefined)
   const tabs = mobileTabs(profile)
   // Seis abas não cabem em colunas iguais no celular estreito: cada uma segue o rótulo.
   const dense = tabs.length >= 6
