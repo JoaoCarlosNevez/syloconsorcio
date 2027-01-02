@@ -8,6 +8,7 @@
 
 import { type ReactNode, useEffect, useLayoutEffect } from 'react'
 import { NavLink, Navigate, Outlet, useSearchParams } from 'react-router-dom'
+import { NewYearGreeting } from '../../components/greeting/NewYearGreeting'
 import { useAppBadge } from '../../hooks/useAppBadge'
 import { useAuth } from '../../hooks/useAuth'
 import { useChatUnread } from '../../hooks/useChat'
@@ -158,6 +159,7 @@ function SignedInShell({ scheme }: { scheme: ColorScheme }) {
     <div className={styles.shell} data-theme={scheme}>
       <Outlet />
       <TabBar />
+      <NewYearGreeting />
     </div>
   )
 }

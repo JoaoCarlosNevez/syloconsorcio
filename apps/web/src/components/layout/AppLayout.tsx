@@ -17,6 +17,7 @@ import { applyDocumentBranding, documentBrandingFor } from '../../lib/document-b
 import { isNetworkOrganization, networkLevelName, ofNetworkLevel } from '../../lib/network-level'
 import { isPathBlockedForRole, roleBlockedRedirect } from '../../lib/role-access'
 import { visibleTier } from '../../lib/tier-art'
+import { NewYearGreeting } from '../greeting/NewYearGreeting'
 import { NotificationBell } from '../notifications/NotificationBell'
 import styles from './AppLayout.module.css'
 
@@ -462,6 +463,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className={styles.layout}>
+      <NewYearGreeting />
       {/* ── Sidebar ──────────────────────────────────────────────────────── */}
       <aside
         className={styles.sidebar}
